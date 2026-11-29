@@ -513,6 +513,10 @@ A GKE cluster whose node pools the user creates, sizes and deletes.
 A GKE cluster whose nodes GKE owns: it adds nodes when pods cannot be scheduled for lack of capacity and removes Empty nodes, always keeps at least one, and applies Workload restrictions to every pod. The user manages no node pools: GKE's own node pools are visible but cannot be created, changed or deleted.
 _Avoid_: managed cluster, serverless cluster, managed pool (say GKE's own node pool)
 
+**Node service account**:
+The service account a GKE cluster's nodes act as when they pull images and call Google APIs. A node pool names its own; GKE's own node pool on an Autopilot cluster takes the one in the cluster's autoprovisioning defaults. When none is named, it is the Project's default compute service account.
+_Avoid_: node SA, kubelet account, cluster service account
+
 **Empty node**:
 An Autopilot cluster's node that runs only system pods (DaemonSet and `kube-system` pods), which move to other nodes when it is removed.
 _Avoid_: idle node, unused node
