@@ -344,7 +344,7 @@ IAM is the identity backbone every other service calls; the IAM enforcement leve
 | FR-GCS-002 | Objects via JSON API: simple, multipart and resumable upload (with chunk resume after interruption), download with `Range`, `alt=media`, compose, copy, rewrite (with token loop), list with prefix/delimiter/glob/pagination, metadata patch, delete. | M |
 | FR-GCS-003 | Generations and metagenerations; preconditions `ifGenerationMatch`, `ifGenerationNotMatch`, `ifMetagenerationMatch` and their 412 errors. | M |
 | FR-GCS-004 | Checksums: MD5 and CRC32C computed and validated on upload; returned in headers and metadata. | M |
-| FR-GCS-005 | XML API (S3-compatible subset): GET/PUT/HEAD/DELETE object, list, multipart upload; HMAC keys. | S |
+| FR-GCS-005 | XML API (S3-compatible subset): GET/PUT/HEAD/DELETE object, list, multipart upload; HMAC keys. An upload sent with `Content-Encoding: aws-chunked` is stored decoded and checked against `x-amz-decoded-content-length` when one is sent, and `aws-chunked` is not kept as the object's Content-Encoding. | S |
 | FR-GCS-006 | V4 signed URLs and signed POST policies signed by emulator SA keys (or `signBlob`) are verified, including expiry. XML API downloads apply the `response-*` header overrides (`response-content-type`, `response-content-disposition`, etc.), after any signature over them is verified. | M |
 | FR-GCS-007 | Pub/Sub notifications (`OBJECT_FINALIZE`, `OBJECT_DELETE`, `OBJECT_ARCHIVE`, `OBJECT_METADATA_UPDATE`) to emulated topics with GCS's payload and attributes. | M |
 | FR-GCS-008 | Lifecycle rules (delete, set storage class) evaluated on a configurable clock with `gcpemu time advance` for tests. | S |
