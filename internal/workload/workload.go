@@ -9,6 +9,7 @@ package workload
 
 import (
 	"encoding/json"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httputil"
@@ -64,25 +65,41 @@ func MetadataProxy(base string) http.Handler {
 
 // RegistryProxy forwards registry requests to Artifact Registry at
 // registry (host:port, plain HTTP), adding the access token token returns
-// for the request when it carries no Authorization of its own.
+// for the request when it carries no Authorization of its own. A request
+// with neither is answered with a Basic challenge, never forwarded bare:
+// Artifact Registry's loopback listener would take it as the Default
+// principal (ADR 0092), so the workload would act with its rights instead
+// of its service account's. A client with credentials of its own (a Build
+// step's docker login) retries with them.
 func RegistryProxy(registry string, token func(*http.Request) string) http.Handler {
 	if registry == "" {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Artifact Registry is not running", http.StatusServiceUnavailable)
 		})
 	}
-	return &httputil.ReverseProxy{
+	rp := &httputil.ReverseProxy{
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.Out.URL.Scheme = "http"
 			pr.Out.URL.Host = registry
 			pr.Out.Host = registry
-			if pr.Out.Header.Get("Authorization") == "" {
-				if tok := token(pr.In); tok != "" {
-					pr.Out.Header.Set("Authorization", "Bearer "+tok)
-				}
-			}
 		},
 	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") == "" {
+			tok := token(r)
+			if tok == "" {
+				w.Header().Set("Docker-Distribution-API-Version", "registry/2.0")
+				w.Header().Set("WWW-Authenticate", `Basic realm="gcpemu"`)
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusUnauthorized)
+				_, _ = io.WriteString(w, `{"errors":[{"code":"UNAUTHORIZED","message":"no access token for the workload's service account"}]}`)
+				return
+			}
+			r = r.Clone(r.Context())
+			r.Header.Set("Authorization", "Bearer "+tok)
+		}
+		rp.ServeHTTP(w, r)
+	})
 }
 
 // TokenSource caches the access token served as JSON at URL, as the

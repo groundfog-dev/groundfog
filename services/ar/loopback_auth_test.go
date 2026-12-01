@@ -186,6 +186,18 @@ func TestRegistryEnforceWithoutCredentials(t *testing.T) {
 	if resp.StatusCode != http.StatusUnauthorized || !strings.Contains(resp.Header.Get("WWW-Authenticate"), `scope="repository:`+testProject+`/locked/app:push,pull"`) {
 		t.Errorf("denied push without credentials = %d %q", resp.StatusCode, resp.Header.Get("WWW-Authenticate"))
 	}
+	// An empty Bearer token is no credentials, as on the gateway.
+	for _, h := range []string{"Bearer ", "bearer"} {
+		req, _ := http.NewRequest(http.MethodPost, "http://"+e.registry()+"/v2/"+testProject+"/locked/app/blobs/uploads/", nil)
+		req.Header.Set("Authorization", h)
+		if resp, err = http.DefaultClient.Do(req); err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusUnauthorized || !strings.HasPrefix(resp.Header.Get("WWW-Authenticate"), "Bearer ") {
+			t.Errorf("denied push with Authorization %q = %d %q", h, resp.StatusCode, resp.Header.Get("WWW-Authenticate"))
+		}
+	}
 	if err := remote.Write(e.ref(testProject+"/locked/app:v1"), img); !isStatus(err, http.StatusUnauthorized) {
 		t.Errorf("crane push to a denied repository = %v", err)
 	}

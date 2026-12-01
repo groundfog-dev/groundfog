@@ -226,13 +226,18 @@ func cut(s, sep string, before, after *string) bool {
 
 func (s *Service) enforcing() bool { return s.env.Auth.Mode() == config.IAMEnforce }
 
-// anonymous reports whether the request carried no credentials, the owner
-// token counting as none: it is the Default principal's (ADR 0092).
-// withRegistryAuth has already rewritten Basic credentials to a Bearer.
+// anonymous reports whether the gateway middleware took the request as
+// the Default principal without authenticating a token: it carried no
+// Bearer token, an empty one, or the owner token (ADR 0092). The rule is
+// gateway.principal's. withRegistryAuth has already rewritten valid Basic
+// credentials to a Bearer.
 func anonymous(r *http.Request) bool {
 	h := r.Header.Get("Authorization")
-	tok, ok := cutBearer(h)
-	return h == "" || ok && tok == ownerToken
+	tok, ok := strings.CutPrefix(h, "Bearer ")
+	if !ok {
+		tok, ok = strings.CutPrefix(h, "bearer ")
+	}
+	return !ok || tok == "" || tok == ownerToken
 }
 
 // authorize checks perm on the target repository, writing a challenge or
