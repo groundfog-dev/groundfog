@@ -1,6 +1,8 @@
 package gke
 
 import (
+	"slices"
+
 	"cloud.google.com/go/container/apiv1/containerpb"
 	"google.golang.org/protobuf/proto"
 
@@ -70,8 +72,14 @@ func applyAutopilot(r ref, c *containerpb.Cluster) error {
 	if c.MonitoringConfig.ManagedPrometheusConfig == nil {
 		c.MonitoringConfig.ManagedPrometheusConfig = &containerpb.ManagedPrometheusConfig{Enabled: true}
 	}
-	// The managed pool gets GKE's node config, not the request's.
+	// GKE's own node pool gets GKE's node config, not the request's, but
+	// runs as the autoprovisioning defaults' service account with their
+	// scopes (#1242). fillPool fills in the rest, including "default" (the
+	// Project's default compute service account) when no account is set.
 	c.NodeConfig = nil
+	if d := c.GetAutoscaling().GetAutoprovisioningNodePoolDefaults(); d.GetServiceAccount() != "" || len(d.GetOauthScopes()) > 0 {
+		c.NodeConfig = &containerpb.NodeConfig{ServiceAccount: d.ServiceAccount, OauthScopes: slices.Clone(d.OauthScopes)}
+	}
 	return nil
 }
 
