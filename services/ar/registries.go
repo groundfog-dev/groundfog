@@ -31,8 +31,11 @@ import (
 // repositories (by location) or pull public images through its cache.
 // Mirror keys must be exact hosts or "*": k3s/containerd do not accept
 // partial wildcards such as "*-docker.pkg.dev", so every location host is
-// listed. Public-registry mirroring is anonymous; credentials are only
-// needed for Artifact Registry repositories when IAM is enforcing.
+// listed. Public-registry mirroring is anonymous. Artifact Registry
+// repositories are reached with the node service account's token, which
+// the node's registry proxy adds (FR-INT-006), not with configs here: on
+// the loopback listener a request without credentials would be the
+// Default principal at every IAM level (ADR 0092).
 //
 // Verified with rancher/k3s v1.36.5: k3s writes a containerd hosts.toml
 // per key (and _default for "*"), and node system images (pause, coredns,
