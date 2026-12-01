@@ -15,4 +15,6 @@ The `--ar-bind` listeners, and the registry served on `--gfe-bind`, are unchange
 
 - Requests that reach the loopback listener through the Google front end by real hostname, through a GKE node's registry proxy, or through the VM-side Registry relay are treated alike: without credentials they are the Default principal.
 - A Default principal that a deny policy, or a narrowed IAM policy, keeps from a repository is challenged, and the client's next attempt with the `owner` token is challenged again: it must sign in as someone else.
-- Under `enforce`, a repository the Default principal may not see answers NAME_UNKNOWN rather than a challenge, as the gateway answers NOT_FOUND.
+- Under `enforce`, a repository that does not exist answers NAME_UNKNOWN to a caller without credentials rather than a challenge, as the gateway answers NOT_FOUND.
+- k3s falls back from a node's registry mirror (the node's registry proxy) to the upstream registry when the mirror refuses a pull, and that fallback carries no credentials. Through the Google front end it would be the Default principal, so a node whose service account may not read a repository would pull anyway. GKE nodes therefore start with `--disable-default-registry-endpoint`, which private nodes already had: every pull goes through the proxy as the node's service account (FR-INT-006). A public node no longer retries Docker Hub or another upstream directly when the proxy fails.
+- `GET /v2/_catalog` checks no IAM permission, so a Default principal kept from a repository still sees its name (#1260).

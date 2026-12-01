@@ -38,9 +38,10 @@ import (
 // per key (and _default for "*"), and node system images (pause, coredns,
 // local-path-provisioner) are pulled through the mirror.
 //
-// k3s falls back to the original registry when the mirror fails; nodes
-// without egress (private clusters) can disable that with
-// --disable-default-registry-endpoint so failures surface immediately.
+// k3s falls back to the original registry when the mirror fails. GKE
+// nodes disable that with --disable-default-registry-endpoint: the
+// fallback carries no credentials, so through the Google front end it
+// would pull as the Default principal (ADR 0092).
 
 // RegistryAuth is the credential a node presents to the registry, e.g.
 // Username "oauth2accesstoken" with an emulator access token, or

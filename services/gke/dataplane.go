@@ -1122,14 +1122,18 @@ func (s *Service) startNode(ctx context.Context, d *deps, key string, sn emu.Sub
 			nets = append(nets, runtime.Attachment{Network: ext.Name})
 		}
 		cfgJSON, _ := json.Marshal(cfg)
+		// Never fall back from the registry proxy to the upstream registry:
+		// that request carries no credentials, and a registry hostname
+		// reaches the loopback listener through the Google front end, where
+		// it is the Default principal (ADR 0092). The node would then pull
+		// with the Default principal's rights whenever its service account
+		// is refused (FR-INT-006). Private nodes have no egress anyway
+		// (FR-GKE-007).
 		args := []string{"agent", "--node-name", node.Name, "--node-ip", ip,
-			"--resolv-conf", nodeResolvConf, "--kubelet-arg=max-pods=" + strconv.FormatInt(maxPods(c, np), 10)}
+			"--resolv-conf", nodeResolvConf, "--kubelet-arg=max-pods=" + strconv.FormatInt(maxPods(c, np), 10),
+			"--disable-default-registry-endpoint"}
 		for _, l := range nodeLabels(c, np, node) {
 			args = append(args, "--node-label", l)
-		}
-		if private {
-			// No egress: never fall back to upstream registries (FR-GKE-007).
-			args = append(args, "--disable-default-registry-endpoint")
 		}
 		for _, t := range np.Config.Taints {
 			args = append(args, "--node-taint", t.Key+"="+t.Value+":"+taintEffect(t.Effect))

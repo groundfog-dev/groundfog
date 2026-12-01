@@ -17,7 +17,6 @@ import (
 
 	"github.com/linuxuser586/gcpemu/emutest"
 	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
 )
 
 // --ar-bind serves the registry over TLS from the instance CA and only to
@@ -78,15 +77,7 @@ func TestRegistryLANRequiresAuth(t *testing.T) {
 	}
 
 	// An access token from the emulator's IAM pushes and pulls.
-	svc, ok := e.inst.Internal().Env.Lookup("iam")
-	if !ok {
-		t.Fatal("iam service not running")
-	}
-	keys := svc.(emu.ServiceAccountKeys)
-	tok, _, err := keys.AccessToken(e.ctx, emu.Principal(e.inst.Internal().Config.DefaultPrincipal))
-	if err != nil {
-		t.Fatal(err)
-	}
+	tok := e.accessToken()
 	owner := remote.WithAuth(&authn.Basic{Username: "oauth2accesstoken", Password: tok})
 	if err := remote.Write(ref, img, owner, remote.WithTransport(tr)); err != nil {
 		t.Fatalf("push with token: %v", err)

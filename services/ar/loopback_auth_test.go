@@ -22,18 +22,18 @@ import (
 	"github.com/linuxuser586/gcpemu/internal/emu"
 )
 
-// FR-AR-003, ADR 0011: on the loopback listener a request without
+// FR-AR-003, ADR 0092: on the loopback listener a request without
 // credentials, or with the owner token, is the Default principal at every
 // IAM level, as on the API gateway; credentials that fail are refused
 // only under enforce. The --ar-bind listener (and LANHandler, which
-// --gfe-bind serves) takes neither, at any level.
+// --gfe-bind serves) takes neither, at any level (ADR 0011).
 func TestRegistryDefaultPrincipalByListener(t *testing.T) {
 	for _, mode := range []string{config.IAMOff, config.IAMAudit, config.IAMEnforce} {
 		t.Run(mode, func(t *testing.T) {
 			e := start(t, emutest.WithIAMMode(mode), emutest.WithConfig(func(c *config.Config) { c.ARBind = []string{"127.0.0.1"} }))
 			e.createRepo(testLoc, "images")
 			img, _ := random.Image(128, 1)
-			if err := remote.Write(e.ref(testProject+"/images/app:v1"), img, e.ownerAuth()); err != nil {
+			if err := remote.Write(e.ref(testProject+"/images/app:v1"), img, remote.WithAuth(&authn.Basic{Username: "oauth2accesstoken", Password: e.accessToken()})); err != nil {
 				t.Fatalf("push with an access token: %v", err)
 			}
 			lan := e.inst.Endpoint("ar-lan")
@@ -98,7 +98,11 @@ func TestRegistryDefaultPrincipalByListener(t *testing.T) {
 					t.Fatal(err)
 				}
 				resp.Body.Close()
-				if want := map[bool]int{false: 200, true: 401}[l.lan]; resp.StatusCode != want {
+				want := http.StatusOK
+				if l.lan {
+					want = http.StatusUnauthorized
+				}
+				if resp.StatusCode != want {
 					t.Errorf("%s: password grant with owner = %d, want %d", l.name, resp.StatusCode, want)
 				}
 			}
@@ -211,9 +215,9 @@ func TestRegistryEnforceWithoutCredentials(t *testing.T) {
 	}
 }
 
-// ownerAuth is an access token for the Default principal from the
+// accessToken is an access token for the Default principal from the
 // emulator's IAM, which authenticates on every listener.
-func (e *env) ownerAuth() remote.Option {
+func (e *env) accessToken() string {
 	e.t.Helper()
 	svc, ok := e.inst.Internal().Env.Lookup("iam")
 	if !ok {
@@ -223,5 +227,5 @@ func (e *env) ownerAuth() remote.Option {
 	if err != nil {
 		e.t.Fatal(err)
 	}
-	return remote.WithAuth(&authn.Basic{Username: "oauth2accesstoken", Password: tok})
+	return tok
 }
