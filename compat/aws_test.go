@@ -137,10 +137,14 @@ func testAWS(t *testing.T, e *emulator) {
 			content   []byte
 			multipart bool
 		}{{"small.bin", small, false}, {"big.bin", big, true}} {
-			// --debug logs each S3 operation the copy calls.
+			// --debug logs each S3 operation the copy calls. The classic
+			// transfer client names CompleteMultipartUpload; the CRT one,
+			// which aws-cli 2.42 picks by default, runs the upload in
+			// native code and logs only its HTTP requests (#1251).
 			out := run(t, "s3", "cp", "--no-progress", "--debug", filepath.Join(dir, c.name), s3+"/cp/"+c.name, "--metadata", "origin=aws,case="+c.name)
-			if got := strings.Contains(out, "CompleteMultipartUpload"); got != c.multipart {
-				t.Errorf("aws s3 cp %s: multipart = %v, want %v", c.name, got, c.multipart)
+			multipart := strings.Contains(out, "CompleteMultipartUpload") || strings.Contains(out, "POST /"+bucket+"/cp/"+c.name+"?uploadId=")
+			if multipart != c.multipart {
+				t.Errorf("aws s3 cp %s: multipart = %v, want %v", c.name, multipart, c.multipart)
 			}
 			var meta map[string]string
 			if err := json.Unmarshal([]byte(run(t, "s3api", "head-object", "--bucket", bucket, "--key", "cp/"+c.name, "--query", "Metadata", "--output", "json")), &meta); err != nil {
