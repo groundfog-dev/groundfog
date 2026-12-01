@@ -144,14 +144,15 @@ func (s *Service) overwrites(wr *writeReq) (bool, error) {
 // Replacing a live generation needs storage.objects.delete unless
 // wr.overwriteAuthorized. The blob is removed if the commit fails.
 func (s *Service) commitObject(ctx context.Context, wr *writeReq) (*objectRec, *storage.Bucket, error) {
-	out, bkt, err := s.commitObjectBlob(ctx, wr)
+	out, bkt, err := s.commitObjectKeepBlob(ctx, wr)
 	if err != nil {
 		s.blobs.remove(wr.blob.ID)
 	}
 	return out, bkt, err
 }
 
-func (s *Service) commitObjectBlob(ctx context.Context, wr *writeReq) (*objectRec, *storage.Bucket, error) {
+// commitObjectKeepBlob is commitObject without removing the blob on failure.
+func (s *Service) commitObjectKeepBlob(ctx context.Context, wr *writeReq) (*objectRec, *storage.Bucket, error) {
 	var (
 		out      *objectRec
 		bkt      *storage.Bucket

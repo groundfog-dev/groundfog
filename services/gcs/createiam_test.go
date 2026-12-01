@@ -17,7 +17,7 @@ import (
 	"github.com/linuxuser586/gcpemu/internal/emu"
 )
 
-// createIAM is an Instance under an IAM level, with tokens for its
+// createIAM is an Instance at an IAM enforcement level, with tokens for its
 // Principals, for exercising object-write permissions (#1243).
 type createIAM struct {
 	t     *testing.T
@@ -76,7 +76,7 @@ func (h *createIAM) bucket(name string, versioning bool) {
 // put writes name as tok with a media upload and fails on error.
 func (h *createIAM) put(tok, bucket, name string) {
 	h.t.Helper()
-	if c := writePaths[0].write(h, tok, bucket, name, ""); c != 200 {
+	if c := writePathNamed("json-media").write(h, tok, bucket, name, ""); c != 200 {
 		h.t.Fatalf("put %s/%s: %d", bucket, name, c)
 	}
 }
@@ -112,8 +112,8 @@ func binding(role, member, cond string) map[string]any {
 }
 
 // writePath is one way of writing an object; write returns the status of
-// the request that creates it. q is extra query (JSON) or, for the XML
-// API, an x-goog-if-generation-match value.
+// the request that creates it. q is extra JSON API query ("&k=v"); the XML
+// API paths ignore it.
 type writePath struct {
 	name  string
 	write func(h *createIAM, tok, bucket, name, q string) int
@@ -151,6 +151,11 @@ var writePaths = []writePath{
 		code, _, _ := h.call(tok, "PUT", "http://"+h.inst.Endpoint("gcs")+"/"+bucket+"/"+name, "text/plain", "data")
 		return code
 	}},
+	{"xml-copy", func(h *createIAM, tok, bucket, name, q string) int {
+		code, _, _ := do(h.t, "PUT", "http://"+h.inst.Endpoint("gcs")+"/"+bucket+"/"+name, nil,
+			map[string]string{"Authorization": "Bearer " + tok, "X-Goog-Copy-Source": "/" + bucket + "/src"})
+		return code
+	}},
 	{"xml-multipart", func(h *createIAM, tok, bucket, name, q string) int {
 		base := "http://" + h.inst.Endpoint("gcs") + "/" + bucket + "/" + name
 		code, _, b := h.call(tok, "POST", base+"?uploads", "", "")
@@ -171,6 +176,16 @@ var writePaths = []writePath{
 		code, _, _ = h.call(tok, "POST", base+"?uploadId="+init.UploadID, "", complete)
 		return code
 	}},
+}
+
+// writePathNamed returns the writePath called name.
+func writePathNamed(name string) writePath {
+	for _, p := range writePaths {
+		if p.name == name {
+			return p
+		}
+	}
+	panic("no write path " + name)
 }
 
 // TestCreateChecksObject: under enforce, storage.objects.create is checked
@@ -218,10 +233,11 @@ func TestOverwriteNeedsDelete(t *testing.T) {
 				}
 			}
 			// Composing into one of the sources replaces it.
-			if c := writePaths[5].write(h, tok, b, "src", ""); c != http.StatusForbidden {
+			compose := writePathNamed("json-compose")
+			if c := compose.write(h, tok, b, "src", ""); c != http.StatusForbidden {
 				t.Errorf("compose into its source without delete = %d, want 403", c)
 			}
-			media := writePaths[0]
+			media := writePathNamed("json-media")
 			if c := media.write(h, tok, b, "gen0", "&ifGenerationMatch=0"); c != 200 {
 				t.Errorf("ifGenerationMatch=0 on a new object = %d, want 200", c)
 			}
@@ -234,7 +250,7 @@ func TestOverwriteNeedsDelete(t *testing.T) {
 					t.Errorf("%s overwrite with delete = %d, want 200", p.name, c)
 				}
 			}
-			if c := writePaths[5].write(h, tok, b, "src", ""); c != 200 {
+			if c := compose.write(h, tok, b, "src", ""); c != 200 {
 				t.Errorf("compose into its source with delete = %d, want 200", c)
 			}
 		})
@@ -268,7 +284,7 @@ func TestCreateAuditNamesObject(t *testing.T) {
 	var log syncBuffer
 	h := newCreateIAM(t, emutest.WithIAMMode(config.IAMAudit), emutest.WithLogOutput(&log))
 	h.bucket("audit-obj", false)
-	if c := writePaths[0].write(h, h.token("user:nobody@example.com"), "audit-obj", "other/x", ""); c != 200 {
+	if c := writePathNamed("json-media").write(h, h.token("user:nobody@example.com"), "audit-obj", "other/x", ""); c != 200 {
 		t.Fatalf("audit write = %d, want 200", c)
 	}
 	want := `resource=//storage.googleapis.com/projects/_/buckets/audit-obj/objects/other/x`
@@ -307,7 +323,8 @@ func TestCreateValidatesNameFirst(t *testing.T) {
 	h := newCreateIAM(t, emutest.WithIAMMode(config.IAMEnforce))
 	h.bucket("create-name", false)
 	tok := h.token("user:nobody@example.com")
-	for _, p := range writePaths[:3] { // the JSON uploads accept an empty name
+	for _, n := range []string{"json-media", "json-multipart", "json-resumable"} { // these accept an empty name
+		p := writePathNamed(n)
 		for _, name := range []string{"", ".."} {
 			if c := p.write(h, tok, "create-name", name, ""); c != http.StatusBadRequest {
 				t.Errorf("%s name %q = %d, want 400", p.name, name, c)
@@ -315,7 +332,8 @@ func TestCreateValidatesNameFirst(t *testing.T) {
 		}
 	}
 	// In a path ".." is a dot segment, so the path-named writes use a newline.
-	for _, p := range writePaths[3:6] {
+	for _, n := range []string{"json-copy", "json-rewrite", "json-compose"} {
+		p := writePathNamed(n)
 		if c := p.write(h, tok, "create-name", "a\nb", ""); c != http.StatusBadRequest {
 			t.Errorf("%s name %q = %d, want 400", p.name, "a\nb", c)
 		}
@@ -340,7 +358,7 @@ func TestOverwriteCreatedDuringWrite(t *testing.T) {
 			}
 		}
 	}
-	media := writePaths[0]
+	media := writePathNamed("json-media")
 	svc.SetAfterOverwriteLookup(race("denied"))
 	if c := media.write(h, tok, b, "denied", ""); c != http.StatusForbidden {
 		t.Errorf("overwrite of a concurrent create without delete = %d, want 403", c)
@@ -349,5 +367,19 @@ func TestOverwriteCreatedDuringWrite(t *testing.T) {
 	svc.SetAfterOverwriteLookup(race("allowed"))
 	if c := media.write(h, tok, b, "allowed", ""); c != 200 {
 		t.Errorf("overwrite of a concurrent create with delete = %d, want 200", c)
+	}
+}
+
+// TestAppendOverwritesWithoutCaller: in-process appends (Cloud Build log
+// flushes) carry no Principal and keep replacing the live generation, so
+// the overwrite check must not refuse them under enforce.
+func TestAppendOverwritesWithoutCaller(t *testing.T) {
+	h := newCreateIAM(t, emutest.WithIAMMode(config.IAMEnforce))
+	h.bucket("append", false)
+	svc := gcsService(t, h.inst)
+	for i := range 3 {
+		if err := svc.AppendObject(context.Background(), "append", "log.txt", "text/plain", []byte("line\n")); err != nil {
+			t.Fatalf("append %d: %v", i, err)
+		}
 	}
 }
