@@ -22,8 +22,6 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/google/go-containerregistry/pkg/v1/types"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
 	"github.com/linuxuser586/gcpemu/internal/netplane"
 )
 
@@ -479,30 +477,5 @@ func TestRegistryAuth(t *testing.T) {
 	resp.Body.Close()
 	if resp.StatusCode != 200 || tok.Token == "" {
 		t.Fatalf("token = %d %+v", resp.StatusCode, tok)
-	}
-}
-
-func TestRegistryEnforceRequiresAuth(t *testing.T) {
-	e := start(t, emutest.WithIAMMode(config.IAMEnforce))
-	e.createRepo(testLoc, "images")
-	resp, err := http.Get("http://" + e.registry() + "/v2/" + testProject + "/images/app/tags/list")
-	if err != nil {
-		t.Fatal(err)
-	}
-	resp.Body.Close()
-	if resp.StatusCode != 401 || !strings.Contains(resp.Header.Get("WWW-Authenticate"), `scope="repository:`+testProject+`/images/app:pull"`) {
-		t.Fatalf("anonymous in enforce = %d %q", resp.StatusCode, resp.Header.Get("WWW-Authenticate"))
-	}
-	resp, err = http.Get("http://" + e.registry() + "/v2/token")
-	if err != nil {
-		t.Fatal(err)
-	}
-	resp.Body.Close()
-	if resp.StatusCode != 401 {
-		t.Fatalf("anonymous token in enforce = %d", resp.StatusCode)
-	}
-	_, err = remote.Image(e.ref(testProject + "/images/app:v1"))
-	if err == nil {
-		t.Fatal("anonymous pull succeeded in enforce mode")
 	}
 }

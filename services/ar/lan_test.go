@@ -57,15 +57,15 @@ func TestRegistryLANRequiresAuth(t *testing.T) {
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Errorf("anonymous token = %d", resp.StatusCode)
 	}
-	// A bearer the emulator never issued is refused too.
+	// The owner token, the Default principal on loopback, is refused too.
 	req, _ := http.NewRequest(http.MethodGet, "https://"+lan+"/v2/", nil)
-	req.Header.Set("Authorization", "Bearer gcpemu-anonymous")
+	req.Header.Set("Authorization", "Bearer owner")
 	if resp, err = hc.Do(req); err != nil {
 		t.Fatal(err)
 	}
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusUnauthorized {
-		t.Errorf("anonymous bearer = %d", resp.StatusCode)
+		t.Errorf("owner bearer = %d", resp.StatusCode)
 	}
 
 	img, _ := random.Image(256, 1)

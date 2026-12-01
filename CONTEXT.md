@@ -347,7 +347,7 @@ A rule that makes matching requests fail, drop or slow down on purpose. Using th
 The identity a request is attributed to for IAM checks.
 
 **Default principal**:
-The Principal assumed for requests that carry no credentials. Cookies are never credentials to a public API, not even the Admin token's.
+The Principal assumed for requests that carry no credentials; the `owner` token counts as none. A LAN listener never assumes it. Cookies are never credentials to a public API, not even the Admin token's.
 
 **Federated principal**:
 The Principal an Instance's STS exchange gives a workload, `principal://…/workloadIdentityPools/P/subject/S`, for a subject token a Workload Identity Pool provider trusts. It belongs to the pool's Project.

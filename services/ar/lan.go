@@ -25,8 +25,9 @@ import (
 //     ca.pem rather than an insecure registry.
 //   - Every request but the token endpoint must carry credentials that
 //     authenticate, whatever the IAM enforcement level, and the token
-//     endpoint never hands out the anonymous token. IAM permissions are
-//     then checked at the enforcement level as usual.
+//     endpoint hands nothing to a caller without them: no request is the
+//     Default principal. IAM permissions are then checked at the
+//     enforcement level as usual.
 //   - Clients are challenged for Basic credentials, which docker,
 //     containerd (BuildKit) and crane resend on every request. A Bearer
 //     realm on a private IP literal is refused by go-containerregistry
@@ -38,9 +39,12 @@ type lanKey struct{}
 
 func isLAN(ctx context.Context) bool { v, _ := ctx.Value(lanKey{}).(bool); return v }
 
-// authRequired reports whether a request must authenticate: in enforce
-// mode, and always on an --ar-bind listener.
-func (s *Service) authRequired(ctx context.Context) bool { return s.enforcing() || isLAN(ctx) }
+// refuseBadCredentials reports whether credentials that are sent but fail
+// to authenticate are refused, rather than taken as the Default principal:
+// under enforce, as on the API gateway, and always on an --ar-bind
+// listener. A request without credentials is refused only on the latter
+// (isLAN); on loopback it is the Default principal at every level (ADR 0092).
+func (s *Service) refuseBadCredentials(ctx context.Context) bool { return s.enforcing() || isLAN(ctx) }
 
 // lanHandler wraps the registry handler for the --ar-bind listeners.
 func (s *Service) lanHandler(next http.Handler) http.Handler {

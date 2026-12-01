@@ -184,10 +184,6 @@ func (s *Service) serveRegistry(w http.ResponseWriter, r *http.Request) {
 	}
 	t, rerr := s.resolve(r, name)
 	if rerr != nil {
-		if !s.authenticated(r) && s.enforcing() {
-			s.challenge(w, r, name, "pull")
-			return
-		}
 		writeRegError(w, rerr)
 		return
 	}
@@ -230,8 +226,14 @@ func cut(s, sep string, before, after *string) bool {
 
 func (s *Service) enforcing() bool { return s.env.Auth.Mode() == config.IAMEnforce }
 
-// authenticated reports whether the request carried credentials.
-func (s *Service) authenticated(r *http.Request) bool { return r.Header.Get("Authorization") != "" }
+// anonymous reports whether the request carried no credentials, the owner
+// token counting as none: it is the Default principal's (ADR 0092).
+// withRegistryAuth has already rewritten Basic credentials to a Bearer.
+func anonymous(r *http.Request) bool {
+	h := r.Header.Get("Authorization")
+	tok, ok := cutBearer(h)
+	return h == "" || ok && tok == ownerToken
+}
 
 // authorize checks perm on the target repository, writing a challenge or
 // DENIED and returning false when the caller may not proceed.
@@ -240,12 +242,9 @@ func (s *Service) authorize(w http.ResponseWriter, r *http.Request, t *target, p
 	if perm != permDownload {
 		action = "push,pull"
 	}
-	if s.enforcing() && !s.authenticated(r) {
-		s.challenge(w, r, t.name, action)
-		return false
-	}
 	if err := s.env.Auth.Check(r.Context(), perm, t.ref.resource()); err != nil {
-		if !s.authenticated(r) {
+		// The Default principal may sign in as someone else and retry.
+		if anonymous(r) {
 			s.challenge(w, r, t.name, action)
 			return false
 		}
@@ -311,7 +310,7 @@ func realmHost(host string) string {
 // ping implements GET /v2/: unauthenticated clients are challenged, like
 // the real registry, so docker and crane fetch a token first.
 func (s *Service) ping(w http.ResponseWriter, r *http.Request) {
-	if !s.authenticated(r) {
+	if r.Header.Get("Authorization") == "" {
 		s.challenge(w, r, "", "")
 		return
 	}
@@ -321,10 +320,6 @@ func (s *Service) ping(w http.ResponseWriter, r *http.Request) {
 
 // catalog implements GET /v2/_catalog with n/last pagination.
 func (s *Service) catalog(w http.ResponseWriter, r *http.Request) {
-	if s.enforcing() && !s.authenticated(r) {
-		s.challenge(w, r, "", "")
-		return
-	}
 	loc, hostMode := hostLocation(r.Host)
 	var names []string
 	_ = s.env.Store.View(func(tx store.Tx) error {

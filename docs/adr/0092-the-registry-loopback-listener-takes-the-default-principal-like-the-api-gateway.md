@@ -1,0 +1,18 @@
+# The registry's loopback listener takes the Default principal like the API gateway
+
+Under `enforce`, the Artifact Registry's loopback listener used to refuse every request without credentials: its token endpoint answered 401, and manifest, blob, upload, tag-list and catalog requests were challenged before IAM was consulted. The API gateway, beside it, takes such a request as the Default principal at every IAM level. So `crane`, `oras`, `trivy`, `helm` and `docker` stopped at the registry's token endpoint while every other emulated API on the host worked without credentials (#1244). We decided that the loopback listener follows the gateway's rule. A request with no credentials, or with the `owner` token (as a Bearer token, or as the password of an OAuth2-access-token Basic user), is the Default principal at every IAM level, and IAM is then checked for it as usual. The token endpoint hands a caller without credentials the token `owner`, which the shared middleware already maps to the Default principal. Credentials that are sent but fail to authenticate are refused under `enforce` and fall back to the Default principal under `audit` and `off`, as on the gateway.
+
+A Default principal that lacks a permission gets the Bearer challenge rather than DENIED, so a client can sign in as someone else and retry. `GET /v2/` still challenges a request without credentials, as GCP does, so docker and crane fetch a token first.
+
+The `--ar-bind` listeners, and the registry served on `--gfe-bind`, are unchanged (ADR 0011). They need credentials that authenticate on every request but the token endpoint, at every IAM level, take neither a missing credential nor `owner` as the Default principal, and their token endpoint hands nothing to a caller without credentials.
+
+## Considered options
+
+- **Cluster traffic must still sign in.** Only requests made on the host would be the Default principal; an anonymous pull or push from a pod, through the Google front end by real hostname or through a node's registry proxy, would still be refused under `enforce`. Rejected: the registry can't tell those requests apart from host ones. The node relay's front-end path, the GKE nodes' registry proxy and the VM-side Registry relay (ADR 0043) all reach the loopback listener from a loopback address, and the last two share one services-network forwarder. Telling them apart would need a second listener or tagging at the forwarder, relay or front end. It would also buy little. A node's registry proxy already adds the node service account's token to any request without one, so pulls through it are never anonymous, and the gateway already takes a pod's anonymous API calls as the Default principal, so the registry would be stricter than the API next to it.
+- **Keep handing out `gcpemu-anonymous`.** The shared middleware resolves that token only because it falls back to the Default principal for unknown tokens outside `enforce`; under `enforce` it would be refused as unknown. `owner` is the token the middleware already takes as no credentials at every level, so the registry hands that out instead and `gcpemu-anonymous` is gone.
+
+## Consequences
+
+- Requests that reach the loopback listener through the Google front end by real hostname, through a GKE node's registry proxy, or through the VM-side Registry relay are treated alike: without credentials they are the Default principal.
+- A Default principal that a deny policy, or a narrowed IAM policy, keeps from a repository is challenged, and the client's next attempt with the `owner` token is challenged again: it must sign in as someone else.
+- Under `enforce`, a repository the Default principal may not see answers NAME_UNKNOWN rather than a challenge, as the gateway answers NOT_FOUND.

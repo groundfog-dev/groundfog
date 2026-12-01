@@ -17,10 +17,11 @@ import (
 
 // FR-AR-003 registry authentication.
 
-// anonymousToken is handed out by the token endpoint to callers without
-// credentials when IAM is not enforcing; the gateway middleware attributes
-// it to the default principal.
-const anonymousToken = "gcpemu-anonymous"
+// ownerToken is the token the gateway middleware takes as no credentials,
+// the Default principal (the Pub/Sub emulator convention). The token
+// endpoint hands it to loopback callers without credentials, at every IAM
+// level; a LAN listener never takes it (ADR 0092).
+const ownerToken = "owner"
 
 var errBadCredentials = errors.New("invalid username or password")
 
@@ -52,13 +53,17 @@ func (s *Service) withRegistryAuth(next http.Handler) http.Handler {
 }
 
 // basicToToken validates Basic credentials and returns a bearer token for
-// them. Invalid credentials are rejected only when authentication is
-// required (authRequired); otherwise they fall back to anonymous access.
+// them. The owner token is the Default principal, except on a LAN listener.
+// Invalid credentials are refused under enforce and on a LAN listener
+// (refuseBadCredentials); otherwise they fall back to the Default principal.
 // An access token only a Linked Instance that cannot be reached might
 // have issued is neither: it is refused as unavailable (unavailable).
 func (s *Service) basicToToken(ctx context.Context, user, pass string) (string, error) {
 	switch {
 	case accessTokenUsers[user]:
+		if pass == ownerToken && !isLAN(ctx) {
+			return ownerToken, nil
+		}
 		_, err := s.env.Auth.Authenticate(ctx, pass)
 		if err == nil {
 			return pass, nil
@@ -79,10 +84,10 @@ func (s *Service) basicToToken(ctx context.Context, user, pass string) (string, 
 			return tok, nil
 		}
 	}
-	if s.authRequired(ctx) {
+	if s.refuseBadCredentials(ctx) {
 		return "", errBadCredentials
 	}
-	return anonymousToken, nil
+	return ownerToken, nil
 }
 
 // keyToken verifies a service account key JSON against the iam service and
@@ -161,11 +166,11 @@ func (s *Service) token(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if tok == "" {
-		if s.authRequired(r.Context()) {
+		if isLAN(r.Context()) {
 			writeRegError(w, regErr(http.StatusUnauthorized, "UNAUTHORIZED", "authentication required"))
 			return
 		}
-		tok = anonymousToken
+		tok = ownerToken
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"token":        tok,
