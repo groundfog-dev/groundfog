@@ -20,7 +20,7 @@ import (
 // ownerToken is the token the gateway middleware takes as no credentials,
 // the Default principal (the Pub/Sub emulator convention). The token
 // endpoint hands it to loopback callers without credentials, at every IAM
-// level; a LAN listener never takes it (ADR 0092).
+// level; a LAN listener never takes it (ADR 0093).
 const ownerToken = "owner"
 
 // upstreamFetchHeader marks the registry's own requests to an upstream
@@ -29,7 +29,7 @@ const ownerToken = "owner"
 // reaches this registry (selfHost misses an alias such as 0.0.0.0, or a
 // host address of a registry bound to every interface), such a request
 // carries no credentials or the owner token, which must not make it the
-// Default principal (ADR 0092): it would serve any repository past the
+// Default principal (ADR 0093): it would serve any repository past the
 // original caller's IAM check. Another Instance's fetches carry another
 // value and are served as usual, so one Instance's registry can be
 // another's upstream. A client that copies the value only makes itself

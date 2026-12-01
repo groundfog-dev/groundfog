@@ -10,7 +10,7 @@ import (
 // Every node, public or private, starts k3s without the fallback from its
 // registry proxy to the upstream registry: on a public node the fallback
 // would reach Artifact Registry without credentials, as the Default
-// principal, whenever the node's service account is refused (ADR 0092,
+// principal, whenever the node's service account is refused (ADR 0093,
 // FR-INT-006).
 func TestAgentArgsNeverFallBackToUpstreamRegistry(t *testing.T) {
 	private, public := true, false

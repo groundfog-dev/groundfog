@@ -69,7 +69,7 @@ func MetadataProxy(base string) http.Handler {
 // for the request when it carries no Authorization of its own. A request
 // with neither is answered with a Basic challenge, never forwarded bare:
 // Artifact Registry's loopback listener would take it as the Default
-// principal (ADR 0092), so the workload would act with its rights instead
+// principal (ADR 0093), so the workload would act with its rights instead
 // of its service account's. A client with credentials of its own (a Build
 // step's docker login) retries with them. Mirror pulls are the exception
 // (mirrorRequest): they need no credentials, so a node still pulls its
@@ -117,7 +117,7 @@ func RegistryProxy(registry string, token func(*http.Request) string) http.Handl
 // *-docker.pkg.dev host). A loopback host is never a mirror request here:
 // a pod picks its image's host, and the registry's loopback address,
 // which the proxy doesn't know, would be served from a repository as the
-// Default principal (ADR 0092). Mirroring a node's own loopback means
+// Default principal (ADR 0093). Mirroring a node's own loopback means
 // nothing anyway.
 func mirrorRequest(r *http.Request, registry string) bool {
 	upstream := func(h string) bool { return !arHost(h) && !loopbackHost(h) && !strings.EqualFold(h, registry) }

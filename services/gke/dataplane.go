@@ -1275,7 +1275,7 @@ func (s *Service) nodeAgentConfig(ctx context.Context, d *deps, rec *clusterReco
 // registry (--disable-default-registry-endpoint), public or private: that
 // request carries no credentials, and a registry hostname reaches the
 // registry's loopback listener through the Google front end, where it is
-// the Default principal (ADR 0092). The node would then pull with the
+// the Default principal (ADR 0093). The node would then pull with the
 // Default principal's rights whenever its service account is refused
 // (FR-INT-006). Private nodes have no egress anyway (FR-GKE-007).
 func agentArgs(c *containerpb.Cluster, np *containerpb.NodePool, node nodeRecord, ip string) []string {

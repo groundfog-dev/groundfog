@@ -24,7 +24,7 @@ func (c checkErr) Check(context.Context, string, string) error { return c.err }
 func (checkErr) Mode() string                                  { return config.IAMEnforce }
 
 // authorize challenges only a denial, and only for a caller who could sign
-// in as someone else: the Default principal (ADR 0092). Any other failure
+// in as someone else: the Default principal (ADR 0093). Any other failure
 // of the IAM check is reported as it is, so a client neither loops on
 // challenges nor reads "unauthorized" for an unreachable Linked Instance.
 func TestAuthorizeChallengesOnlyDenial(t *testing.T) {

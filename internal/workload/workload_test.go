@@ -12,7 +12,7 @@ import (
 // The registry proxy adds the workload's access token to a request without
 // credentials. When it has none, it challenges rather than forwarding the
 // request bare, which Artifact Registry's loopback listener would take as
-// the Default principal (ADR 0092).
+// the Default principal (ADR 0093).
 func TestRegistryProxyCredentials(t *testing.T) {
 	var got []string
 	reg := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
