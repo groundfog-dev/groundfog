@@ -2,6 +2,7 @@ package ar
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/linuxuser586/gcpemu/internal/emu"
 )
 
 // Upstream registry client for the pull-through cache (FR-AR-006,
@@ -74,10 +77,7 @@ func canonicalRepo(host, repo string) string {
 // isLoopbackHost reports localhost and loopback IP hosts, which are
 // contacted over plain HTTP like docker's default insecure registries.
 func isLoopbackHost(h string) bool {
-	if hh, _, err := net.SplitHostPort(h); err == nil {
-		h = hh
-	}
-	h = strings.Trim(h, "[]")
+	h = bareHost(h)
 	if h == "localhost" {
 		return true
 	}
@@ -85,22 +85,52 @@ func isLoopbackHost(h string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-// selfHost reports whether host[:port] reaches this registry's loopback
-// listener: a loopback name or address on the registry's port (80 when
-// host has none). The registry never mirrors itself, nor serves a remote
-// repository from itself: it would fetch without credentials, which that
-// listener takes as the Default principal (ADR 0092), and so serve any
-// repository past the caller's own IAM check.
-func (s *Service) selfHost(host string) bool {
+// bareHost returns host[:port] without its port and brackets, in lower
+// case and without a trailing dot, as name resolution treats it.
+func bareHost(h string) string {
+	if hh, _, err := net.SplitHostPort(h); err == nil {
+		h = hh
+	}
+	return strings.TrimSuffix(strings.ToLower(strings.Trim(h, "[]")), ".")
+}
+
+// selfHost reports whether host[:port], reached over scheme ("" for the
+// mirror's plain HTTP), is this registry's own loopback listener: a
+// loopback host on the registry's port (the scheme's when host has none)
+// that the registry's --bind covers. A twinned 127.0.0.1 bind covers
+// 127.0.0.1, [::1] and localhost; a wildcard bind every loopback address;
+// any other bind its own address only, so another Instance on another
+// loopback alias and the same port is an upstream like any other. The
+// registry never mirrors itself, nor serves a remote repository from
+// itself: it would fetch without credentials, which that listener takes
+// as the Default principal (ADR 0092), and so serve any repository past
+// the caller's own IAM check. upstreamFetchHeader backs this up for
+// addresses it can't see.
+func (s *Service) selfHost(host, scheme string) bool {
 	if !isLoopbackHost(host) {
 		return false
 	}
 	_, port, err := net.SplitHostPort(host)
 	if err != nil {
 		port = "80"
+		if scheme == "https" {
+			port = "443"
+		}
 	}
 	_, own, err := net.SplitHostPort(s.RegistryAddr())
-	return err == nil && port == own
+	if err != nil || port != own {
+		return false
+	}
+	h := bareHost(host)
+	switch bind := s.env.Config.Bind; {
+	case bind == "" || net.ParseIP(bind).IsUnspecified():
+		return true
+	case emu.Twinned(bind):
+		return h == "localhost" || h == "127.0.0.1" || h == "::1"
+	default:
+		ip := net.ParseIP(h)
+		return ip != nil && ip.Equal(net.ParseIP(bind))
+	}
 }
 
 // upstreamBase returns the API base URL for a canonical registry host.
@@ -138,6 +168,9 @@ func (s *Service) SetUpstream(host, baseURL string) {
 type upstreamClient struct {
 	hc  *http.Client
 	now func() time.Time
+	// mark is this registry's upstreamFetchHeader value, random per
+	// Service, so it refuses its own fetches and not another Instance's.
+	mark string
 
 	mu     sync.Mutex
 	chal   map[string]challengeParams // base URL → last Bearer challenge
@@ -158,6 +191,7 @@ func newUpstreamClient(now func() time.Time) *upstreamClient {
 	return &upstreamClient{
 		hc:     &http.Client{Transport: tr},
 		now:    now,
+		mark:   rand.Text(),
 		chal:   map[string]challengeParams{},
 		tokens: map[string]cachedToken{},
 	}
@@ -177,7 +211,7 @@ func (c *upstreamClient) do(ctx context.Context, method string, u upstreamRef, p
 			req.Header[k] = v
 		}
 		req.Header.Set("User-Agent", "gcpemu-artifact-registry/1.0")
-		req.Header.Set(upstreamFetchHeader, "1")
+		req.Header.Set(upstreamFetchHeader, c.mark)
 		if tok := c.cachedFor(u.Base, scope); tok != "" {
 			req.Header.Set("Authorization", "Bearer "+tok)
 		}
@@ -244,7 +278,7 @@ func (c *upstreamClient) fetchToken(ctx context.Context, base string, ch challen
 	if err != nil {
 		return err
 	}
-	req.Header.Set(upstreamFetchHeader, "1")
+	req.Header.Set(upstreamFetchHeader, c.mark)
 	resp, err := c.hc.Do(req)
 	if err != nil {
 		return err

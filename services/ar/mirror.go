@@ -64,7 +64,7 @@ func (s *Service) mirrorTarget(r *http.Request, name string) (pt *pullThrough, o
 		if _, ar := hostLocation(seg); ar {
 			return nil, false, nil
 		}
-		if s.selfHost(seg) {
+		if s.selfHost(seg, "") {
 			return nil, true, regErr(http.StatusBadRequest, "NAME_INVALID", "the registry does not mirror itself (%s)", seg)
 		}
 		host, repo = seg, rest
@@ -92,7 +92,7 @@ func (s *Service) isUpstreamHost(r *http.Request, ns string) bool {
 	if _, ar := hostLocation(ns); ar {
 		return false
 	}
-	return !strings.EqualFold(ns, r.Host) && !strings.EqualFold(ns, s.RegistryAddr()) && !s.selfHost(ns)
+	return !strings.EqualFold(ns, r.Host) && !strings.EqualFold(ns, s.RegistryAddr()) && !s.selfHost(ns, "")
 }
 
 // mirrorRoute serves a mirror request.

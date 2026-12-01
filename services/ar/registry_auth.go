@@ -24,13 +24,16 @@ import (
 const ownerToken = "owner"
 
 // upstreamFetchHeader marks the registry's own requests to an upstream
-// registry (mirror and remote-repository pull-through). When an upstream
-// address reaches this registry (selfHost misses an alias such as
-// 0.0.0.0, or a host address of a registry bound to every interface),
-// such a request carries no credentials or the owner token, which must
-// not make it the Default principal (ADR 0092): it would serve any
-// repository past the original caller's IAM check. A client that sets
-// the header itself only makes itself stricter.
+// registry (mirror and remote-repository pull-through), with a value
+// random per Service (upstreamClient.mark). When an upstream address
+// reaches this registry (selfHost misses an alias such as 0.0.0.0, or a
+// host address of a registry bound to every interface), such a request
+// carries no credentials or the owner token, which must not make it the
+// Default principal (ADR 0092): it would serve any repository past the
+// original caller's IAM check. Another Instance's fetches carry another
+// value and are served as usual, so one Instance's registry can be
+// another's upstream. A client that copies the value only makes itself
+// stricter.
 const upstreamFetchHeader = "Gcpemu-Upstream-Fetch"
 
 var errBadCredentials = errors.New("invalid username or password")
@@ -58,7 +61,7 @@ func (s *Service) withRegistryAuth(next http.Handler) http.Handler {
 			}
 			r.Header.Set("Authorization", "Bearer "+tok)
 		}
-		if r.Header.Get(upstreamFetchHeader) != "" && anonymous(r) {
+		if m := r.Header.Get(upstreamFetchHeader); m != "" && m == s.upstream.mark && anonymous(r) {
 			w.Header().Set("Docker-Distribution-API-Version", "registry/2.0")
 			writeRegError(w, regErr(http.StatusUnauthorized, "UNAUTHORIZED", "the registry's own upstream fetch is never the Default principal"))
 			return
