@@ -45,6 +45,10 @@ type Service struct {
 	// running checksums of each session.
 	sessMu   sync.Mutex
 	sessions map[string]*session
+
+	// afterOverwriteLookup, when set by a test, runs between commitObject's
+	// overwrite lookup and its write transaction.
+	afterOverwriteLookup func()
 }
 
 // New returns the service.

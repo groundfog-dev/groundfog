@@ -81,9 +81,15 @@ type systemKey struct{}
 // (seeding).
 func system(ctx context.Context) context.Context { return context.WithValue(ctx, systemKey{}, true) }
 
+// isSystem reports whether ctx is a system context.
+func isSystem(ctx context.Context) bool {
+	v, _ := ctx.Value(systemKey{}).(bool)
+	return v
+}
+
 // check authorizes the caller unless the context is a system context.
 func (s *Service) check(ctx context.Context, permission, resource string) error {
-	if v, _ := ctx.Value(systemKey{}).(bool); v {
+	if isSystem(ctx) {
 		return nil
 	}
 	return s.env.Auth.Check(ctx, permission, resource)

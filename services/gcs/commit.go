@@ -3,6 +3,7 @@ package gcs
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -102,13 +103,55 @@ type writeReq struct {
 	base string
 	// extra lets compose delete its sources in the same transaction.
 	extra func(tx store.Tx, bkt *bucketRec, now time.Time) ([]event, []string, error)
+	// overwriteAuthorized says storage.objects.delete was already checked
+	// for any overwrite: a resumable upload checks it when its session
+	// starts, and its final chunk may carry no credential.
+	overwriteAuthorized bool
+}
+
+// errCheckOverwrite aborts a commit transaction that found a live
+// generation the pre-transaction lookup did not see, so commitObject can
+// check storage.objects.delete (IAM opens its own store read, so it cannot
+// run inside the write transaction) and try once more.
+var errCheckOverwrite = errors.New("gcs: overwrite needs a delete check")
+
+// checkOverwrite authorizes replacing the live generation of an object:
+// GCS requires storage.objects.delete as well as create, with or without
+// Object Versioning.
+func (s *Service) checkOverwrite(ctx context.Context, bucket, name string) error {
+	return s.check(ctx, "storage.objects.delete", objectResource(bucket, name))
+}
+
+// overwrites reports whether wr would replace a live generation as the
+// store stands. A write whose preconditions fail against it cannot, and
+// fails with the precondition error in the commit instead.
+func (s *Service) overwrites(wr *writeReq) (bool, error) {
+	var live bool
+	err := s.env.Store.View(func(tx store.Tx) error {
+		cur, _, err := loadObject(tx, wr.bucket, wr.meta.Name, 0)
+		if err != nil || cur == nil {
+			return err
+		}
+		live = wr.conds.check(cur.Object, false) == nil
+		return nil
+	})
+	return live, err
 }
 
 // commitObject atomically installs a new generation (FR-GCS-002/003): it
 // checks preconditions, holds and retention, archives or deletes the
 // previous live generation, and publishes notifications after the commit.
-// The blob is removed if the commit fails.
+// Replacing a live generation needs storage.objects.delete unless
+// wr.overwriteAuthorized. The blob is removed if the commit fails.
 func (s *Service) commitObject(ctx context.Context, wr *writeReq) (*objectRec, *storage.Bucket, error) {
+	out, bkt, err := s.commitObjectBlob(ctx, wr)
+	if err != nil {
+		s.blobs.remove(wr.blob.ID)
+	}
+	return out, bkt, err
+}
+
+func (s *Service) commitObjectBlob(ctx context.Context, wr *writeReq) (*objectRec, *storage.Bucket, error) {
 	var (
 		out      *objectRec
 		bkt      *storage.Bucket
@@ -120,8 +163,25 @@ func (s *Service) commitObject(ctx context.Context, wr *writeReq) (*objectRec, *
 			return nil, nil, err
 		}
 	}
+	// deleteChecked: storage.objects.delete is authorized, or not needed.
+	deleteChecked := wr.overwriteAuthorized || isSystem(ctx)
+	if !deleteChecked {
+		live, err := s.overwrites(wr)
+		if err != nil {
+			return nil, nil, err
+		}
+		if live {
+			if err := s.checkOverwrite(ctx, wr.bucket, wr.meta.Name); err != nil {
+				return nil, nil, err
+			}
+			deleteChecked = true
+		}
+		if s.afterOverwriteLookup != nil {
+			s.afterOverwriteLookup()
+		}
+	}
 	owner := ownerEntity(emu.PrincipalFrom(ctx))
-	err := s.env.Store.Update(func(tx store.Tx) error {
+	commit := func(tx store.Tx) error {
 		events, oldBlobs = nil, nil
 		brec, err := loadBucket(tx, wr.bucket)
 		if err != nil {
@@ -141,6 +201,9 @@ func (s *Service) commitObject(ctx context.Context, wr *writeReq) (*objectRec, *
 		}
 		if err := wr.conds.check(curObj, false); err != nil {
 			return err
+		}
+		if cur != nil && !deleteChecked {
+			return errCheckOverwrite // created since the lookup
 		}
 		now := s.now()
 		if cur != nil {
@@ -180,9 +243,16 @@ func (s *Service) commitObject(ctx context.Context, wr *writeReq) (*objectRec, *
 		events = append(events, fin)
 		out = rec
 		return store.PutJSON(tx, nsObjects, objKey(wr.bucket, obj.Name), rec)
-	})
+	}
+	err := s.env.Store.Update(commit)
+	if errors.Is(err, errCheckOverwrite) {
+		if err := s.checkOverwrite(ctx, wr.bucket, wr.meta.Name); err != nil {
+			return nil, nil, err
+		}
+		deleteChecked = true
+		err = s.env.Store.Update(commit)
+	}
 	if err != nil {
-		s.blobs.remove(wr.blob.ID)
 		return nil, nil, err
 	}
 	for _, b := range oldBlobs {
