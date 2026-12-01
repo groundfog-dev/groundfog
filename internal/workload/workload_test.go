@@ -40,6 +40,14 @@ func TestRegistryProxyCredentials(t *testing.T) {
 		{"pkg.dev by ns", "/v2/p/r/i/manifests/v1?ns=us-central1-docker.pkg.dev", "", "", http.StatusUnauthorized, ""},
 		{"pkg.dev by path", "/v2/us-central1-docker.pkg.dev/p/r/i/manifests/v1", "", "", http.StatusUnauthorized, ""},
 		{"registry itself by ns", "/v2/p/r/i/manifests/v1?ns=REGISTRY", "", "", http.StatusUnauthorized, ""},
+		// A pod picks the image's host, so ns can name the registry's
+		// loopback address, which the proxy doesn't know: no loopback
+		// host is a mirror request.
+		{"loopback by ns", "/v2/p/r/i/manifests/v1?ns=127.0.0.1:4561", "", "", http.StatusUnauthorized, ""},
+		{"localhost by ns", "/v2/p/r/i/manifests/v1?ns=localhost:4561", "", "", http.StatusUnauthorized, ""},
+		{"ipv6 loopback by ns", "/v2/p/r/i/manifests/v1?ns=[::1]:4561", "", "", http.StatusUnauthorized, ""},
+		{"loopback by path", "/v2/127.0.0.1:4561/p/r/i/manifests/v1", "", "", http.StatusUnauthorized, ""},
+		{"localhost by path", "/v2/localhost/p/r/i/manifests/v1", "", "", http.StatusUnauthorized, ""},
 		{"ping", "/v2/", "", "", http.StatusUnauthorized, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -1174,6 +1174,12 @@ Workload Identity tokens from the metadata server and reach the emulated Service
 Endpoint override. To opt a namespace or a pod out, label it `gcpemu.dev/inject=disabled`;
 `kube-system` is always skipped. Nodes also trust the CA in their own system store.
 
+GKE nodes pull every image through the emulator's registry, as their node pool's service account,
+and never fall back to the image's own registry (ADR 0092). Public images on other registries come
+through Artifact Registry's anonymous pull-through cache. A private image on another registry, such
+as `ghcr.io` with an `imagePullSecret`, can't be pulled: push it to an emulated Artifact Registry
+repository instead. A Docker Hub rate limit on the cache fails the pull until it lifts.
+
 Containers that a pod starts itself, such as the ones BuildKit runs for a Dockerfile's `RUN`
 lines, get the cluster's DNS but not the CA, so `storage.googleapis.com` fails TLS in them.
 `go mod download` fails this way, because proxy.golang.org redirects every download to a bucket

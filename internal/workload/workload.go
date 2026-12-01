@@ -114,26 +114,42 @@ func RegistryProxy(registry string, token func(*http.Request) string) http.Handl
 // containerd's ns parameter, or the first path segment, names a registry
 // other than an Artifact Registry host or the registry itself. The rule
 // is services/ar's mirrorTarget, with its pkg.dev check (any
-// *-docker.pkg.dev host). The one gap is an ns naming the registry's
-// loopback address, which the proxy doesn't know: a client that crafts
-// it is served from a repository as the Default principal, which it can
-// be anyway by sending a registry hostname through the Google front end
-// (ADR 0092). containerd never sends one.
+// *-docker.pkg.dev host). A loopback host is never a mirror request here:
+// a pod picks its image's host, and the registry's loopback address,
+// which the proxy doesn't know, would be served from a repository as the
+// Default principal (ADR 0092). Mirroring a node's own loopback means
+// nothing anyway.
 func mirrorRequest(r *http.Request, registry string) bool {
-	if ns := r.URL.Query().Get("ns"); ns != "" && !arHost(ns) && !strings.EqualFold(ns, registry) {
-		return true
+	upstream := func(h string) bool { return !arHost(h) && !loopbackHost(h) && !strings.EqualFold(h, registry) }
+	if ns := r.URL.Query().Get("ns"); ns != "" {
+		return upstream(ns)
 	}
 	name, ok := strings.CutPrefix(r.URL.Path, "/v2/")
 	seg, _, found := strings.Cut(name, "/")
-	return ok && found && (strings.ContainsAny(seg, ".:") || seg == "localhost") && !arHost(seg)
+	return ok && found && (strings.ContainsAny(seg, ".:") || seg == "localhost") && upstream(seg)
 }
 
 // arHost reports whether host[:port] is an Artifact Registry Docker host.
 func arHost(host string) bool {
-	if h, _, err := net.SplitHostPort(host); err == nil {
-		host = h
+	return strings.HasSuffix(strings.ToLower(hostOnly(host)), "-docker.pkg.dev")
+}
+
+// loopbackHost reports whether host[:port] is localhost or a loopback
+// address.
+func loopbackHost(host string) bool {
+	h := strings.ToLower(hostOnly(host))
+	if h == "localhost" {
+		return true
 	}
-	return strings.HasSuffix(strings.ToLower(host), "-docker.pkg.dev")
+	ip := net.ParseIP(strings.Trim(h, "[]"))
+	return ip != nil && ip.IsLoopback()
+}
+
+func hostOnly(host string) string {
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		return h
+	}
+	return host
 }
 
 // TokenSource caches the access token served as JSON at URL, as the

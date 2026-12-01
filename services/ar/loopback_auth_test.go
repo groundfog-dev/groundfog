@@ -241,3 +241,63 @@ func (e *env) accessToken() string {
 	}
 	return tok
 }
+
+// The registry never mirrors itself: a mirror request (path form or ns)
+// or a remote repository whose upstream is a loopback address on the
+// registry's port would fetch from the loopback listener without
+// credentials, as the Default principal (ADR 0092), and so read any
+// repository past the caller's own IAM check.
+func TestRegistryRefusesToMirrorItself(t *testing.T) {
+	e := start(t, emutest.WithIAMMode(config.IAMEnforce))
+	e.createRepo(testLoc, "images")
+	img, _ := random.Image(128, 1)
+	if err := remote.Write(e.ref(testProject+"/images/app:v1"), img); err != nil {
+		t.Fatal(err)
+	}
+	svc, _ := e.inst.Internal().Env.Lookup("iam")
+	nobody, _, err := svc.(emu.ServiceAccountKeys).AccessToken(e.ctx, "serviceAccount:nobody@"+testProject+".iam.gserviceaccount.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, port, _ := strings.Cut(e.registry(), ":")
+	get := func(path string) int {
+		t.Helper()
+		req, _ := http.NewRequest(http.MethodGet, "http://"+e.registry()+path, nil)
+		req.Header.Set("Authorization", "Bearer "+nobody)
+		req.Header.Set("Accept", "application/vnd.docker.distribution.manifest.v2+json")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	if code := get("/v2/" + testProject + "/images/app/manifests/v1"); code != http.StatusForbidden {
+		t.Fatalf("direct pull by an account without roles = %d, want 403", code)
+	}
+	for _, p := range []string{
+		"/v2/127.0.0.1:" + port + "/" + testProject + "/images/app/manifests/v1",
+		"/v2/localhost:" + port + "/" + testProject + "/images/app/manifests/v1",
+		"/v2/" + testProject + "/images/app/manifests/v1?ns=localhost:" + port,
+		"/v2/" + testProject + "/images/app/manifests/v1?ns=127.0.0.1:" + port,
+	} {
+		if code := get(p); code == http.StatusOK {
+			t.Errorf("GET %s by an account without roles = 200", p)
+		}
+	}
+	// A remote repository pointed at the registry itself serves nothing.
+	if _, err := e.createModeRepo("loop", customRemote("http://127.0.0.1:"+port+"/"+testProject+"/images")); err != nil {
+		t.Fatalf("create remote: %v", err)
+	}
+	if _, err := remote.Image(e.ref(testProject + "/loop/app:v1")); err == nil {
+		t.Error("pull through a remote repository upstream of the registry itself succeeded")
+	}
+	// So does one that reaches it by an address selfHost can't recognise:
+	// the registry's own upstream fetches are never the Default principal.
+	if _, err := e.createModeRepo("loop2", customRemote("http://0.0.0.0:"+port+"/"+testProject+"/images")); err != nil {
+		t.Fatalf("create remote: %v", err)
+	}
+	if _, err := remote.Image(e.ref(testProject + "/loop2/app:v1")); err == nil {
+		t.Error("pull through a remote repository upstream of 0.0.0.0 succeeded")
+	}
+}

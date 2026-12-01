@@ -32,21 +32,28 @@ func TestAuthorizeChallengesOnlyDenial(t *testing.T) {
 	down := apierr.New(codes.Unavailable, "Linked Instance office is unreachable")
 	for _, tc := range []struct {
 		name, auth string
+		asserted   bool // forwarded by a Linked Instance (ADR 0027)
 		err        error
 		want       int
 		challenge  bool
 	}{
-		{"denied, no credentials", "", denied, http.StatusUnauthorized, true},
-		{"denied, owner", "Bearer owner", denied, http.StatusUnauthorized, true},
-		{"denied, signed in", "Bearer tok", denied, http.StatusForbidden, false},
-		{"unavailable, no credentials", "", down, http.StatusServiceUnavailable, false},
-		{"unavailable, owner", "Bearer owner", down, http.StatusServiceUnavailable, false},
-		{"unavailable, signed in", "Bearer tok", down, http.StatusServiceUnavailable, false},
+		{"denied, no credentials", "", false, denied, http.StatusUnauthorized, true},
+		{"denied, owner", "Bearer owner", false, denied, http.StatusUnauthorized, true},
+		{"denied, signed in", "Bearer tok", false, denied, http.StatusForbidden, false},
+		{"unavailable, no credentials", "", false, down, http.StatusServiceUnavailable, false},
+		{"unavailable, owner", "Bearer owner", false, down, http.StatusServiceUnavailable, false},
+		{"unavailable, signed in", "Bearer tok", false, down, http.StatusServiceUnavailable, false},
+		// An asserted Principal is the caller whatever the credentials say,
+		// so signing in can't help: DENIED, not a challenge.
+		{"denied, asserted", "", true, denied, http.StatusForbidden, false},
 	} {
 		s := &Service{env: &emu.Env{Auth: checkErr{err: tc.err}}}
 		r := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:5000/v2/p/r/i/manifests/v1", nil)
 		if tc.auth != "" {
 			r.Header.Set("Authorization", tc.auth)
+		}
+		if tc.asserted {
+			r = r.WithContext(emu.WithAsserted(r.Context(), "office", "serviceAccount:x@p.iam.gserviceaccount.com"))
 		}
 		w := httptest.NewRecorder()
 		tgt := &target{ref: repoRef{Project: "p", Location: "us-central1", Repo: "r"}, img: "i", name: "p/r/i"}

@@ -14,6 +14,7 @@ import (
 
 	"github.com/linuxuser586/gcpemu/internal/apierr"
 	"github.com/linuxuser586/gcpemu/internal/config"
+	"github.com/linuxuser586/gcpemu/internal/emu"
 	"github.com/linuxuser586/gcpemu/internal/frontend"
 	"github.com/linuxuser586/gcpemu/internal/store"
 )
@@ -231,9 +232,14 @@ func (s *Service) enforcing() bool { return s.env.Auth.Mode() == config.IAMEnfor
 // anonymous reports whether the gateway middleware took the request as
 // the Default principal without authenticating a token: it carried no
 // Bearer token, an empty one, or the owner token (ADR 0092). The rule is
-// gateway.principal's. withRegistryAuth has already rewritten valid Basic
+// gateway.principal's, including that a request a Linked Instance
+// forwarded is its asserted Principal's whatever its credentials say
+// (ADR 0027). withRegistryAuth has already rewritten valid Basic
 // credentials to a Bearer.
 func anonymous(r *http.Request) bool {
+	if _, _, ok := emu.AssertedBy(r.Context()); ok {
+		return false
+	}
 	h := r.Header.Get("Authorization")
 	tok, ok := strings.CutPrefix(h, "Bearer ")
 	if !ok {

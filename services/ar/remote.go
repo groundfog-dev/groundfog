@@ -51,7 +51,7 @@ func (s *Service) remoteUpstream(repo *artifactregistrypb.Repository, img string
 		raw = dr.GetCustomRepository().GetUri()
 	}
 	u, ok := parseUpstreamURI(raw)
-	if !ok {
+	if !ok || s.selfHost(u.Host) {
 		return upstreamRef{}, false
 	}
 	host := canonicalHost(u.Host)

@@ -23,6 +23,16 @@ import (
 // level; a LAN listener never takes it (ADR 0092).
 const ownerToken = "owner"
 
+// upstreamFetchHeader marks the registry's own requests to an upstream
+// registry (mirror and remote-repository pull-through). When an upstream
+// address reaches this registry (selfHost misses an alias such as
+// 0.0.0.0, or a host address of a registry bound to every interface),
+// such a request carries no credentials or the owner token, which must
+// not make it the Default principal (ADR 0092): it would serve any
+// repository past the original caller's IAM check. A client that sets
+// the header itself only makes itself stricter.
+const upstreamFetchHeader = "Gcpemu-Upstream-Fetch"
+
 var errBadCredentials = errors.New("invalid username or password")
 
 // accessTokenUsers are the Basic user names whose password is an OAuth2
@@ -47,6 +57,11 @@ func (s *Service) withRegistryAuth(next http.Handler) http.Handler {
 				return
 			}
 			r.Header.Set("Authorization", "Bearer "+tok)
+		}
+		if r.Header.Get(upstreamFetchHeader) != "" && anonymous(r) {
+			w.Header().Set("Docker-Distribution-API-Version", "registry/2.0")
+			writeRegError(w, regErr(http.StatusUnauthorized, "UNAUTHORIZED", "the registry's own upstream fetch is never the Default principal"))
+			return
 		}
 		next.ServeHTTP(w, r)
 	})

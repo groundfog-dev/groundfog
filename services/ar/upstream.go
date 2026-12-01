@@ -85,6 +85,24 @@ func isLoopbackHost(h string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
+// selfHost reports whether host[:port] reaches this registry's loopback
+// listener: a loopback name or address on the registry's port (80 when
+// host has none). The registry never mirrors itself, nor serves a remote
+// repository from itself: it would fetch without credentials, which that
+// listener takes as the Default principal (ADR 0092), and so serve any
+// repository past the caller's own IAM check.
+func (s *Service) selfHost(host string) bool {
+	if !isLoopbackHost(host) {
+		return false
+	}
+	_, port, err := net.SplitHostPort(host)
+	if err != nil {
+		port = "80"
+	}
+	_, own, err := net.SplitHostPort(s.RegistryAddr())
+	return err == nil && port == own
+}
+
 // upstreamBase returns the API base URL for a canonical registry host.
 func (s *Service) upstreamBase(host string) string {
 	s.mu.Lock()
@@ -159,6 +177,7 @@ func (c *upstreamClient) do(ctx context.Context, method string, u upstreamRef, p
 			req.Header[k] = v
 		}
 		req.Header.Set("User-Agent", "gcpemu-artifact-registry/1.0")
+		req.Header.Set(upstreamFetchHeader, "1")
 		if tok := c.cachedFor(u.Base, scope); tok != "" {
 			req.Header.Set("Authorization", "Bearer "+tok)
 		}
@@ -225,6 +244,7 @@ func (c *upstreamClient) fetchToken(ctx context.Context, base string, ch challen
 	if err != nil {
 		return err
 	}
+	req.Header.Set(upstreamFetchHeader, "1")
 	resp, err := c.hc.Do(req)
 	if err != nil {
 		return err
