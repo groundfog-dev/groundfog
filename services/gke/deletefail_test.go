@@ -106,11 +106,15 @@ func TestRecoverResumesFailedDelete(t *testing.T) {
 		t.Fatalf("status while the delete runs again = %v, want STOPPING (not brought back up)", c.Status)
 	}
 	close(release)
+	// Wait for the delete to finish before Stop: Stop cancels the delete's
+	// context, and with both release and ctx.Done ready the hook's select
+	// may pick either, failing the delete.
+	eventually(t, "the cluster to be gone after the delete ran again", func() bool {
+		_, err := s.loadKey(key)
+		return errors.Is(err, store.ErrNotFound)
+	})
 	if err := s.Stop(context.Background()); err != nil {
 		t.Fatal(err)
-	}
-	if _, err := s.loadKey(key); !errors.Is(err, store.ErrNotFound) {
-		t.Fatalf("loading the cluster after the delete ran again: %v, want not found", err)
 	}
 }
 

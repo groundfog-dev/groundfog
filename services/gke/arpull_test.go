@@ -20,6 +20,28 @@ import (
 // Registry images as their node pool's service account, so in enforce mode
 // a pull fails until that account may read the repository.
 func TestNodePullsAsNodeSA(t *testing.T) {
+	testNodePulls(t, zone, func(sa string) *containerpb.Cluster {
+		return &containerpb.Cluster{Name: "pull", NodePools: []*containerpb.NodePool{
+			{Name: "np", InitialNodeCount: 1, Config: &containerpb.NodeConfig{ServiceAccount: sa}}}}
+	})
+}
+
+// TestAutopilotNodePullsAsNodeServiceAccount is FR-GKE-012 / FR-INT-006 (#1242): GKE's
+// own node pool on an Autopilot cluster pulls as the cluster's
+// autoprovisioning defaults' service account, not the Project's default
+// compute service account, which may read every repository in it.
+func TestAutopilotNodePullsAsNodeServiceAccount(t *testing.T) {
+	testNodePulls(t, "us-central1", func(sa string) *containerpb.Cluster {
+		return &containerpb.Cluster{Name: "pull", Autopilot: &containerpb.Autopilot{Enabled: true},
+			Autoscaling: &containerpb.ClusterAutoscaling{
+				AutoprovisioningNodePoolDefaults: &containerpb.AutoprovisioningNodePoolDefaults{ServiceAccount: sa}}}
+	})
+}
+
+// testNodePulls creates, in loc, the cluster clusterFor returns for a Node
+// service account and checks a pod's pull is refused until that account
+// may read the repository.
+func testNodePulls(t *testing.T, loc string, clusterFor func(sa string) *containerpb.Cluster) {
 	emutest.RequireRuntime(t)
 	t.Parallel()
 	emutest.HoldClusterSlot(t)
@@ -47,14 +69,14 @@ func TestNodePullsAsNodeSA(t *testing.T) {
 
 	nodeSA := "gke-nodes@" + project + ".iam.gserviceaccount.com"
 	gw(t, inst, "POST", "/iam/v1/projects/"+project+"/serviceAccounts", map[string]any{"accountId": "gke-nodes"}, nil)
-	op, err := cm.CreateCluster(ctx, &containerpb.CreateClusterRequest{Parent: parent, Cluster: &containerpb.Cluster{
-		Name: "pull", NodePools: []*containerpb.NodePool{{Name: "np", InitialNodeCount: 1, Config: &containerpb.NodeConfig{ServiceAccount: nodeSA}}}}})
+	locParent := "projects/" + project + "/locations/" + loc
+	op, err := cm.CreateCluster(ctx, &containerpb.CreateClusterRequest{Parent: locParent, Cluster: clusterFor(nodeSA)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	waitOp(t, cm, zone, op.Name)
-	c, _ := cm.GetCluster(ctx, &containerpb.GetClusterRequest{Name: parent + "/clusters/pull"})
-	adm, pool := adminClient(t, inst, parent+"/clusters/pull")
+	waitOp(t, cm, loc, op.Name)
+	c, _ := cm.GetCluster(ctx, &containerpb.GetClusterRequest{Name: locParent + "/clusters/pull"})
+	adm, pool := adminClient(t, inst, locParent+"/clusters/pull")
 	e := &env{t: t, inst: inst, cm: cm, c: c, ca: pool, adm: adm}
 
 	image := "us-central1-docker.pkg.dev/" + project + "/apps/app:v1"
