@@ -194,6 +194,10 @@ _Avoid_: remote caller, external client
 A client on the host that reaches an Instance's Data plane at a loopback address or a container address the host can route to, not through a LAN listener. Cloud SQL's authorized networks match it as `127.0.0.1`.
 _Avoid_: local client
 
+**Workload caller**:
+A caller running in a container the Instance runs on a user's behalf, such as a GKE pod or a Cloud Build step, whose request reaches the Google front end or the registry through a relay or proxy the Instance put there. Under `enforce`, it is never the Default principal: a request without credentials, or with the `owner` token, is refused. The host-mode container and the Registry relay carry Host clients' traffic, not Workload callers'.
+_Avoid_: cluster traffic, in-cluster client, pod traffic
+
 **VM-side client**:
 A client of a VM runtime, outside the Instance's networks, that the host's loopback addresses don't reach, such as the runtime's daemon pushing or pulling images inside its VM, or rootless Docker's daemon in its own network namespace. Rootless Podman on Linux has none: its clients run in the host's network namespace.
 _Avoid_: daemon client, in-VM client
@@ -347,7 +351,7 @@ A rule that makes matching requests fail, drop or slow down on purpose. Using th
 The identity a request is attributed to for IAM checks.
 
 **Default principal**:
-The Principal assumed for requests that carry no credentials; the `owner` token counts as none. A LAN listener never assumes it. Cookies are never credentials to a public API, not even the Admin token's.
+The Principal assumed for requests that carry no credentials; the `owner` token counts as none. A LAN caller never gets it, and under `enforce` a Workload caller doesn't either. Cookies are never credentials to a public API, not even the Admin token's.
 
 **Federated principal**:
 The Principal an Instance's STS exchange gives a workload, `principal://…/workloadIdentityPools/P/subject/S`, for a subject token a Workload Identity Pool provider trusts. It belongs to the pool's Project.
