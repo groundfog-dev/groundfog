@@ -123,18 +123,19 @@ func (s *Service) serveUpload(w http.ResponseWriter, r *http.Request, rest strin
 	}
 }
 
-// checkCreate authorizes an object write and validates the target.
+// checkCreate validates the target of an object write, then authorizes
+// storage.objects.create on the object itself, so IAM Conditions on the
+// object name apply; bucket-level grants reach it through the evaluator's
+// ancestry walk. Replacing a live generation also needs
+// storage.objects.delete, which commitObject checks.
 func (s *Service) checkCreate(ctx context.Context, bucket, name string) error {
-	if err := s.check(ctx, "storage.objects.create", bucketResource(bucket)); err != nil {
-		return err
-	}
 	if name == "" {
 		return errRequired("name")
 	}
 	if !validObjectName(name) {
 		return errInvalid("The specified object name is not valid.")
 	}
-	return nil
+	return s.check(ctx, "storage.objects.create", objectResource(bucket, name))
 }
 
 // insertObjectMedia handles objects.insert on the metadata path: the body
@@ -329,6 +330,13 @@ func (s *Service) beginResumable(ctx context.Context, bucket string, meta *stora
 	}
 	if err := c.check(curObj, false); err != nil {
 		return nil, err
+	}
+	// The overwrite is authorized against what exists now; finishUpload
+	// does not check again, since the session URI is the credential.
+	if cur != nil {
+		if err := s.checkOverwrite(ctx, bucket, meta.Name); err != nil {
+			return nil, err
+		}
 	}
 	rec := &uploadRec{ID: newUploadID(), Bucket: bucket, Meta: meta, Conds: c, Created: ts(s.now()), Total: total, Base: base, PredefinedACL: q.Get("predefinedAcl")}
 	f, err := os.OpenFile(s.uploadPath(rec.ID), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
@@ -552,7 +560,7 @@ func (s *Service) finishUpload(w http.ResponseWriter, r *http.Request, rec *uplo
 		return
 	}
 	meta := *rec.Meta
-	obj, bkt, err := s.commitObject(r.Context(), &writeReq{bucket: rec.Bucket, meta: &meta, blob: info, conds: rec.Conds, base: rec.Base, predefinedACL: rec.PredefinedACL})
+	obj, bkt, err := s.commitObject(r.Context(), &writeReq{bucket: rec.Bucket, meta: &meta, blob: info, conds: rec.Conds, base: rec.Base, predefinedACL: rec.PredefinedACL, overwriteAuthorized: true})
 	if err != nil {
 		_ = s.env.Store.Update(func(tx store.Tx) error { return tx.Delete(nsUploads, rec.ID) })
 		apierr.Write(w, err)
