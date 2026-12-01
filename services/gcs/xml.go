@@ -125,6 +125,10 @@ func (s *Service) serveXML(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r = r.WithContext(ctx)
+	// After xmlAuth: the signature covers the headers as sent.
+	if !decodeAWSChunked(w, r) {
+		return
+	}
 	if bucket != "" {
 		s.applyCORS(w, r, bucket)
 	}
