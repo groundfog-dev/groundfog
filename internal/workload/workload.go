@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -70,7 +71,9 @@ func MetadataProxy(base string) http.Handler {
 // Artifact Registry's loopback listener would take it as the Default
 // principal (ADR 0092), so the workload would act with its rights instead
 // of its service account's. A client with credentials of its own (a Build
-// step's docker login) retries with them.
+// step's docker login) retries with them. Mirror pulls are the exception
+// (mirrorRequest): they need no credentials, so a node still pulls its
+// system images while its account has no token.
 func RegistryProxy(registry string, token func(*http.Request) string) http.Handler {
 	if registry == "" {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -87,6 +90,10 @@ func RegistryProxy(registry string, token func(*http.Request) string) http.Handl
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") == "" {
 			tok := token(r)
+			if tok == "" && mirrorRequest(r, registry) {
+				rp.ServeHTTP(w, r)
+				return
+			}
 			if tok == "" {
 				w.Header().Set("Docker-Distribution-API-Version", "registry/2.0")
 				w.Header().Set("WWW-Authenticate", `Basic realm="gcpemu"`)
@@ -100,6 +107,33 @@ func RegistryProxy(registry string, token func(*http.Request) string) http.Handl
 		}
 		rp.ServeHTTP(w, r)
 	})
+}
+
+// mirrorRequest reports whether Artifact Registry at registry serves r from
+// its pull-through mirror, which needs no credentials at any IAM level:
+// containerd's ns parameter, or the first path segment, names a registry
+// other than an Artifact Registry host or the registry itself. The rule
+// is services/ar's mirrorTarget, with its pkg.dev check (any
+// *-docker.pkg.dev host). The one gap is an ns naming the registry's
+// loopback address, which the proxy doesn't know: a client that crafts
+// it is served from a repository as the Default principal, which it can
+// be anyway by sending a registry hostname through the Google front end
+// (ADR 0092). containerd never sends one.
+func mirrorRequest(r *http.Request, registry string) bool {
+	if ns := r.URL.Query().Get("ns"); ns != "" && !arHost(ns) && !strings.EqualFold(ns, registry) {
+		return true
+	}
+	name, ok := strings.CutPrefix(r.URL.Path, "/v2/")
+	seg, _, found := strings.Cut(name, "/")
+	return ok && found && (strings.ContainsAny(seg, ".:") || seg == "localhost") && !arHost(seg)
+}
+
+// arHost reports whether host[:port] is an Artifact Registry Docker host.
+func arHost(host string) bool {
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	return strings.HasSuffix(strings.ToLower(host), "-docker.pkg.dev")
 }
 
 // TokenSource caches the access token served as JSON at URL, as the

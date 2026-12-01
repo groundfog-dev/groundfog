@@ -21,21 +21,32 @@ func TestRegistryProxyCredentials(t *testing.T) {
 	defer reg.Close()
 	addr := strings.TrimPrefix(reg.URL, "http://")
 
+	const repo = "/v2/p/r/i/manifests/v1"
+	const bare = "(none)" // forwarded without credentials
 	for _, tc := range []struct {
-		name, token, sent string
-		wantCode          int
-		wantAuth          string // what the registry saw; "" for not forwarded
+		name, path, token, sent string
+		wantCode                int
+		wantAuth                string // what the registry saw; "" for not forwarded
 	}{
-		{"token added", "tok", "", http.StatusOK, "Bearer tok"},
-		{"own credentials kept", "tok", "Basic dXNlcjpwYXNz", http.StatusOK, "Basic dXNlcjpwYXNz"},
-		{"own credentials without a token", "", "Basic dXNlcjpwYXNz", http.StatusOK, "Basic dXNlcjpwYXNz"},
-		{"no token, no credentials", "", "", http.StatusUnauthorized, ""},
+		{"token added", repo, "tok", "", http.StatusOK, "Bearer tok"},
+		{"own credentials kept", repo, "tok", "Basic dXNlcjpwYXNz", http.StatusOK, "Basic dXNlcjpwYXNz"},
+		{"own credentials without a token", repo, "", "Basic dXNlcjpwYXNz", http.StatusOK, "Basic dXNlcjpwYXNz"},
+		{"no token, no credentials", repo, "", "", http.StatusUnauthorized, ""},
+		// Mirror pulls need no credentials (services/ar mirror.go), so
+		// they still work while the account has no token.
+		{"mirror by ns", "/v2/library/busybox/manifests/latest?ns=docker.io", "", "", http.StatusOK, bare},
+		{"mirror by path", "/v2/docker.io/library/busybox/manifests/latest", "", "", http.StatusOK, bare},
+		{"mirror token still added", "/v2/library/busybox/manifests/latest?ns=docker.io", "tok", "", http.StatusOK, "Bearer tok"},
+		{"pkg.dev by ns", "/v2/p/r/i/manifests/v1?ns=us-central1-docker.pkg.dev", "", "", http.StatusUnauthorized, ""},
+		{"pkg.dev by path", "/v2/us-central1-docker.pkg.dev/p/r/i/manifests/v1", "", "", http.StatusUnauthorized, ""},
+		{"registry itself by ns", "/v2/p/r/i/manifests/v1?ns=REGISTRY", "", "", http.StatusUnauthorized, ""},
+		{"ping", "/v2/", "", "", http.StatusUnauthorized, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got = nil
 			p := httptest.NewServer(workload.RegistryProxy(addr, func(*http.Request) string { return tc.token }))
 			defer p.Close()
-			req, _ := http.NewRequest(http.MethodGet, p.URL+"/v2/p/r/i/manifests/v1", nil)
+			req, _ := http.NewRequest(http.MethodGet, p.URL+strings.ReplaceAll(tc.path, "REGISTRY", addr), nil)
 			if tc.sent != "" {
 				req.Header.Set("Authorization", tc.sent)
 			}
@@ -55,6 +66,9 @@ func TestRegistryProxyCredentials(t *testing.T) {
 					t.Errorf("challenge = %q, want Basic", c)
 				}
 				return
+			}
+			if tc.wantAuth == bare {
+				tc.wantAuth = ""
 			}
 			if len(got) != 1 || got[0] != tc.wantAuth {
 				t.Errorf("registry saw %q, want %q", got, tc.wantAuth)

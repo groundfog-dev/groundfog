@@ -10,7 +10,9 @@ import (
 	"strings"
 
 	"cloud.google.com/go/artifactregistry/apiv1/artifactregistrypb"
+	"google.golang.org/grpc/codes"
 
+	"github.com/linuxuser586/gcpemu/internal/apierr"
 	"github.com/linuxuser586/gcpemu/internal/config"
 	"github.com/linuxuser586/gcpemu/internal/frontend"
 	"github.com/linuxuser586/gcpemu/internal/store"
@@ -248,6 +250,13 @@ func (s *Service) authorize(w http.ResponseWriter, r *http.Request, t *target, p
 		action = "push,pull"
 	}
 	if err := s.env.Auth.Check(r.Context(), perm, t.ref.resource()); err != nil {
+		// Only a denial is answered as one. Anything else, such as a Linked
+		// Instance that cannot be reached (ADR 0027), is reported as it is:
+		// a challenge would hide it and set the client retrying.
+		if e := apierr.From(err); e.Code != codes.PermissionDenied {
+			writeRegError(w, regErr(e.HTTP(), apierr.CodeName(e.Code), "%s", e.Message))
+			return false
+		}
 		// The Default principal may sign in as someone else and retry.
 		if anonymous(r) {
 			s.challenge(w, r, t.name, action)
