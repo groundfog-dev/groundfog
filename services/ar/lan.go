@@ -24,10 +24,12 @@ import (
 //     every --ar-bind address, so clients on other machines trust
 //     ca.pem rather than an insecure registry.
 //   - Every request but the token endpoint must carry credentials that
-//     authenticate, whatever the IAM enforcement level, and the token
-//     endpoint hands nothing to a caller without them: no request is the
-//     Default principal. IAM permissions are then checked at the
-//     enforcement level as usual.
+//     authenticate, whatever the IAM enforcement level. The token
+//     endpoint hands nothing to a caller without them, and authenticates
+//     a Bearer or refresh token before returning it, so it hands out only
+//     tokens the Instance issued (ADR 0011): no request is the Default
+//     principal. IAM permissions are then checked at the enforcement
+//     level as usual.
 //   - Clients are challenged for Basic credentials, which docker,
 //     containerd (BuildKit) and crane resend on every request. A Bearer
 //     realm on a private IP literal is refused by go-containerregistry
@@ -46,21 +48,29 @@ func isLAN(ctx context.Context) bool { v, _ := ctx.Value(lanKey{}).(bool); retur
 // (isLAN); on loopback it is the Default principal at every level (ADR 0095).
 func (s *Service) refuseBadCredentials(ctx context.Context) bool { return s.enforcing() || isLAN(ctx) }
 
+// authenticateLAN decides whether tok, a Bearer token or none (""), is
+// admitted on an --ar-bind listener: nil when it authenticates,
+// emu.ErrUnknownToken when no one issued it, and an UNAVAILABLE registry
+// error when only an unreachable Linked Instance could have (ADR 0027).
+// The guard and the token endpoint both ask it, so they cannot drift.
+func (s *Service) authenticateLAN(ctx context.Context, tok string) error {
+	if tok == "" {
+		return emu.ErrUnknownToken
+	}
+	_, err := s.env.Auth.Authenticate(ctx, tok)
+	if err != nil && !errors.Is(err, emu.ErrUnknownToken) {
+		return unavailable(err)
+	}
+	return err
+}
+
 // lanHandler wraps the registry handler for the --ar-bind listeners.
 func (s *Service) lanHandler(next http.Handler) http.Handler {
 	guard := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v2/token" {
-			err := emu.ErrUnknownToken
-			if tok, ok := cutBearer(r.Header.Get("Authorization")); ok {
-				_, err = s.env.Auth.Authenticate(r.Context(), tok)
-			}
-			if err != nil {
-				w.Header().Set("Docker-Distribution-API-Version", "registry/2.0")
-				if !errors.Is(err, emu.ErrUnknownToken) {
-					writeRegError(w, unavailable(err))
-					return
-				}
-				s.challenge(w, r, "", "")
+			tok, _ := cutBearer(r.Header.Get("Authorization"))
+			if err := s.authenticateLAN(r.Context(), tok); err != nil {
+				s.refuse(w, r, err, "", "")
 				return
 			}
 		}

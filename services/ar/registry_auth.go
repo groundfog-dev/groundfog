@@ -231,6 +231,15 @@ func (s *Service) token(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		tok = ownerToken
+	} else if isLAN(r.Context()) {
+		if err := s.authenticateLAN(r.Context(), tok); err != nil {
+			if re := (*regError)(nil); errors.As(err, &re) {
+				writeRegError(w, re)
+				return
+			}
+			writeRegError(w, regErr(http.StatusUnauthorized, "UNAUTHORIZED", "authentication required"))
+			return
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"token":        tok,

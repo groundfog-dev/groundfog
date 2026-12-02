@@ -3,6 +3,7 @@ package ar_test
 import (
 	"crypto/tls"
 	"encoding/base64"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -114,6 +115,50 @@ func TestRegistryLANRequiresAuth(t *testing.T) {
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("token with credentials = %d", resp.StatusCode)
+	}
+
+	// The token endpoint authenticates a Bearer or refresh token before
+	// handing it back (#1262): only tokens the Instance issued (ADR 0011).
+	tokenReq := func(method, bearer string, form url.Values) (int, string, string) {
+		t.Helper()
+		var body io.Reader
+		if form != nil {
+			body = strings.NewReader(form.Encode())
+		}
+		req, _ := http.NewRequest(method, "https://"+lan+"/v2/token", body)
+		if form != nil {
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		}
+		if bearer != "" {
+			req.Header.Set("Authorization", "Bearer "+bearer)
+		}
+		resp, err := hc.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		b, _ := io.ReadAll(resp.Body)
+		return resp.StatusCode, resp.Header.Get("WWW-Authenticate"), string(b)
+	}
+	for _, tc := range []struct {
+		name, method, bearer string
+		form                 url.Values
+	}{
+		{"bearer owner", http.MethodGet, "owner", nil},
+		{"bearer never issued", http.MethodGet, "made-up", nil},
+		{"unknown refresh_token", http.MethodPost, "", url.Values{"grant_type": {"refresh_token"}, "refresh_token": {"made-up"}}},
+		{"refresh_token owner", http.MethodPost, "", url.Values{"grant_type": {"refresh_token"}, "refresh_token": {"owner"}}},
+	} {
+		code, challenge, body := tokenReq(tc.method, tc.bearer, tc.form)
+		if code != http.StatusUnauthorized || !strings.Contains(body, "UNAUTHORIZED") || challenge != "" {
+			t.Errorf("token, %s = %d %q %s", tc.name, code, challenge, body)
+		}
+	}
+	if code, _, body := tokenReq(http.MethodGet, tok, nil); code != http.StatusOK || !strings.Contains(body, `"token":"`+tok+`"`) {
+		t.Errorf("token, issued bearer = %d %s", code, body)
+	}
+	if code, _, body := tokenReq(http.MethodPost, "", url.Values{"grant_type": {"refresh_token"}, "refresh_token": {tok}}); code != http.StatusOK || !strings.Contains(body, `"token":"`+tok+`"`) {
+		t.Errorf("token, issued refresh_token = %d %s", code, body)
 	}
 
 	// Loopback is unchanged: anonymous pulls work in audit mode.
