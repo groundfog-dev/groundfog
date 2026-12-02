@@ -285,7 +285,7 @@ clusters:
     name: bad
     allowNetAdmin: true
 `, "clusters[1] (projects/ap-test/locations/us-central1/clusters/bad): Workload policies can only be set on Autopilot clusters.", false},
-		{"cluster service account on a Standard cluster", `
+		{"serviceAccount on a Standard cluster", `
   - project: ap-test
     location: us-central1-a
     name: bad
