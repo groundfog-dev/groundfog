@@ -157,27 +157,8 @@ func (s *Service) serveRegistry(w http.ResponseWriter, r *http.Request) {
 		s.catalog(w, r)
 		return
 	}
-	rest, ok := strings.CutPrefix(p, "/v2/")
+	name, kind, arg, ok := route(p)
 	if !ok {
-		writeRegError(w, regErr(http.StatusNotFound, "NOT_FOUND", "not found"))
-		return
-	}
-	var name, kind, arg string
-	switch {
-	case cut(rest, "/manifests/", &name, &arg):
-		kind = "manifests"
-	case cut(rest, "/blobs/uploads/", &name, &arg) || strings.HasSuffix(rest, "/blobs/uploads"):
-		if strings.HasSuffix(rest, "/blobs/uploads") {
-			name, arg = strings.TrimSuffix(rest, "/blobs/uploads"), ""
-		}
-		kind = "uploads"
-	case cut(rest, "/blobs/", &name, &arg):
-		kind = "blobs"
-	case strings.HasSuffix(rest, "/tags/list"):
-		name, kind = strings.TrimSuffix(rest, "/tags/list"), "tags"
-	case cut(rest, "/referrers/", &name, &arg):
-		kind = "referrers"
-	default:
 		writeRegError(w, regErr(http.StatusNotFound, "NOT_FOUND", "not found"))
 		return
 	}
@@ -202,6 +183,46 @@ func (s *Service) serveRegistry(w http.ResponseWriter, r *http.Request) {
 	default:
 		s.standardRoute(w, r, t, kind, arg)
 	}
+}
+
+// route splits a registry path naming a repository into the name as it
+// appears in the URL, the kind of request and its argument.
+func route(p string) (name, kind, arg string, ok bool) {
+	rest, ok := strings.CutPrefix(p, "/v2/")
+	if !ok {
+		return "", "", "", false
+	}
+	switch {
+	case cut(rest, "/manifests/", &name, &arg):
+		kind = "manifests"
+	case cut(rest, "/blobs/uploads/", &name, &arg) || strings.HasSuffix(rest, "/blobs/uploads"):
+		if strings.HasSuffix(rest, "/blobs/uploads") {
+			name, arg = strings.TrimSuffix(rest, "/blobs/uploads"), ""
+		}
+		kind = "uploads"
+	case cut(rest, "/blobs/", &name, &arg):
+		kind = "blobs"
+	case strings.HasSuffix(rest, "/tags/list"):
+		name, kind = strings.TrimSuffix(rest, "/tags/list"), "tags"
+	case cut(rest, "/referrers/", &name, &arg):
+		kind = "referrers"
+	default:
+		return "", "", "", false
+	}
+	return name, kind, arg, true
+}
+
+// challengeScope returns the repository name and action a challenge to r
+// names, as authorize would: none for a path naming no repository.
+func challengeScope(r *http.Request) (name, action string) {
+	name, _, _, ok := route(r.URL.Path)
+	if !ok {
+		return "", ""
+	}
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		return name, "pull"
+	}
+	return name, "push,pull"
 }
 
 // standardRoute serves a request to a standard repository (and the
@@ -247,11 +268,8 @@ func anonymous(r *http.Request) bool {
 		return false
 	}
 	h := r.Header.Get("Authorization")
-	tok, ok := strings.CutPrefix(h, "Bearer ")
-	if !ok {
-		tok, ok = strings.CutPrefix(h, "bearer ")
-	}
-	return !ok || tok == "" || tok == ownerToken
+	tok, ok := cutBearer(h)
+	return !ok || tok == ownerToken
 }
 
 // authorize checks perm on the target repository, writing a challenge or

@@ -5,14 +5,22 @@ import (
 	"net/http/httptest"
 	"testing"
 	"time"
+
+	"github.com/linuxuser586/gcpemu/internal/config"
+	"github.com/linuxuser586/gcpemu/internal/emu"
 )
+
+// iamOff is an Authorizer that only reports IAM as off.
+type iamOff struct{ emu.Authorizer }
+
+func (iamOff) Mode() string { return config.IAMOff }
 
 // The registry refuses its own upstream fetches when they carry no
 // credentials (or the owner token), so it never serves itself as the
 // Default principal. Another Instance's fetch is another matter: one
 // Instance's registry may be another's remote or mirror upstream.
 func TestUpstreamFetchMark(t *testing.T) {
-	self := &Service{upstream: newUpstreamClient(time.Now)}
+	self := &Service{env: &emu.Env{Auth: iamOff{}}, upstream: newUpstreamClient(time.Now)}
 	other := newUpstreamClient(time.Now)
 	if self.upstream.mark == "" || self.upstream.mark == other.mark {
 		t.Fatalf("marks %q and %q: want distinct and non-empty", self.upstream.mark, other.mark)
