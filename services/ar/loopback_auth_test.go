@@ -22,7 +22,7 @@ import (
 	"github.com/linuxuser586/gcpemu/internal/emu"
 )
 
-// FR-AR-003, ADR 0093: on the loopback listener a request without
+// FR-AR-003, ADR 0095: on the loopback listener a request without
 // credentials, or with the owner token, is the Default principal at every
 // IAM level, as on the API gateway; credentials that fail are refused
 // only under enforce. The --ar-bind listener (and LANHandler, which
@@ -245,7 +245,7 @@ func (e *env) accessToken() string {
 // The registry never mirrors itself: a mirror request (path form or ns)
 // or a remote repository whose upstream is a loopback address on the
 // registry's port would fetch from the loopback listener without
-// credentials, as the Default principal (ADR 0093), and so read any
+// credentials, as the Default principal (ADR 0095), and so read any
 // repository past the caller's own IAM check.
 func TestRegistryRefusesToMirrorItself(t *testing.T) {
 	e := start(t, emutest.WithIAMMode(config.IAMEnforce))

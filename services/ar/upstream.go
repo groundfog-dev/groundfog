@@ -103,7 +103,7 @@ func bareHost(h string) string {
 // loopback alias and the same port is an upstream like any other. The
 // registry never mirrors itself, nor serves a remote repository from
 // itself: it would fetch without credentials, which that listener takes
-// as the Default principal (ADR 0093), and so serve any repository past
+// as the Default principal (ADR 0095), and so serve any repository past
 // the caller's own IAM check. upstreamFetchHeader backs this up for
 // addresses it can't see.
 func (s *Service) selfHost(host, scheme string) bool {

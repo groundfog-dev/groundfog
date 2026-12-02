@@ -1175,7 +1175,7 @@ Endpoint override. To opt a namespace or a pod out, label it `gcpemu.dev/inject=
 `kube-system` is always skipped. Nodes also trust the CA in their own system store.
 
 GKE nodes pull every image through the emulator's registry, as their node pool's service account,
-and never fall back to the image's own registry (ADR 0093). Public images on other registries come
+and never fall back to the image's own registry (ADR 0095). Public images on other registries come
 through Artifact Registry's anonymous pull-through cache. A private image on another registry, such
 as `ghcr.io` with an `imagePullSecret`, can't be pulled: push it to an emulated Artifact Registry
 repository instead. A Docker Hub rate limit on the cache fails the pull until it lifts.

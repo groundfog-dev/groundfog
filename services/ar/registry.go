@@ -231,7 +231,7 @@ func (s *Service) enforcing() bool { return s.env.Auth.Mode() == config.IAMEnfor
 
 // anonymous reports whether the gateway middleware took the request as
 // the Default principal without authenticating a token: it carried no
-// Bearer token, an empty one, or the owner token (ADR 0093). Those are
+// Bearer token, an empty one, or the owner token (ADR 0095). Those are
 // gateway.principal's cases of no credentials, and a request a Linked
 // Instance forwarded is its asserted Principal's whatever its credentials
 // say (ADR 0027). An unknown token, which the gateway also takes as the

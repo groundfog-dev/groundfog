@@ -43,7 +43,7 @@ func isLAN(ctx context.Context) bool { v, _ := ctx.Value(lanKey{}).(bool); retur
 // to authenticate are refused, rather than taken as the Default principal:
 // under enforce, as on the API gateway, and always on an --ar-bind
 // listener. A request without credentials is refused only on the latter
-// (isLAN); on loopback it is the Default principal at every level (ADR 0093).
+// (isLAN); on loopback it is the Default principal at every level (ADR 0095).
 func (s *Service) refuseBadCredentials(ctx context.Context) bool { return s.enforcing() || isLAN(ctx) }
 
 // lanHandler wraps the registry handler for the --ar-bind listeners.
