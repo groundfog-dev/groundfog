@@ -174,6 +174,10 @@ _Avoid_: gfe relay, Edge relay (that is the load balancer's)
 The listener at port 443 on the metadata address inside a GKE node or a Cloud Build worker that relays each connection from a workload there to the Google front end. It is not the *host-mode relay*, which serves Host mode.
 _Avoid_: 443 relay, frontend relay, LAN front-end relay (that one serves `--gfe-bind` addresses)
 
+**Workload metadata relay**:
+The listener at port 80 on the metadata address inside a GKE node or a Cloud Build worker that relays each request from a workload there to the emulator's metadata server, naming the workload by its address so the answer is that workload's own.
+_Avoid_: metadata proxy, node metadata server
+
 **LAN load balancing relay**:
 The Managed container that listens on `--lb-bind` addresses at ports the emulator cannot bind itself, and relays each connection to the load balancer's Data plane.
 _Avoid_: LAN relay (unqualified), Edge relay (that one serves forwarding rule addresses on container networks)
