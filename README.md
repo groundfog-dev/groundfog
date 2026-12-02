@@ -1845,7 +1845,8 @@ clients log in to `$GCPEMU_REGISTRY` as `oauth2accesstoken` with `gcloud auth pr
 They need not log in at all: on that loopback address a request without credentials, or with the
 `owner` token, is the Default principal at every IAM enforcement level, `enforce` included, as on
 the API gateway, so `crane`, `oras`, `trivy`, `helm` and `docker` work as they are. Credentials that
-are sent but fail are refused under `enforce`. The `--ar-bind` and `--gfe-bind` listeners still
+are sent but fail, an Authorization header in a scheme other than Basic or Bearer included, are
+refused under `enforce`. The `--ar-bind` and `--gfe-bind` listeners still
 need credentials.
 That address works for a VM runtime's own `docker push` too, through the Registry relay (see
 "Container runtime"), or on a Containerized Instance through its Published registry port (see

@@ -301,3 +301,93 @@ func TestRegistryRefusesToMirrorItself(t *testing.T) {
 		t.Error("pull through a remote repository upstream of 0.0.0.0 succeeded")
 	}
 }
+
+// FR-AR-003, #1261: Credentials are any non-empty Authorization header.
+// On loopback under enforce, a header that is neither valid Basic nor a
+// Bearer token has failed and gets the registry's challenge, never the
+// Default principal; under audit and off it is the Default principal's.
+// The Bearer scheme matches case-insensitively. A LAN listener refuses
+// such a header at every level.
+func TestRegistryUnparseableCredentials(t *testing.T) {
+	for _, mode := range []string{config.IAMOff, config.IAMAudit, config.IAMEnforce} {
+		t.Run(mode, func(t *testing.T) {
+			e := start(t, emutest.WithIAMMode(mode), emutest.WithConfig(func(c *config.Config) { c.ARBind = []string{"127.0.0.1"} }))
+			e.createRepo(testLoc, "images")
+			img, _ := random.Image(128, 1)
+			if err := remote.Write(e.ref(testProject+"/images/app:v1"), img); err != nil {
+				t.Fatalf("push: %v", err)
+			}
+			tok := e.accessToken()
+			enforce := mode == config.IAMEnforce
+			hc := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: e.inst.Internal().Env.CA.Pool()}}}
+			loop, lan := "http://"+e.registry(), "https://"+e.inst.Endpoint("ar-lan")
+			do := func(base, path, authz string) *http.Response {
+				t.Helper()
+				req, _ := http.NewRequest(http.MethodGet, base+path, nil)
+				req.Header.Set("Accept", "application/vnd.docker.distribution.manifest.v2+json")
+				req.Header.Set("Authorization", authz)
+				resp, err := hc.Do(req)
+				if err != nil {
+					t.Fatal(err)
+				}
+				resp.Body.Close()
+				return resp
+			}
+			manifest := "/v2/" + testProject + "/images/app/manifests/v1"
+			scope := `scope="repository:` + testProject + `/images/app:pull"`
+			for _, c := range []struct {
+				authz string
+				// failed: refused under enforce, else the Default principal's.
+				failed bool
+			}{
+				{"Basic !!!", true},
+				{"Token xyz", true},
+				{"Bearer", true},
+				{"BEARER not-a-token", mode == config.IAMEnforce},
+			} {
+				resp := do(loop, manifest, c.authz)
+				if c.failed && enforce {
+					if resp.StatusCode != http.StatusUnauthorized || !strings.HasPrefix(resp.Header.Get("WWW-Authenticate"), "Bearer realm=") || !strings.Contains(resp.Header.Get("WWW-Authenticate"), scope) {
+						t.Errorf("loopback %q: manifest = %d %q, want 401 with the registry challenge", c.authz, resp.StatusCode, resp.Header.Get("WWW-Authenticate"))
+					}
+				} else if resp.StatusCode != http.StatusOK {
+					t.Errorf("loopback %q: manifest = %d, want 200", c.authz, resp.StatusCode)
+				}
+			}
+			// BEARER and bearer authenticate as the token's Principal: an
+			// account without roles, so DENIED under enforce, not challenged.
+			nobody := "serviceAccount:nobody@" + testProject + ".iam.gserviceaccount.com"
+			iam, _ := e.inst.Internal().Env.Lookup("iam")
+			other, _, err := iam.(emu.ServiceAccountKeys).AccessToken(e.ctx, emu.Principal(nobody))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, h := range []string{"BEARER ", "bearer "} {
+				e.inst.Internal().Log.Clear()
+				resp := do(loop, manifest, h+other)
+				if want := map[bool]int{true: http.StatusForbidden, false: http.StatusOK}[enforce]; resp.StatusCode != want {
+					t.Errorf("loopback %q token: manifest = %d, want %d", h, resp.StatusCode, want)
+				}
+				for _, en := range e.inst.Internal().Log.Entries("ar") {
+					if strings.Contains(en.Method, "/manifests/v1") && en.Principal != nobody {
+						t.Errorf("loopback %q token: logged principal = %q, want %q", h, en.Principal, nobody)
+					}
+				}
+			}
+			// The token endpoint: refused under enforce, else the owner token.
+			resp := do(loop, "/v2/token?scope=repository:"+testProject+"/images/app:pull", "Token xyz")
+			if want := map[bool]int{true: http.StatusUnauthorized, false: http.StatusOK}[enforce]; resp.StatusCode != want {
+				t.Errorf("loopback token with Token xyz = %d, want %d", resp.StatusCode, want)
+			}
+			// A LAN listener refuses them at every level, and takes BEARER.
+			for _, h := range []string{"Token xyz", "Bearer"} {
+				if resp := do(lan, manifest, h); resp.StatusCode != http.StatusUnauthorized {
+					t.Errorf("ar-bind %q: manifest = %d, want 401", h, resp.StatusCode)
+				}
+			}
+			if resp := do(lan, manifest, "BEARER "+tok); resp.StatusCode != http.StatusOK {
+				t.Errorf("ar-bind BEARER token: manifest = %d, want 200", resp.StatusCode)
+			}
+		})
+	}
+}

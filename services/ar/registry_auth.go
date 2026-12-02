@@ -9,6 +9,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/linuxuser586/gcpemu/internal/apierr"
@@ -60,6 +61,17 @@ func (s *Service) withRegistryAuth(next http.Handler) http.Handler {
 				return
 			}
 			r.Header.Set("Authorization", "Bearer "+tok)
+		} else if h := r.Header.Get("Authorization"); h != "" {
+			if err := s.otherCredentials(r, h); err != nil {
+				w.Header().Set("Docker-Distribution-API-Version", "registry/2.0")
+				if re := (*regError)(nil); errors.As(err, &re) {
+					writeRegError(w, re)
+					return
+				}
+				name, action := challengeScope(r)
+				s.challenge(w, r, name, action)
+				return
+			}
 		}
 		if m := r.Header.Get(upstreamFetchHeader); m != "" && m == s.upstream.mark && anonymous(r) {
 			w.Header().Set("Docker-Distribution-API-Version", "registry/2.0")
@@ -68,6 +80,34 @@ func (s *Service) withRegistryAuth(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// otherCredentials handles Credentials h that are not valid Basic (#1261).
+// A Bearer token, whatever the scheme's case, is rewritten as "Bearer "
+// so the gateway middleware, which matches only that and "bearer ",
+// resolves it. Anything else has failed, and so has a token no one issued
+// on loopback under enforce (refused with errBadCredentials); a LAN
+// listener's guard authenticates tokens itself. Elsewhere failed
+// Credentials stay the Default principal's.
+func (s *Service) otherCredentials(r *http.Request, h string) error {
+	tok, ok := cutBearer(h)
+	if !ok {
+		if s.refuseBadCredentials(r.Context()) {
+			return errBadCredentials
+		}
+		return nil
+	}
+	r.Header.Set("Authorization", "Bearer "+tok)
+	if !s.enforcing() || isLAN(r.Context()) || tok == ownerToken {
+		return nil
+	}
+	if _, err := s.env.Auth.Authenticate(r.Context(), tok); err != nil {
+		if !errors.Is(err, emu.ErrUnknownToken) {
+			return unavailable(err)
+		}
+		return errBadCredentials
+	}
+	return nil
 }
 
 // basicToToken validates Basic credentials and returns a bearer token for
@@ -204,11 +244,12 @@ func unavailable(err error) *regError {
 	return regErr(http.StatusServiceUnavailable, "UNAVAILABLE", "%s", apierr.From(err).Message)
 }
 
+// cutBearer returns the token of a Bearer Authorization header, matching
+// the scheme case-insensitively (RFC 9110). An empty token is none.
 func cutBearer(h string) (string, bool) {
-	for _, p := range []string{"Bearer ", "bearer "} {
-		if len(h) > len(p) && h[:len(p)] == p {
-			return h[len(p):], true
-		}
+	const p = "Bearer "
+	if len(h) > len(p) && strings.EqualFold(h[:len(p)], p) {
+		return h[len(p):], true
 	}
 	return "", false
 }
