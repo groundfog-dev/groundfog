@@ -9,8 +9,8 @@ import (
 )
 
 // Browsers on Linux ignore the OS trust store: Chrome reads the user's
-// shared NSS database (~/.pki/nssdb) and Firefox each profile's own
-// cert9.db. `gcpemu ca install` adds the CA to them with certutil, as the
+// shared NSS database (~/.pki/nssdb), a sandboxed Chromium or Chrome
+// (snap, flatpak) its own and Firefox each profile's own cert9.db. `gcpemu ca install` adds the CA to them with certutil, as the
 // user who owns them (Section 7.4).
 
 // nssProvider is the package that ships certutil on Debian and Ubuntu.
@@ -28,7 +28,7 @@ var firefoxProfileRoots = []string{
 // whose sandbox hides ~/.pki/nssdb, relative to the home directory. The
 // snap's path goes through `current`, the symlink snapd moves to each new
 // revision after copying the data forward, so it survives a refresh.
-var sandboxedChromiumDBs = []struct{ dir, what string }{
+var sandboxedChromiumDBs = []nssDB{
 	{"snap/chromium/current/.pki/nssdb", "Chromium snap"},
 	{".var/app/org.chromium.Chromium/.pki/nssdb", "Chromium flatpak"},
 	{".var/app/com.google.Chrome/.pki/nssdb", "Chrome flatpak"},
@@ -65,8 +65,9 @@ func nssDBs(home string) []nssDB {
 	}
 	dbs := []nssDB{{dir: filepath.Join(home, ".pki/nssdb"), what: "Chrome"}}
 	for _, b := range sandboxedChromiumDBs {
-		if dir := filepath.Join(home, b.dir); fileExists(filepath.Join(dir, "cert9.db")) {
-			dbs = append(dbs, nssDB{dir: dir, what: b.what})
+		b.dir = filepath.Join(home, b.dir)
+		if fileExists(filepath.Join(b.dir, "cert9.db")) {
+			dbs = append(dbs, b)
 		}
 	}
 	for _, r := range firefoxProfileRoots {

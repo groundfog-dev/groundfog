@@ -114,8 +114,16 @@ func TestNSSPlanSandboxedChromium(t *testing.T) {
 	sandboxed := []string{"snap/chromium/current/.pki/nssdb", ".var/app/org.chromium.Chromium/.pki/nssdb", ".var/app/com.google.Chrome/.pki/nssdb"}
 	chrome := "mkdir -p ~/.pki/nssdb\ncertutil -N -d sql:~/.pki/nssdb --empty-password\ncertutil -A -d sql:~/.pki/nssdb -n gcpemu-x -t C,, -a"
 	h := trustHost{goos: "linux", home: home, lookPath: func(string) bool { return true }, fileExists: fileExists,
+		// The snap's database holds the CA and an earlier one beside it,
+		// the Chrome flatpak's the CA alone.
 		nssCerts: func(db, nick string) int {
-			if nick == "gcpemu-x" && db == filepath.Join(home, sandboxed[0]) {
+			if nick != "gcpemu-x" {
+				return 0
+			}
+			switch db {
+			case filepath.Join(home, sandboxed[0]):
+				return 2
+			case filepath.Join(home, sandboxed[2]):
 				return 1
 			}
 			return 0
@@ -146,34 +154,43 @@ func TestNSSPlanSandboxedChromium(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	const (
+		snapDel     = "certutil -D -d sql:~/snap/chromium/current/.pki/nssdb -n gcpemu-x"
+		snapAdd     = "certutil -A -d sql:~/snap/chromium/current/.pki/nssdb -n gcpemu-x -t C,, -a"
+		chromiumAdd = "certutil -A -d sql:~/.var/app/org.chromium.Chromium/.pki/nssdb -n gcpemu-x -t C,, -a"
+		chromeDel   = "certutil -D -d sql:~/.var/app/com.google.Chrome/.pki/nssdb -n gcpemu-x"
+		chromeAdd   = "certutil -A -d sql:~/.var/app/com.google.Chrome/.pki/nssdb -n gcpemu-x -t C,, -a"
+	)
 	plan, _ := nssPlan(h, "x", c, nssInstall)
-	want := chrome + `
-certutil -D -d sql:~/snap/chromium/current/.pki/nssdb -n gcpemu-x
-certutil -A -d sql:~/snap/chromium/current/.pki/nssdb -n gcpemu-x -t C,, -a
-certutil -A -d sql:~/.var/app/org.chromium.Chromium/.pki/nssdb -n gcpemu-x -t C,, -a
-certutil -A -d sql:~/.var/app/com.google.Chrome/.pki/nssdb -n gcpemu-x -t C,, -a`
+	want := strings.Join([]string{chrome, snapDel, snapDel, snapAdd, chromiumAdd, chromeDel, chromeAdd}, "\n")
 	if got := strs(plan); got != want {
 		t.Fatalf("install =\n%s\nwant\n%s", got, want)
 	}
-	for _, p := range plan[3:] {
+	for _, p := range plan {
 		if p.args[1] == "-A" && !bytes.Equal(p.stdin, c.PEM()) {
 			t.Errorf("%s does not read the CA from stdin", p)
 		}
 	}
 
-	del := "certutil -D -d sql:~/snap/chromium/current/.pki/nssdb -n gcpemu-x"
-	if plan, _ := nssPlan(h, "x", c, nssUninstall); strs(plan) != del {
-		t.Errorf("uninstall = %q", strs(plan))
+	if got, want := strs(planOf(nssPlan(h, "x", c, nssUninstall))), strings.Join([]string{snapDel, snapDel, chromeDel}, "\n"); got != want {
+		t.Errorf("uninstall =\n%s\nwant\n%s", got, want)
 	}
-	if plan, _ := nssPlan(h, "x", c, nssReplace); strs(plan) != del+"\ncertutil -A -d sql:~/snap/chromium/current/.pki/nssdb -n gcpemu-x -t C,, -a" {
-		t.Errorf("replace = %q", strs(plan))
+	if got, want := strs(planOf(nssPlan(h, "x", c, nssReplace))), strings.Join([]string{snapDel, snapDel, snapAdd, chromeDel, chromeAdd}, "\n"); got != want {
+		t.Errorf("replace =\n%s\nwant\n%s", got, want)
 	}
 	sudo := h
 	sudo.nssUser = "alice"
-	if plan, _ := nssPlan(sudo, "x", c, nssUninstall); strs(plan) != "sudo -u alice "+del {
-		t.Errorf("as sudo user = %q", strs(plan))
+	for _, mode := range []nssMode{nssInstall, nssUninstall, nssReplace} {
+		for _, p := range planOf(nssPlan(sudo, "x", c, mode)) {
+			if !strings.HasPrefix(p.String(), "sudo -u alice ") {
+				t.Errorf("mode %d: %s does not run as the sudo user", mode, p)
+			}
+		}
 	}
 }
+
+// planOf drops nssPlan's note.
+func planOf(plan []trustStep, _ string) []trustStep { return plan }
 
 // TestNSSTrust runs the plans with the real certutil: install creates
 // Chrome's database and trusts the CA everywhere (the Chromium snap's and
