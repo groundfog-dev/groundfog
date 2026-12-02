@@ -836,6 +836,10 @@ _Avoid_: published image, product image
 A committed entry that lets one scan finding pass until its expiry date, naming the issue that tracks fixing it. It stops holding when its date begins, and an expired one fails the scan. A **stale** scan exception matched no finding in a scan that covers everything it could apply to, so it has nothing left to let pass and should be deleted; an entry is stale only when it matches none, however many it once matched, and a stale entry is stale whether or not it has expired.
 _Avoid_: allowlist entry, ignore, waiver, suppression
 
+**Dismissed alert**:
+A Dependabot alert closed as tolerable risk because no update inside its parents' ranges fixes it, naming the issue that tracks it and the date it is reviewed by. Unlike a Scan exception it is not committed and does not expire by itself, so its review date lives on the issue.
+_Avoid_: scan exception, ignored alert
+
 **Rolling issue**:
 An issue a weekly scan keeps open while it has something to report, rewrites each week, and closes on the first run with nothing to report. It is triaged once, by routing each of its sections to where the fix happens, and again only when a new image or a new section appears.
 _Avoid_: tracking issue, scan issue
