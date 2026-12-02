@@ -5,9 +5,15 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
+	"google.golang.org/grpc/codes"
+
+	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"github.com/linuxuser586/gcpemu/internal/clock"
 	"github.com/linuxuser586/gcpemu/internal/config"
 	"github.com/linuxuser586/gcpemu/internal/emu"
 	"github.com/linuxuser586/gcpemu/internal/lanbind"
@@ -53,6 +59,48 @@ func TestLANNotLocal(t *testing.T) {
 		}
 		if tc.where != lanbind.Host && strings.Contains(log, "port taken") {
 			t.Errorf("%v: log blames the port:\n%s", tc.where, log)
+		}
+	}
+}
+
+// authnErr is an Authorizer whose Authenticate fails with err.
+type authnErr struct {
+	emu.Authorizer
+	err error
+}
+
+func (a authnErr) Authenticate(context.Context, string) (emu.Principal, error) {
+	return "", a.err
+}
+
+// A LAN token endpoint that cannot verify a token, because only an
+// unreachable Linked Instance could have issued it (ADR 0027), answers 503
+// UNAVAILABLE as the guard does, not 401 (#1262).
+func TestLANTokenUnavailable(t *testing.T) {
+	down := apierr.New(codes.Unavailable, "Linked Instance office is unreachable")
+	s := &Service{env: &emu.Env{Auth: authnErr{err: down}, Clock: clock.Real{}}}
+	lan := context.WithValue(context.Background(), lanKey{}, true)
+	for _, tc := range []struct {
+		name string
+		req  func() *http.Request
+	}{
+		{"bearer", func() *http.Request {
+			r := httptest.NewRequest(http.MethodGet, "https://10.0.0.2:5000/v2/token", nil)
+			r.Header.Set("Authorization", "Bearer tok")
+			return r
+		}},
+		{"refresh_token", func() *http.Request {
+			r := httptest.NewRequest(http.MethodPost, "https://10.0.0.2:5000/v2/token",
+				strings.NewReader(url.Values{"grant_type": {"refresh_token"}, "refresh_token": {"tok"}}.Encode()))
+			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			return r
+		}},
+	} {
+		w := httptest.NewRecorder()
+		s.token(w, tc.req().WithContext(lan))
+		if w.Code != http.StatusServiceUnavailable || !strings.Contains(w.Body.String(), "UNAVAILABLE") ||
+			!strings.Contains(w.Body.String(), "office") {
+			t.Errorf("%s: token = %d %s", tc.name, w.Code, w.Body)
 		}
 	}
 }

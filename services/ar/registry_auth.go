@@ -202,6 +202,8 @@ func parseRSAKey(p string) (*rsa.PrivateKey, error) {
 
 // token implements the registry token endpoint (GET or POST /v2/token).
 // Credentials were already validated and rewritten by withRegistryAuth.
+// On an --ar-bind listener it also authenticates the token it is about to
+// return, Bearer or refresh_token, with the guard's own check (#1262).
 func (s *Service) token(w http.ResponseWriter, r *http.Request) {
 	tok := ""
 	if v, ok := cutBearer(r.Header.Get("Authorization")); ok {
@@ -225,11 +227,17 @@ func (s *Service) token(w http.ResponseWriter, r *http.Request) {
 			tok = r.PostForm.Get("refresh_token")
 		}
 	}
-	if tok == "" {
-		if isLAN(r.Context()) {
+	if isLAN(r.Context()) {
+		// No challenge here: the client is already at the token endpoint.
+		if err := s.authenticateLAN(r.Context(), tok); err != nil {
+			if re := (*regError)(nil); errors.As(err, &re) {
+				writeRegError(w, re)
+				return
+			}
 			writeRegError(w, regErr(http.StatusUnauthorized, "UNAUTHORIZED", "authentication required"))
 			return
 		}
+	} else if tok == "" {
 		tok = ownerToken
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
