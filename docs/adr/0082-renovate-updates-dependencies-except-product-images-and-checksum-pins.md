@@ -1,6 +1,6 @@
 # Renovate updates dependencies, except Product images and checksum pins
 
-Amended by ADR 0090, whose licence check replaces the licence reminder on majors and replacements.
+Amended by ADR 0090, whose licence check replaces the licence reminder on majors and replacements, and by ADR 0094, which adds weekly lockfile maintenance.
 
 Until #896 no bot updated any dependency, so pins drifted until someone updated them by hand, as #894 did. We decided that Renovate, run by the hosted Mend Renovate app from `renovate.json` at the repository root, proposes dependency updates, within these rules:
 
