@@ -5,9 +5,11 @@ description: >-
   the resolved Playwright version (#817, #1054). The cached .debs are only
   what the capturing runner had to download, so they may not fit another
   runner with the same key (#1253). A cache hit installs them with apt, all
-  or nothing and without the Ubuntu archive, so an archive outage only
-  affects the first run after a runner image or Playwright bump, and a set
-  that doesn't fit falls back to the archive cleanly. A miss downloads the
+  or nothing and without the Ubuntu archive; a set that doesn't fit falls
+  back to the archive cleanly. So an archive outage affects only runs that
+  miss the cache or whose cached set doesn't fit: after a runner image or
+  Playwright bump, and while a new runner image rolls out, until main's
+  cache holds it. A miss downloads the
   browsers as the runner user and the system packages as root, so timeout
   can stop apt (#1054: under sudo, the runner user could not signal apt and
   the retry never fired). Give the step using this action a timeout-minutes
@@ -69,16 +71,22 @@ runs:
         # that doesn't fit leaves the system as it was for the cold path
         # below. dpkg -i would half-install it and break apt. The repositories
         # are hidden so that apt can't fetch a missing dependency either: a
-        # hit never contacts the Ubuntu archive (#1054).
+        # hit never contacts the Ubuntu archive (#1054). --no-remove, so that
+        # a cached package that conflicts with an installed one is refused
+        # rather than removing it. The lock timeout, so that apt-daily at boot
+        # doesn't make a set that fits look like one that doesn't.
         if [ "$HIT" = true ] && compgen -G "$debs/*.deb" >/dev/null; then
           none=$(mktemp -d)
           mkdir "$none/lists"
           touch "$none/sources.list"
-          if sudo apt-get install -y \
+          if sudo apt-get install -y --no-remove -o DPkg::Lock::Timeout=120 \
             -o Dir::Etc::SourceList="$none/sources.list" -o Dir::Etc::SourceParts="$none" \
             -o Dir::State::Lists="$none/lists" "$debs"/*.deb >"$log" 2>&1; then
             echo "source=cache" >> "$GITHUB_OUTPUT"
-            timeout 3m pnpm exec playwright install $browsers
+            if ! timeout 3m pnpm exec playwright install $browsers; then
+              echo "::error::Downloading the Playwright browsers failed or took over 3 minutes"
+              exit 1
+            fi
             exit 0
           fi
           tail -n 20 "$log"

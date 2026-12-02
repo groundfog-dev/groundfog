@@ -14,18 +14,20 @@ on:
 permissions:
   contents: read
 
-env:
-  # A key prefix of this run's own, so the capture starts cold and no other
-  # run restores it.
-  PREFIX: playwright-test-${{ github.run_id }}-${{ github.run_attempt }}
-
 jobs:
   capture:
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     outputs:
       key: ${{ steps.pw.outputs.key }}
+      prefix: ${{ steps.prefix.outputs.prefix }}
     steps:
+      # A key prefix of this attempt's own, so the capture starts cold and no
+      # other run restores it. The misfit jobs take it from this job's
+      # outputs: on "Re-run failed jobs" they run in a later attempt than the
+      # capture they restore.
+      - id: prefix
+        run: echo "prefix=playwright-test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
         with:
@@ -41,7 +43,7 @@ jobs:
         uses: ./.github/actions/playwright
         timeout-minutes: 12
         with:
-          key-prefix: ${{ env.PREFIX }}
+          key-prefix: ${{ steps.prefix.outputs.prefix }}
       - name: Check that the install was cold
         env:
           SOURCE: ${{ steps.pw.outputs.source }}
@@ -50,6 +52,13 @@ jobs:
             echo "::error::Expected a cold install under a fresh key prefix, got source=$SOURCE"
             exit 1
           fi
+      # The misfit jobs test only the .debs. Without the browsers (some
+      # 600 MB), the test's cache entries don't push main's out of the
+      # repository's cache quota; a hit downloads the browsers from
+      # Playwright's CDN. The directory stays, since the cache's version
+      # depends on its paths.
+      - name: Leave the browsers out of the capture
+        run: find ~/.cache/ms-playwright -mindepth 1 -delete
       # The action never saves from a PR (#1055), so the test saves the
       # capture itself; a PR's entries are restored only within that PR.
       - if: github.event_name == 'pull_request'
@@ -111,14 +120,14 @@ jobs:
         uses: ./.github/actions/playwright
         timeout-minutes: 12
         with:
-          key-prefix: missing-dep-${{ env.PREFIX }}
+          key-prefix: missing-dep-${{ needs.capture.outputs.prefix }}
       - name: Check that the hit was refused cleanly
         env:
           HIT: ${{ steps.pw.outputs.cache-hit }}
           SOURCE: ${{ steps.pw.outputs.source }}
         run: |
           if [ "$HIT" != true ]; then
-            echo "::error::The capture wasn't restored: this runner's image may differ from the capture job's. Rerun the workflow."
+            echo "::error::The capture wasn't restored: this runner's image may differ from the capture job's. Rerun this job."
             exit 1
           fi
           if [ "$SOURCE" != archive ]; then
@@ -157,20 +166,34 @@ jobs:
           fail-on-cache-miss: true
       # A runner whose image has a newer version of a cached package: the
       # hit must refuse rather than downgrade it. The newer package is a
-      # cached one, without dependencies so that dpkg can install it on its
-      # own, repacked with a higher version and the same contents.
+      # cached one, repacked with a higher version and the same contents. It
+      # has no dependencies, so that dpkg can install it on its own, and no
+      # other cached package depends on it, so that the downgrade is the only
+      # reason apt can refuse the set.
       - id: newer
         name: Install a newer version of a cached package
         run: |
+          cd ~/.cache/playwright-debs
           pick=
-          for d in ~/.cache/playwright-debs/*.deb; do
-            if [ -z "$(dpkg-deb -f "$d" Depends Pre-Depends)" ]; then
+          for d in *.deb; do
+            [ -z "$(dpkg-deb -f "$d" Depends Pre-Depends)" ] || continue
+            p=$(dpkg-deb -f "$d" Package)
+            needed=false
+            for o in *.deb; do
+              [ "$o" = "$d" ] && continue
+              if dpkg-deb -f "$o" Depends Pre-Depends | sed 's/[,|]/\n/g' \
+                | sed -E 's/^[A-Za-z-]+: //; s/^ +//; s/[ :(].*//' | grep -qxF "$p"; then
+                needed=true
+                break
+              fi
+            done
+            if [ "$needed" = false ]; then
               pick=$d
               break
             fi
           done
           if [ -z "$pick" ]; then
-            echo "::error::Every cached package has dependencies; the newer-preinstalled test has nothing to repack"
+            echo "::error::No cached package is free of dependencies and unneeded by the others; the newer-preinstalled test has nothing to repack"
             exit 1
           fi
           pkg=$(dpkg-deb -f "$pick" Package)
@@ -187,14 +210,14 @@ jobs:
         uses: ./.github/actions/playwright
         timeout-minutes: 12
         with:
-          key-prefix: ${{ env.PREFIX }}
+          key-prefix: ${{ needs.capture.outputs.prefix }}
       - name: Check that the hit was refused cleanly
         env:
           HIT: ${{ steps.pw.outputs.cache-hit }}
           SOURCE: ${{ steps.pw.outputs.source }}
         run: |
           if [ "$HIT" != true ]; then
-            echo "::error::The capture wasn't restored: this runner's image may differ from the capture job's. Rerun the workflow."
+            echo "::error::The capture wasn't restored: this runner's image may differ from the capture job's. Rerun this job."
             exit 1
           fi
           if [ "$SOURCE" != archive ]; then
