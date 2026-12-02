@@ -24,3 +24,9 @@ We decided:
 - Lockfile-maintenance PRs count against Renovate's limit of 5 open PRs.
 - A Dismissed alert doesn't expire. Its review date lives on the tracking issue, and only a person reading that issue at the date brings it back; if upstream ships a fix sooner, the next lockfile refresh picks it up and the dismissal is moot.
 - A dismissal is a judgement about reachability. If gcpemu later passes outside input to the dismissed package (a workflow input as a glob pattern, say), the dismissal must be revisited with that change.
+
+## Correction (2026-12-02)
+
+The context above is wrong about one of the four. cacache 21.0.2, published on 11 November 2026, declares `glob ^14.0.3`, and make-fetch-happen 16 admits it through `cacache ^21.0.0`. The check looked only at the range of the cacache already installed (21.0.1, `^13`), and #1270's refresh kept 21.0.1 because npm doesn't move a dependency its parent is already satisfied with. A lockfile regenerated from scratch installs glob 14.0.7, so alert #8 (GHSA-qxr8-q827-836c) was fixable and was dismissed in error. It has been reopened for the next lockfile maintenance to close, and #1269 now tracks three alerts.
+
+Before dismissing an alert, regenerate the lockfile from scratch: delete it and run `npm install --package-lock-only --ignore-scripts`, so `.npmrc`'s `min-release-age` still applies. If the vulnerable version survives, no refresh can fix it. If it doesn't, the fix is reachable, and the alert is not a Dismissed alert.
