@@ -52,24 +52,14 @@ func (s *Service) withRegistryAuth(next http.Handler) http.Handler {
 		if user, pass, ok := r.BasicAuth(); ok {
 			tok, err := s.basicToToken(r.Context(), user, pass)
 			if err != nil {
-				w.Header().Set("Docker-Distribution-API-Version", "registry/2.0")
-				if re := (*regError)(nil); errors.As(err, &re) {
-					writeRegError(w, re)
-					return
-				}
-				s.challenge(w, r, "", "")
+				s.refuse(w, r, err, "", "")
 				return
 			}
 			r.Header.Set("Authorization", "Bearer "+tok)
 		} else if h := r.Header.Get("Authorization"); h != "" {
 			if err := s.otherCredentials(r, h); err != nil {
-				w.Header().Set("Docker-Distribution-API-Version", "registry/2.0")
-				if re := (*regError)(nil); errors.As(err, &re) {
-					writeRegError(w, re)
-					return
-				}
 				name, action := challengeScope(r)
-				s.challenge(w, r, name, action)
+				s.refuse(w, r, err, name, action)
 				return
 			}
 		}
@@ -80,6 +70,18 @@ func (s *Service) withRegistryAuth(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// refuse answers a request whose Credentials failed with err: a registry
+// error as it is, otherwise a challenge naming the repository name and
+// action, if any.
+func (s *Service) refuse(w http.ResponseWriter, r *http.Request, err error, name, action string) {
+	w.Header().Set("Docker-Distribution-API-Version", "registry/2.0")
+	if re := (*regError)(nil); errors.As(err, &re) {
+		writeRegError(w, re)
+		return
+	}
+	s.challenge(w, r, name, action)
 }
 
 // otherCredentials handles Credentials h that are not valid Basic (#1261).

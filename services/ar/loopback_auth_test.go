@@ -335,6 +335,7 @@ func TestRegistryUnparseableCredentials(t *testing.T) {
 			}
 			manifest := "/v2/" + testProject + "/images/app/manifests/v1"
 			scope := `scope="repository:` + testProject + `/images/app:pull"`
+			def := e.inst.Internal().Config.DefaultPrincipal
 			for _, c := range []struct {
 				authz string
 				// failed: refused under enforce, else the Default principal's.
@@ -343,9 +344,17 @@ func TestRegistryUnparseableCredentials(t *testing.T) {
 				{"Basic !!!", true},
 				{"Token xyz", true},
 				{"Bearer", true},
-				{"BEARER not-a-token", mode == config.IAMEnforce},
+				{"BEARER not-a-token", true},
 			} {
+				e.inst.Internal().Log.Clear()
 				resp := do(loop, manifest, c.authz)
+				if !enforce {
+					for _, en := range e.inst.Internal().Log.Entries("ar") {
+						if strings.Contains(en.Method, "/manifests/v1") && en.Principal != def {
+							t.Errorf("loopback %q: logged principal = %q, want the Default principal %q", c.authz, en.Principal, def)
+						}
+					}
+				}
 				if c.failed && enforce {
 					if resp.StatusCode != http.StatusUnauthorized || !strings.HasPrefix(resp.Header.Get("WWW-Authenticate"), "Bearer realm=") || !strings.Contains(resp.Header.Get("WWW-Authenticate"), scope) {
 						t.Errorf("loopback %q: manifest = %d %q, want 401 with the registry challenge", c.authz, resp.StatusCode, resp.Header.Get("WWW-Authenticate"))
@@ -375,9 +384,21 @@ func TestRegistryUnparseableCredentials(t *testing.T) {
 				}
 			}
 			// The token endpoint: refused under enforce, else the owner token.
-			resp := do(loop, "/v2/token?scope=repository:"+testProject+"/images/app:pull", "Token xyz")
-			if want := map[bool]int{true: http.StatusUnauthorized, false: http.StatusOK}[enforce]; resp.StatusCode != want {
-				t.Errorf("loopback token with Token xyz = %d, want %d", resp.StatusCode, want)
+			req, _ := http.NewRequest(http.MethodGet, loop+"/v2/token?scope=repository:"+testProject+"/images/app:pull", nil)
+			req.Header.Set("Authorization", "Token xyz")
+			resp, err := hc.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var issued struct{ Token string }
+			_ = json.NewDecoder(resp.Body).Decode(&issued)
+			resp.Body.Close()
+			if enforce {
+				if resp.StatusCode != http.StatusUnauthorized {
+					t.Errorf("loopback token with Token xyz = %d, want 401", resp.StatusCode)
+				}
+			} else if resp.StatusCode != http.StatusOK || issued.Token != "owner" {
+				t.Errorf("loopback token with Token xyz = %d %q, want 200 owner", resp.StatusCode, issued.Token)
 			}
 			// A LAN listener refuses them at every level, and takes BEARER.
 			for _, h := range []string{"Token xyz", "Bearer"} {
