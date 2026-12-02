@@ -262,11 +262,9 @@ func (s *Service) authorize(w http.ResponseWriter, r *http.Request, t *target, p
 		action = "push,pull"
 	}
 	if err := s.env.Auth.Check(r.Context(), perm, t.ref.resource()); err != nil {
-		// Only a denial is answered as one. Anything else, such as a Linked
-		// Instance that cannot be reached (ADR 0027), is reported as it is:
-		// a challenge would hide it and set the client retrying.
-		if e := apierr.From(err); e.Code != codes.PermissionDenied {
-			writeRegError(w, regErr(e.HTTP(), apierr.CodeName(e.Code), "%s", e.Message))
+		// Only a denial is answered as one: a challenge would hide any
+		// other failure and set the client retrying.
+		if writeCheckFailure(w, err) {
 			return false
 		}
 		// The Default principal may sign in as someone else and retry.
@@ -277,6 +275,18 @@ func (s *Service) authorize(w http.ResponseWriter, r *http.Request, t *target, p
 		writeRegError(w, regErr(http.StatusForbidden, "DENIED", "Permission %q denied on resource %q (or it may not exist).", perm, t.ref.name()))
 		return false
 	}
+	return true
+}
+
+// writeCheckFailure reports an IAM check that failed other than by a
+// denial, such as a Linked Instance that cannot be reached (ADR 0027), as
+// it is, and returns whether it wrote a response.
+func writeCheckFailure(w http.ResponseWriter, err error) bool {
+	e := apierr.From(err)
+	if e.Code == codes.PermissionDenied {
+		return false
+	}
+	writeRegError(w, regErr(e.HTTP(), apierr.CodeName(e.Code), "%s", e.Message))
 	return true
 }
 
@@ -391,11 +401,9 @@ func (s *Service) catalog(w http.ResponseWriter, r *http.Request) {
 			err = s.env.Auth.Check(r.Context(), permDownload, ri.ref.resource())
 		}
 		if err != nil {
-			// A denial hides the repository. Anything else, such as an
-			// unreachable Linked Instance, is reported as it is, as
-			// authorize does: a silently shortened list would mislead.
-			if e := apierr.From(err); e.Code != codes.PermissionDenied {
-				writeRegError(w, regErr(e.HTTP(), apierr.CodeName(e.Code), "%s", e.Message))
+			// A denial hides the repository. Any other failure is reported:
+			// a silently shortened list would mislead.
+			if writeCheckFailure(w, err) {
 				return
 			}
 			continue

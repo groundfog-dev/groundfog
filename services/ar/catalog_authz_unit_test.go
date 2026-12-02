@@ -22,31 +22,37 @@ import (
 	"github.com/linuxuser586/gcpemu/internal/store"
 )
 
-// grants is an IAM evaluator that allows exactly the listed
-// permission/resource pairs and denies the ones a deny policy names. It
-// counts every allow check, by permission and resource.
+// check is a permission on a resource.
+type check struct{ perm, res string }
+
+// grants is an IAM evaluator that allows exactly the granted checks and
+// refuses the denied ones, as a Deny policy would. It counts every allow
+// check.
 type grants struct {
 	mu     sync.Mutex
-	allow  map[string]bool
-	deny   map[string]bool
-	checks map[string]int
+	allow  map[check]bool
+	deny   map[check]bool
+	checks map[check]int
 }
 
 func newGrants() *grants {
-	return &grants{allow: map[string]bool{}, deny: map[string]bool{}, checks: map[string]int{}}
+	return &grants{allow: map[check]bool{}, deny: map[check]bool{}, checks: map[check]int{}}
 }
 
-func (g *grants) grant(perm, res string) *grants { g.allow[perm+" "+res] = true; return g }
+func (g *grants) grant(perm, res string) *grants  { g.allow[check{perm, res}] = true; return g }
+func (g *grants) denyOn(perm, res string) *grants { g.deny[check{perm, res}] = true; return g }
 
 func (g *grants) Allowed(_ context.Context, _ emu.Principal, perm, res string) bool {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	g.checks[perm+" "+res]++
-	return g.allow[perm+" "+res]
+	g.checks[check{perm, res}]++
+	return g.allow[check{perm, res}]
 }
 
 func (g *grants) Denied(_ context.Context, _ emu.Principal, perm, res string) (string, bool) {
-	if g.deny[perm+" "+res] {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.deny[check{perm, res}] {
 		return "policies/locked", true
 	}
 	return "", false
@@ -64,7 +70,7 @@ var (
 	repoA1 = repoRef{"proj-a", "us-central1", "one"}
 	repoA2 = repoRef{"proj-a", "us-central1", "two"}
 	repoB  = repoRef{"proj-b", "us-central1", "three"}
-	repoEU = repoRef{"proj-a", "europe-west1", "four"}
+	repoA4 = repoRef{"proj-a", "europe-west1", "four"}
 )
 
 func newCatalogFixture(t *testing.T, mode string, g *grants) *catalogFixture {
@@ -75,7 +81,7 @@ func newCatalogFixture(t *testing.T, mode string, g *grants) *catalogFixture {
 	a.Install(nil, g)
 	a.OnDeny(func(d emu.Denial) { f.denials = append(f.denials, d) })
 	s.env.Auth = a
-	images := map[repoRef][]string{repoA1: {"app", "web"}, repoA2: {"db"}, repoB: {"api"}, repoEU: {"eu"}}
+	images := map[repoRef][]string{repoA1: {"app", "web"}, repoA2: {"db"}, repoB: {"api"}, repoA4: {"eu"}}
 	err := s.env.Store.Update(func(tx store.Tx) error {
 		for ref, imgs := range images {
 			if err := putRepo(tx, ref, &artifactregistrypb.Repository{Format: artifactregistrypb.Repository_DOCKER}); err != nil {
@@ -95,15 +101,21 @@ func newCatalogFixture(t *testing.T, mode string, g *grants) *catalogFixture {
 	return f
 }
 
-// get calls GET target on the catalog as a signed-in service account and
-// returns the listed names and the Link header.
-func (f *catalogFixture) get(t *testing.T, target string) ([]string, string) {
-	t.Helper()
-	r := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:5000"+target, nil)
+// serve calls GET url on the registry as a signed-in service account.
+func (f *catalogFixture) serve(url string) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(http.MethodGet, url, nil)
 	r.Header.Set("Authorization", "Bearer tok")
 	r = r.WithContext(emu.WithPrincipal(r.Context(), "serviceAccount:sa@proj-a.iam.gserviceaccount.com"))
 	w := httptest.NewRecorder()
 	f.s.serveRegistry(w, r)
+	return w
+}
+
+// get calls GET target on the catalog by the loopback address and returns
+// the listed names and the Link header.
+func (f *catalogFixture) get(t *testing.T, target string) ([]string, string) {
+	t.Helper()
+	w := f.serve("http://127.0.0.1:5000" + target)
 	if w.Code != http.StatusOK {
 		t.Fatalf("GET %s = %d %s", target, w.Code, w.Body)
 	}
@@ -116,7 +128,7 @@ func (f *catalogFixture) get(t *testing.T, target string) ([]string, string) {
 	return body.Repositories, w.Header().Get("Link")
 }
 
-func project(p string) string { return crmRoot + p }
+func projectResource(p string) string { return crmRoot + p }
 
 // Under enforce, a caller who holds no role sees an empty catalog, not 403.
 func TestCatalogEnforceNoRoleIsEmpty(t *testing.T) {
@@ -130,7 +142,7 @@ func TestCatalogEnforceNoRoleIsEmpty(t *testing.T) {
 // project and download from it; the project is checked once per request.
 func TestCatalogEnforceNeedsProjectAndRepository(t *testing.T) {
 	g := newGrants().
-		grant(permProjectGet, project("proj-a")).grant(permDownload, repoA1.resource()).
+		grant(permProjectGet, projectResource("proj-a")).grant(permDownload, repoA1.resource()).
 		// Download on proj-b's repository, but not get on proj-b.
 		grant(permDownload, repoB.resource())
 	f := newCatalogFixture(t, config.IAMEnforce, g)
@@ -138,17 +150,17 @@ func TestCatalogEnforceNeedsProjectAndRepository(t *testing.T) {
 	if want := []string{"proj-a/one/app", "proj-a/one/web"}; !slices.Equal(got, want) {
 		t.Errorf("catalog = %v, want %v", got, want)
 	}
-	if n := g.checks[permProjectGet+" "+project("proj-a")]; n != 1 {
+	if n := g.checks[check{permProjectGet, projectResource("proj-a")}]; n != 1 {
 		t.Errorf("proj-a checked %d times, want once", n)
 	}
 }
 
-// A deny policy on downloadArtifacts hides the repository from a caller
+// A Deny policy on downloadArtifacts hides the repository from a caller
 // who otherwise holds it.
 func TestCatalogEnforceDenyPolicyHides(t *testing.T) {
-	g := newGrants().grant(permProjectGet, project("proj-a")).
+	g := newGrants().grant(permProjectGet, projectResource("proj-a")).
 		grant(permDownload, repoA1.resource()).grant(permDownload, repoA2.resource())
-	g.deny[permDownload+" "+repoA2.resource()] = true
+	g.denyOn(permDownload, repoA2.resource())
 	f := newCatalogFixture(t, config.IAMEnforce, g)
 	got, _ := f.get(t, "/v2/_catalog")
 	if want := []string{"proj-a/one/app", "proj-a/one/web"}; !slices.Equal(got, want) {
@@ -173,9 +185,9 @@ func TestCatalogAuditAndOffListEverything(t *testing.T) {
 		var want []string
 		if mode == config.IAMAudit {
 			want = []string{
-				permDownload + " " + repoEU.resource(), permDownload + " " + repoA1.resource(),
+				permDownload + " " + repoA4.resource(), permDownload + " " + repoA1.resource(),
 				permDownload + " " + repoB.resource(), permDownload + " " + repoA2.resource(),
-				permProjectGet + " " + project("proj-a"), permProjectGet + " " + project("proj-b"),
+				permProjectGet + " " + projectResource("proj-a"), permProjectGet + " " + projectResource("proj-b"),
 			}
 			slices.Sort(want)
 		}
@@ -188,7 +200,7 @@ func TestCatalogAuditAndOffListEverything(t *testing.T) {
 // Paging counts only visible names: following Link with n=1 visits each
 // visible name once, and never names a hidden one as last.
 func TestCatalogPagesVisibleNames(t *testing.T) {
-	g := newGrants().grant(permProjectGet, project("proj-a")).grant(permProjectGet, project("proj-b")).
+	g := newGrants().grant(permProjectGet, projectResource("proj-a")).grant(permProjectGet, projectResource("proj-b")).
 		grant(permDownload, repoA1.resource()).grant(permDownload, repoB.resource())
 	f := newCatalogFixture(t, config.IAMEnforce, g)
 	var seen []string
@@ -216,13 +228,10 @@ func TestCatalogPagesVisibleNames(t *testing.T) {
 
 // In Host mode only the hostname's location is listed, still filtered.
 func TestCatalogHostModeFilters(t *testing.T) {
-	g := newGrants().grant(permProjectGet, project("proj-a")).grant(permDownload, repoEU.resource()).
+	g := newGrants().grant(permProjectGet, projectResource("proj-a")).grant(permDownload, repoA4.resource()).
 		grant(permDownload, repoA1.resource())
 	f := newCatalogFixture(t, config.IAMEnforce, g)
-	r := httptest.NewRequest(http.MethodGet, "http://europe-west1-docker.pkg.dev/v2/_catalog", nil)
-	r.Header.Set("Authorization", "Bearer tok")
-	w := httptest.NewRecorder()
-	f.s.serveRegistry(w, r)
+	w := f.serve("http://europe-west1-docker.pkg.dev/v2/_catalog")
 	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `["proj-a/four/eu"]`) {
 		t.Errorf("Host mode catalog = %d %s", w.Code, w.Body)
 	}
@@ -233,10 +242,7 @@ func TestCatalogHostModeFilters(t *testing.T) {
 func TestCatalogReportsCheckFailure(t *testing.T) {
 	f := newCatalogFixture(t, config.IAMEnforce, newGrants())
 	f.s.env.Auth = checkErr{err: apierr.New(codes.Unavailable, "Linked Instance office is unreachable")}
-	r := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:5000/v2/_catalog", nil)
-	r.Header.Set("Authorization", "Bearer tok")
-	w := httptest.NewRecorder()
-	f.s.serveRegistry(w, r)
+	w := f.serve("http://127.0.0.1:5000/v2/_catalog")
 	if w.Code != http.StatusServiceUnavailable || !strings.Contains(w.Body.String(), "office is unreachable") {
 		t.Errorf("catalog = %d %s", w.Code, w.Body)
 	}
