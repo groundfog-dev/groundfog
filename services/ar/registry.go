@@ -29,6 +29,10 @@ const (
 	permDelete   = "artifactregistry.repositories.deleteArtifacts"
 )
 
+// permProjectGet is checked on a repository's project before the catalog
+// lists the repository.
+const permProjectGet = "resourcemanager.projects.get"
+
 // regError is an OCI distribution error.
 type regError struct {
 	status int
@@ -340,22 +344,66 @@ func (s *Service) ping(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte("{}"))
 }
 
-// catalog implements GET /v2/_catalog with n/last pagination.
+// catalog implements GET /v2/_catalog with n/last pagination. It lists a
+// repository's images only to a caller holding resourcemanager.projects.get
+// on the repository's project and downloadArtifacts on the repository.
+//
+// Google does not document how _catalog is authorized. The permission pair
+// follows a third-party report (Sysdig,
+// https://docs.sysdig.com/en/sysdig-secure/google-registry/) that Artifact
+// Registry Reader alone is not enough and resourcemanager.projects.get is
+// also needed. Revisit it once someone has tried it on a real registry.
+//
+// The checks go through Auth.Check, so audit lists everything and logs each
+// failed check, and off lists everything. A caller who may see nothing gets
+// an empty list, not DENIED. Hidden names are dropped before paging, so n
+// counts visible names and last is always one of them.
 func (s *Service) catalog(w http.ResponseWriter, r *http.Request) {
 	loc, hostMode := hostLocation(r.Host)
-	var names []string
+	type repoImages struct {
+		ref    repoRef
+		images []imageEntry
+	}
+	var repos []repoImages
 	_ = s.env.Store.View(func(tx store.Tx) error {
 		refs, _, _ := listRepos(tx, "")
 		for _, ref := range refs {
 			if hostMode && ref.Location != loc {
 				continue
 			}
-			for _, e := range listImages(tx, ref) {
-				names = append(names, ref.Project+"/"+ref.Repo+"/"+e.Image)
+			if imgs := listImages(tx, ref); len(imgs) > 0 {
+				repos = append(repos, repoImages{ref, imgs})
 			}
 		}
 		return nil
 	})
+	// The checks run outside the store transaction: one may call a Linked
+	// Instance (ADR 0027).
+	projects := map[string]error{}
+	var names []string
+	for _, ri := range repos {
+		err, checked := projects[ri.ref.Project]
+		if !checked {
+			err = s.env.Auth.Check(r.Context(), permProjectGet, crmRoot+ri.ref.Project)
+			projects[ri.ref.Project] = err
+		}
+		if err == nil {
+			err = s.env.Auth.Check(r.Context(), permDownload, ri.ref.resource())
+		}
+		if err != nil {
+			// A denial hides the repository. Anything else, such as an
+			// unreachable Linked Instance, is reported as it is, as
+			// authorize does: a silently shortened list would mislead.
+			if e := apierr.From(err); e.Code != codes.PermissionDenied {
+				writeRegError(w, regErr(e.HTTP(), apierr.CodeName(e.Code), "%s", e.Message))
+				return
+			}
+			continue
+		}
+		for _, e := range ri.images {
+			names = append(names, ri.ref.Project+"/"+ri.ref.Repo+"/"+e.Image)
+		}
+	}
 	sort.Strings(names)
 	names = dedupe(names)
 	pg, next, rerr := paginate(names, r)

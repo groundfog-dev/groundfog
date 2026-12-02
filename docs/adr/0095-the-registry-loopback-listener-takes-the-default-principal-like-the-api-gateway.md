@@ -24,3 +24,7 @@ The `--ar-bind` listeners, and the registry served on `--gfe-bind`, are unchange
 - Public GKE nodes can't pull a private image from another registry with an `imagePullSecret`: the pull-through cache is anonymous, containerd sends no pull secret to a mirror, and there is no fallback. Such images go in an emulated repository.
 - The registry never mirrors itself. A mirror request or a remote repository whose upstream is a loopback address on the registry's port, and that its `--bind` covers, is refused. The registry's own upstream fetches are also marked (`Gcpemu-Upstream-Fetch`, with a value random per Instance) and refused as the Default principal, whatever address reaches the loopback listener. Otherwise a fetch from itself, without credentials, would serve any repository past the caller's IAM check. Another Instance's registry, on another loopback alias or under another mark, is still a usable upstream.
 - `GET /v2/_catalog` checks no IAM permission, so a Default principal kept from a repository still sees its name (#1260).
+
+## Update (2026-12-02)
+
+The last consequence no longer holds. `GET /v2/_catalog` now lists a repository only to a caller who holds `resourcemanager.projects.get` on its project and `artifactregistry.repositories.downloadArtifacts` on the repository, so a Default principal kept from a repository no longer sees its name (#1260).
