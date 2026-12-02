@@ -1,10 +1,15 @@
 name: Install Playwright browsers and their system packages
 description: >-
   Installs Chromium, Firefox and WebKit and the system packages they need,
-  from a cache keyed on the runner OS, ImageOS and the resolved Playwright
-  version (#817, #1054). A cache hit installs the cached .debs with dpkg and
-  never contacts the Ubuntu archive, so an archive outage only affects the
-  first run after a runner OS or Playwright bump. A miss downloads the
+  from a cache keyed on the runner OS, ImageOS, the runner image version and
+  the resolved Playwright version (#817, #1054). The cached .debs are only
+  what the capturing runner had to download, so they may not fit another
+  runner with the same key (#1253). A cache hit installs them with apt, all
+  or nothing and without the Ubuntu archive; a set that doesn't fit falls
+  back to the archive cleanly. So an archive outage affects only runs that
+  miss the cache or whose cached set doesn't fit: after a runner image or
+  Playwright bump, and while a new runner image rolls out, until main's
+  cache holds it. A miss downloads the
   browsers as the runner user and the system packages as root, so timeout
   can stop apt (#1054: under sudo, the runner user could not signal apt and
   the retry never fired). Give the step using this action a timeout-minutes
@@ -18,16 +23,30 @@ inputs:
       The cache key's first part. Only tests of this action change it, to
       force a cold cache.
     default: playwright
+outputs:
+  key:
+    description: The cache key, so a test of this action can save a capture under it.
+    value: ${{ steps.key.outputs.key }}
+  cache-hit:
+    description: Whether the cache was restored.
+    value: ${{ steps.cache.outputs.cache-hit }}
+  source:
+    description: >-
+      Where the system packages came from: "cache", or "archive" on a miss or
+      when the cached set didn't fit this runner.
+    value: ${{ steps.install.outputs.source }}
 runs:
   using: composite
   steps:
-    # ImageOS is a runner variable, not in the env context, hence the shell.
+    # ImageOS and ImageVersion are runner variables, not in the env context,
+    # hence the shell. ImageVersion, so that each runner image starts a fresh
+    # capture (#1253).
     - id: key
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
         PREFIX: ${{ inputs.key-prefix }}
-      run: echo "key=$PREFIX-$RUNNER_OS-$ImageOS-$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      run: echo "key=$PREFIX-$RUNNER_OS-$ImageOS-$ImageVersion-$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
     - id: cache
       uses: actions/cache/restore@v6
       with:
@@ -35,7 +54,8 @@ runs:
           ~/.cache/ms-playwright
           ~/.cache/playwright-debs
         key: ${{ steps.key.outputs.key }}
-    - shell: bash
+    - id: install
+      shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
         HIT: ${{ steps.cache.outputs.cache-hit }}
@@ -44,13 +64,29 @@ runs:
         debs=~/.cache/playwright-debs
         log=$(mktemp)
 
-        # The .debs are exactly the packages a cold install downloaded for
-        # this runner OS and Playwright version, so dpkg needs neither apt's
-        # indexes nor the network. A runner image update that conflicts with
-        # one of them falls through to the cold path below.
+        # The .debs are only the packages a cold install had to download on
+        # the capturing runner (#1253). This runner may lack a dependency that
+        # one already had, or have a newer version of a cached package. apt checks the set against what is installed before changing
+        # anything, and refuses a missing dependency or a downgrade, so a set
+        # that doesn't fit leaves the system as it was for the cold path
+        # below. dpkg -i would half-install it and break apt. The repositories
+        # are hidden so that apt can't fetch a missing dependency either: a
+        # hit never contacts the Ubuntu archive (#1054). --no-remove, so that
+        # a cached package that conflicts with an installed one is refused
+        # rather than removing it. The lock timeout, so that apt-daily at boot
+        # doesn't make a set that fits look like one that doesn't.
         if [ "$HIT" = true ] && compgen -G "$debs/*.deb" >/dev/null; then
-          if sudo dpkg -i "$debs"/*.deb >"$log" 2>&1; then
-            timeout 3m pnpm exec playwright install $browsers
+          none=$(mktemp -d)
+          mkdir "$none/lists"
+          touch "$none/sources.list"
+          if sudo apt-get install -y --no-remove -o DPkg::Lock::Timeout=120 \
+            -o Dir::Etc::SourceList="$none/sources.list" -o Dir::Etc::SourceParts="$none" \
+            -o Dir::State::Lists="$none/lists" "$debs"/*.deb >"$log" 2>&1; then
+            echo "source=cache" >> "$GITHUB_OUTPUT"
+            if ! timeout 3m pnpm exec playwright install $browsers; then
+              echo "::error::Downloading the Playwright browsers failed or took over 3 minutes"
+              exit 1
+            fi
             exit 0
           fi
           tail -n 20 "$log"
@@ -81,7 +117,7 @@ runs:
         # which would lose node and pnpm.
         mkdir -p "$debs"
         # Cache only the .debs this install downloads: apt's archive may hold
-        # others from earlier in the job, and a hit dpkg-installs them all.
+        # others from earlier in the job, and a hit installs them all.
         archives=/var/cache/apt/archives
         ls "$archives" > "$log.before"
         installed=false
@@ -101,6 +137,7 @@ runs:
           echo "::error::Could not install Playwright's system packages from the Ubuntu archive after 2 attempts (#1054)"
           exit 1
         fi
+        echo "source=archive" >> "$GITHUB_OUTPUT"
 
         # The browsers come from Playwright's CDN, not the Ubuntu archive.
         if ! timeout 3m pnpm exec playwright install $browsers; then
