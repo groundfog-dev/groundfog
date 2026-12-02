@@ -350,6 +350,10 @@ A rule that makes matching requests fail, drop or slow down on purpose. Using th
 **Principal**:
 The identity a request is attributed to for IAM checks.
 
+**Credentials**:
+Any non-empty Authorization header, whatever its scheme. A request signature, such as Cloud Storage's `GOOG4-HMAC-SHA256`, is Credentials that the Service verifying it resolves, not the API gateway. Credentials that resolve to no Principal have *failed*. A request with failed credentials is refused when IAM enforces or on a LAN listener, and is otherwise the Default principal's.
+_Avoid_: auth header, token (a Bearer token is one kind of Credentials)
+
 **Default principal**:
 The Principal assumed for requests that carry no credentials; the `owner` token counts as none. A LAN caller never gets it, and under `enforce` a Workload caller doesn't either. Cookies are never credentials to a public API, not even the Admin token's.
 
