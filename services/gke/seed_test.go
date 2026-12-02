@@ -285,6 +285,12 @@ clusters:
     name: bad
     allowNetAdmin: true
 `, "clusters[1] (projects/ap-test/locations/us-central1/clusters/bad): Workload policies can only be set on Autopilot clusters.", false},
+		{"serviceAccount on a Standard cluster", `
+  - project: ap-test
+    location: us-central1-a
+    name: bad
+    serviceAccount: nodes@ap-test.iam.gserviceaccount.com
+`, "clusters[1] (projects/ap-test/locations/us-central1-a/clusters/bad): serviceAccount is for Autopilot clusters; set a Standard cluster's Node service account in nodePools[].serviceAccount", false},
 		{"zonal", `
   - project: ap-test
     location: us-central1-a
@@ -410,5 +416,79 @@ clusters:
 	}
 	if want := "clusters[0] (" + apParent + "/clusters/old)"; !strings.HasPrefix(err.Error(), want) {
 		t.Errorf("ApplySeed = %v; want it to name %s", err, want)
+	}
+}
+
+// TestSeedAutopilotNodeServiceAccount checks that an Autopilot entry's
+// serviceAccount survives Seeding and export (#1248): it seeds the
+// cluster's autoprovisioning defaults, which GKE's own node pool runs as,
+// and exports from them, with no key for an unset or "default" account.
+func TestSeedAutopilotNodeServiceAccount(t *testing.T) {
+	a := newAPI(t)
+	const sa = "nodes@ap-test.iam.gserviceaccount.com"
+	// Without a container runtime the clusters' bring-up fails; they stay.
+	_ = a.s.ApplySeed(context.Background(), seedNode(t, `
+clusters:
+  - project: ap-test
+    location: us-central1
+    name: auto-default
+    autopilot: true
+    serviceAccount: default
+  - project: ap-test
+    location: us-central1
+    name: auto-none
+    autopilot: true
+  - project: ap-test
+    location: us-central1
+    name: auto-sa
+    autopilot: true
+    serviceAccount: `+sa+`
+`), "")
+	c, err := a.GetCluster(context.Background(), &containerpb.GetClusterRequest{Name: apParent + "/clusters/auto-sa"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := c.GetAutoscaling().GetAutoprovisioningNodePoolDefaults().GetServiceAccount(); got != sa {
+		t.Errorf("autoprovisioning defaults' service account = %q; want %q", got, sa)
+	}
+	if np := c.GetNodePools(); len(np) != 1 || np[0].GetConfig().GetServiceAccount() != sa {
+		t.Errorf("node pools = %v; want GKE's own pool running as %s", np, sa)
+	}
+	// An existing cluster keeps its account, whatever the entry names.
+	if err := a.s.ApplySeed(context.Background(), seedNode(t, `
+clusters:
+  - project: ap-test
+    location: us-central1
+    name: auto-sa
+    autopilot: true
+    serviceAccount: other@ap-test.iam.gserviceaccount.com
+`), ""); err != nil {
+		t.Fatalf("reseeding an existing cluster: %v", err)
+	}
+	sec, err := a.s.ExportSeed(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := yaml.Marshal(sec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `clusters:
+    - project: ap-test
+      location: us-central1
+      name: auto-default
+      autopilot: true
+    - project: ap-test
+      location: us-central1
+      name: auto-none
+      autopilot: true
+    - project: ap-test
+      location: us-central1
+      name: auto-sa
+      autopilot: true
+      serviceAccount: ` + sa + `
+`
+	if string(b) != want {
+		t.Fatalf("export =\n%s\nwant\n%s", b, want)
 	}
 }
