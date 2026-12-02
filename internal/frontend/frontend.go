@@ -372,16 +372,41 @@ func closeWrite(c net.Conn) {
 	}
 }
 
+// RelayOption changes how Relay logs or dials.
+type RelayOption func(*relayOptions)
+
+type relayOptions struct {
+	log  *UpstreamLog
+	dial func(network, addr string, timeout time.Duration) (net.Conn, error)
+}
+
+// RelayLog makes Relay write its upstream problems to u, whose Prefix
+// names the relay in the convention of the binary it runs in. Without it
+// they go to stderr, prefixed "relay".
+func RelayLog(u *UpstreamLog) RelayOption {
+	return func(o *relayOptions) { o.log = u }
+}
+
 // Relay accepts TCP connections on l and pipes each to target (used by
-// the in-container 443 relays). It returns when l is closed.
-func Relay(l net.Listener, target string) error {
+// the in-container 443 relays). A dial to target that fails or is slow is
+// an upstream problem (UpstreamLog). It returns when l is closed.
+func Relay(l net.Listener, target string, opts ...RelayOption) error {
+	o := relayOptions{dial: net.DialTimeout}
+	for _, opt := range opts {
+		opt(&o)
+	}
+	if o.log == nil {
+		o.log = &UpstreamLog{Prefix: "relay"}
+	}
 	for {
 		c, err := l.Accept()
 		if err != nil {
 			return err
 		}
 		go func() {
-			u, err := net.DialTimeout("tcp", target, 10*time.Second)
+			start := o.log.Start()
+			u, err := o.dial("tcp", target, 10*time.Second)
+			o.log.Done(start, target, "", err)
 			if err != nil {
 				c.Close()
 				return

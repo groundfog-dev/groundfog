@@ -52,7 +52,8 @@ func runAgent(ctx context.Context, _ []string) error {
 			return err
 		}
 		defer l.Close()
-		go func() { _ = frontend.Relay(l, target) }()
+		log := &frontend.UpstreamLog{Prefix: "gcpemu agent " + agentName + ": host-mode relay on port " + port}
+		go func() { _ = frontend.Relay(l, target, frontend.RelayLog(log)) }()
 	}
 	stop, err := frontend.ListenDNS(":53", agentDNS(cfg, ip))
 	if err != nil {

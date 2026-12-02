@@ -70,7 +70,7 @@ func runDaemonRelay(ctx context.Context, _ []string) error {
 		<-ctx.Done()
 		l.Close()
 	}()
-	err = frontend.Relay(l, os.Getenv(daemonEnv))
+	err = frontend.Relay(l, os.Getenv(daemonEnv), frontend.RelayLog(&frontend.UpstreamLog{Prefix: "gcpemu agent " + daemonAgent + ": relay to the Build agent's registry proxy"}))
 	if ctx.Err() != nil {
 		return nil
 	}

@@ -26,6 +26,9 @@ type DNS struct {
 	// Network, when set, tags relayed queries with the VPC network they
 	// come from (NetworkOption).
 	Network string
+	// Log, when set, gets each upstream lookup: one that fails or is
+	// slow is an upstream problem (UpstreamLog).
+	Log *UpstreamLog
 }
 
 // ServeDNS implements mdns.Handler.
@@ -55,11 +58,13 @@ func (d *DNS) ServeDNS(w mdns.ResponseWriter, req *mdns.Msg) {
 	}
 	for _, up := range ups {
 		c := &mdns.Client{Net: proto, Timeout: 5 * time.Second}
+		start := d.Log.Start()
 		resp, _, err := c.Exchange(out, up)
 		if err == nil && resp.Truncated && proto == "udp" {
 			c.Net = "tcp"
 			resp, _, err = c.Exchange(out, up)
 		}
+		d.Log.Done(start, up, name, err)
 		if err == nil {
 			_ = w.WriteMsg(resp)
 			return

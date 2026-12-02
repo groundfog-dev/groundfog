@@ -78,7 +78,9 @@ func runAgent(ctx context.Context, _ []string) error {
 		if err != nil {
 			return err
 		}
-		go func() { _ = frontend.Relay(feL, cfg.Frontend) }()
+		go func() {
+			_ = frontend.Relay(feL, cfg.Frontend, frontend.RelayLog(&frontend.UpstreamLog{Prefix: "gcpemu agent " + agentName + ": Workload front-end relay"}))
+		}()
 	}
 	upstream := cfg.DNS
 	if upstream == "" {
