@@ -159,7 +159,8 @@ func runNodeAgent(ctx context.Context, args []string) error {
 		if err != nil {
 			return err
 		}
-		go func() { _ = frontend.Relay(feL, cfg.Frontend) }()
+		log := &frontend.UpstreamLog{Prefix: "gke-node: Workload front-end relay"}
+		go func() { _ = frontend.Relay(feL, cfg.Frontend, frontend.RelayLog(log)) }()
 	}
 	otlpHTTPL, err := net.Listen("tcp", fmt.Sprintf("%s:%d", metadataIP, otlpHTTPPort))
 	if err != nil {
@@ -375,6 +376,7 @@ func serveNodeDNS(cfg nodeConfig) (func(), error) {
 		Answer:    nodeDNSAnswer(cfg, md),
 		Upstreams: func(string) []string { return []string{upstream} },
 		Network:   cfg.Network,
+		Log:       &frontend.UpstreamLog{Prefix: "gke-node: DNS relay"},
 	}
 	stop, err := frontend.ListenDNS(metadataIP+":53", h)
 	if err != nil {
