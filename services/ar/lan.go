@@ -27,8 +27,8 @@ import (
 //     authenticate, whatever the IAM enforcement level. The token
 //     endpoint hands nothing to a caller without them, and authenticates
 //     a Bearer or refresh token before returning it, so it hands out only
-//     tokens the Instance issued (ADR 0011): no request is the Default
-//     principal. IAM permissions are then checked at the enforcement
+//     tokens this Instance or a Linked Instance issued (ADR 0011, ADR
+//     0027): no request is the Default principal. IAM permissions are then checked at the enforcement
 //     level as usual.
 //   - Clients are challenged for Basic credentials, which docker,
 //     containerd (BuildKit) and crane resend on every request. A Bearer

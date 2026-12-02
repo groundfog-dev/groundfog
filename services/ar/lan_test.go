@@ -118,7 +118,7 @@ func TestRegistryLANRequiresAuth(t *testing.T) {
 	}
 
 	// The token endpoint authenticates a Bearer or refresh token before
-	// handing it back (#1262): only tokens the Instance issued (ADR 0011).
+	// handing it back (#1262): only tokens that authenticate (ADR 0011).
 	tokenReq := func(method, bearer string, form url.Values) (int, string, string) {
 		t.Helper()
 		var body io.Reader
@@ -154,11 +154,16 @@ func TestRegistryLANRequiresAuth(t *testing.T) {
 			t.Errorf("token, %s = %d %q %s", tc.name, code, challenge, body)
 		}
 	}
-	if code, _, body := tokenReq(http.MethodGet, tok, nil); code != http.StatusOK || !strings.Contains(body, `"token":"`+tok+`"`) {
-		t.Errorf("token, issued bearer = %d %s", code, body)
-	}
-	if code, _, body := tokenReq(http.MethodPost, "", url.Values{"grant_type": {"refresh_token"}, "refresh_token": {tok}}); code != http.StatusOK || !strings.Contains(body, `"token":"`+tok+`"`) {
-		t.Errorf("token, issued refresh_token = %d %s", code, body)
+	for _, tc := range []struct {
+		name, method, bearer string
+		form                 url.Values
+	}{
+		{"issued bearer", http.MethodGet, tok, nil},
+		{"issued refresh_token", http.MethodPost, "", url.Values{"grant_type": {"refresh_token"}, "refresh_token": {tok}}},
+	} {
+		if code, _, body := tokenReq(tc.method, tc.bearer, tc.form); code != http.StatusOK || !strings.Contains(body, `"token":"`+tok+`"`) {
+			t.Errorf("token, %s = %d %s", tc.name, code, body)
+		}
 	}
 
 	// Loopback is unchanged: anonymous pulls work in audit mode.
