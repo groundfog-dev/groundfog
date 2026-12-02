@@ -25,6 +25,11 @@
     "prCreation": "immediate",
     "labels": ["security"]
   },
+  "lockFileMaintenance": {
+    "description": "ADR 0094: a weekly lockfile refresh reaches the transitive npm releases that vulnerability-alert PRs, which bump direct dependencies only, never do.",
+    "enabled": true,
+    "schedule": ["* 0-11 * * 1"]
+  },
   "customManagers": [
     {
       "description": "busybox, a helper image (of Managed containers that only carry traffic or run helpers). Matched by file path, not name.",
