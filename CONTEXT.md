@@ -837,7 +837,7 @@ A committed entry that lets one scan finding pass until its expiry date, naming 
 _Avoid_: allowlist entry, ignore, waiver, suppression
 
 **Dismissed alert**:
-A Dependabot alert closed as tolerable risk because no update inside its parents' ranges fixes it, naming the issue that tracks it and the date it is reviewed by. Unlike a Scan exception it is not committed and does not expire by itself, so its review date lives on the issue.
+A Dependabot alert closed as tolerable risk because no lockfile refresh can reach a fixed release: on every chain from a dependency in `package.json`, some declared range excludes it. A fix that the installed parent's range excludes but a newer release of that parent admits is reachable, so it does not qualify. The alert names the issue that tracks it and the date it is reviewed by. Unlike a Scan exception it is not committed and does not expire by itself, so its review date lives on the issue.
 _Avoid_: scan exception, ignored alert
 
 **Rolling issue**:
