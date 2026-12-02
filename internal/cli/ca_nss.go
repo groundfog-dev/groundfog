@@ -24,6 +24,16 @@ var firefoxProfileRoots = []string{
 	".var/app/org.mozilla.firefox/.mozilla/firefox",
 }
 
+// sandboxedChromiumDBs are the NSS databases of Chromium-based browsers
+// whose sandbox hides ~/.pki/nssdb, relative to the home directory. The
+// snap's path goes through `current`, the symlink snapd moves to each new
+// revision after copying the data forward, so it survives a refresh.
+var sandboxedChromiumDBs = []struct{ dir, what string }{
+	{"snap/chromium/current/.pki/nssdb", "Chromium snap"},
+	{".var/app/org.chromium.Chromium/.pki/nssdb", "Chromium flatpak"},
+	{".var/app/com.google.Chrome/.pki/nssdb", "Chrome flatpak"},
+}
+
 // nssUser returns the user whose NSS databases gcpemu manages: the
 // invoking user, or the one behind sudo when run as root. name is set
 // only in the sudo case, where steps must run as that user.
@@ -40,18 +50,25 @@ func nssUser(root bool) (home, name string) {
 // nssDB is one NSS database the CA is trusted in.
 type nssDB struct {
 	dir  string
-	what string // "Chrome" or "Firefox profile NAME"
+	what string // "Chrome", "Chromium snap", … or "Firefox profile NAME"
 }
 
 func (d nssDB) arg() string { return "sql:" + d.dir }
 
 // nssDBs lists the user's NSS databases: Chrome's (even if it does not
-// exist yet) and every Firefox profile that has a cert9.db.
+// exist yet), then each sandboxed Chromium's and every Firefox profile's
+// that has a cert9.db. Those are never created: a browser that has not
+// run has nothing to trust the CA in.
 func nssDBs(home string) []nssDB {
 	if home == "" {
 		return nil
 	}
 	dbs := []nssDB{{dir: filepath.Join(home, ".pki/nssdb"), what: "Chrome"}}
+	for _, b := range sandboxedChromiumDBs {
+		if dir := filepath.Join(home, b.dir); fileExists(filepath.Join(dir, "cert9.db")) {
+			dbs = append(dbs, nssDB{dir: dir, what: b.what})
+		}
+	}
 	for _, r := range firefoxProfileRoots {
 		m, _ := filepath.Glob(filepath.Join(home, r, "*", "cert9.db"))
 		for _, f := range m {
