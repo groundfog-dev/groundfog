@@ -101,9 +101,100 @@ certutil -A -d sql:~/.var/app/org.mozilla.firefox/.mozilla/firefox/c.default -n 
 	}
 }
 
+// TestNSSPlanSandboxedChromium: the Chromium snap and the flatpak
+// Chromium and Chrome each keep their own NSS database, which is managed
+// like a Firefox profile: only when it has a cert9.db, never created
+// (#1259).
+func TestNSSPlanSandboxedChromium(t *testing.T) {
+	c, err := ca.Load(t.TempDir(), "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	home := t.TempDir()
+	sandboxed := []string{"snap/chromium/current/.pki/nssdb", ".var/app/org.chromium.Chromium/.pki/nssdb", ".var/app/com.google.Chrome/.pki/nssdb"}
+	chrome := "mkdir -p ~/.pki/nssdb\ncertutil -N -d sql:~/.pki/nssdb --empty-password\ncertutil -A -d sql:~/.pki/nssdb -n gcpemu-x -t C,, -a"
+	h := trustHost{goos: "linux", home: home, lookPath: func(string) bool { return true }, fileExists: fileExists,
+		// The snap's database holds the CA and an earlier one beside it,
+		// the Chrome flatpak's the CA alone.
+		nssCerts: func(db, nick string) int {
+			if nick != "gcpemu-x" {
+				return 0
+			}
+			switch db {
+			case filepath.Join(home, sandboxed[0]):
+				return 2
+			case filepath.Join(home, sandboxed[2]):
+				return 1
+			}
+			return 0
+		}}
+	strs := func(plan []trustStep) string {
+		var s []string
+		for _, p := range plan {
+			s = append(s, filepath.ToSlash(strings.ReplaceAll(p.String(), home, "~")))
+			if !p.soft {
+				t.Errorf("%s is not soft", p)
+			}
+		}
+		return strings.Join(s, "\n")
+	}
+
+	// None installed: the plan is Chrome's alone and creates nothing
+	// under snap/ or .var/app/.
+	if plan, _ := nssPlan(h, "x", c, nssInstall); strs(plan) != chrome {
+		t.Errorf("install without sandboxed browsers =\n%s\nwant\n%s", strs(plan), chrome)
+	}
+
+	for _, p := range sandboxed {
+		dir := filepath.Join(home, p)
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "cert9.db"), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const (
+		snapDel     = "certutil -D -d sql:~/snap/chromium/current/.pki/nssdb -n gcpemu-x"
+		snapAdd     = "certutil -A -d sql:~/snap/chromium/current/.pki/nssdb -n gcpemu-x -t C,, -a"
+		chromiumAdd = "certutil -A -d sql:~/.var/app/org.chromium.Chromium/.pki/nssdb -n gcpemu-x -t C,, -a"
+		chromeDel   = "certutil -D -d sql:~/.var/app/com.google.Chrome/.pki/nssdb -n gcpemu-x"
+		chromeAdd   = "certutil -A -d sql:~/.var/app/com.google.Chrome/.pki/nssdb -n gcpemu-x -t C,, -a"
+	)
+	plan, _ := nssPlan(h, "x", c, nssInstall)
+	want := strings.Join([]string{chrome, snapDel, snapDel, snapAdd, chromiumAdd, chromeDel, chromeAdd}, "\n")
+	if got := strs(plan); got != want {
+		t.Fatalf("install =\n%s\nwant\n%s", got, want)
+	}
+	for _, p := range plan {
+		if p.args[1] == "-A" && !bytes.Equal(p.stdin, c.PEM()) {
+			t.Errorf("%s does not read the CA from stdin", p)
+		}
+	}
+
+	if got, want := strs(planOf(nssPlan(h, "x", c, nssUninstall))), strings.Join([]string{snapDel, snapDel, chromeDel}, "\n"); got != want {
+		t.Errorf("uninstall =\n%s\nwant\n%s", got, want)
+	}
+	if got, want := strs(planOf(nssPlan(h, "x", c, nssReplace))), strings.Join([]string{snapDel, snapDel, snapAdd, chromeDel, chromeAdd}, "\n"); got != want {
+		t.Errorf("replace =\n%s\nwant\n%s", got, want)
+	}
+	sudo := h
+	sudo.nssUser = "alice"
+	for _, mode := range []nssMode{nssInstall, nssUninstall, nssReplace} {
+		for _, p := range planOf(nssPlan(sudo, "x", c, mode)) {
+			if !strings.HasPrefix(p.String(), "sudo -u alice ") {
+				t.Errorf("mode %d: %s does not run as the sudo user", mode, p)
+			}
+		}
+	}
+}
+
+// planOf drops nssPlan's note.
+func planOf(plan []trustStep, _ string) []trustStep { return plan }
+
 // TestNSSTrust runs the plans with the real certutil: install creates
-// Chrome's database and trusts the CA everywhere, rotate replaces it and
-// uninstall removes it.
+// Chrome's database and trusts the CA everywhere (the Chromium snap's and
+// the Firefox profiles' too), rotate replaces it and uninstall removes it.
 func TestNSSTrust(t *testing.T) {
 	// The certutil on Windows is Microsoft's, not NSS's; gcpemu uses NSS
 	// only on Linux.
@@ -118,6 +209,18 @@ func TestNSSTrust(t *testing.T) {
 			t.Fatalf("certutil -N: %v\n%s", err, out)
 		}
 	})
+	// The Chromium snap's database, reached through `current` as on a
+	// real system, where it links to the active revision.
+	rev := filepath.Join(home, "snap/chromium/3301/.pki/nssdb")
+	if err := os.MkdirAll(rev, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("3301", filepath.Join(home, "snap/chromium/current")); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command("certutil", "-N", "-d", "sql:"+rev, "--empty-password").CombinedOutput(); err != nil {
+		t.Fatalf("certutil -N: %v\n%s", err, out)
+	}
 	c, err := ca.Load(t.TempDir(), "test")
 	if err != nil {
 		t.Fatal(err)
@@ -136,9 +239,11 @@ func TestNSSTrust(t *testing.T) {
 		}
 	}
 	dbs := nssDBs(home)
-	if len(dbs) != 4 {
+	if len(dbs) != 5 || dbs[1].what != "Chromium snap" || dbs[1].dir != filepath.Join(home, "snap/chromium/current/.pki/nssdb") {
 		t.Fatalf("dbs = %v", dbs)
 	}
+	// untrusted is a Firefox profile that loses the CA before rotate.
+	const untrusted = 2
 	// trusted returns the DER of the CA trusted in db with "C,,".
 	trusted := func(db nssDB) []byte {
 		out, err := exec.Command("certutil", "-L", "-d", db.arg()).Output()
@@ -165,14 +270,14 @@ func TestNSSTrust(t *testing.T) {
 	if err := c.Rotate("test"); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := exec.Command("certutil", "-D", "-d", dbs[1].arg(), "-n", "gcpemu-test").CombinedOutput(); err != nil {
+	if out, err := exec.Command("certutil", "-D", "-d", dbs[untrusted].arg(), "-n", "gcpemu-test").CombinedOutput(); err != nil {
 		t.Fatalf("certutil -D: %v\n%s", err, out)
 	}
 	run(nssReplace)
-	if trusted(dbs[1]) != nil {
-		t.Errorf("rotate added the CA to %s, which did not trust the old one", dbs[1].what)
+	if trusted(dbs[untrusted]) != nil {
+		t.Errorf("rotate added the CA to %s, which did not trust the old one", dbs[untrusted].what)
 	}
-	for _, d := range append(dbs[:1:1], dbs[2:]...) {
+	for _, d := range append(dbs[:untrusted:untrusted], dbs[untrusted+1:]...) {
 		if !bytes.Equal(trusted(d), c.Certificate().Raw) {
 			t.Errorf("%s does not trust the rotated CA", d.what)
 		}
