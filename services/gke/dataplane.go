@@ -1643,6 +1643,7 @@ func (s *Service) removeNodes(ctx context.Context, key string, nodes []nodeRecor
 			_ = kc.delete(ctx, "/api/v1/nodes/"+n.Name)
 		}
 		name := nodeContainer(d, c, n.Name)
+		s.logNodeTail(ctx, d, key, n, name)
 		if err := d.removeContainer(ctx, name); err != nil {
 			errs = append(errs, err)
 		}
@@ -1654,6 +1655,26 @@ func (s *Service) removeNodes(ctx context.Context, key string, nodes []nodeRecor
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// nodeTailLines is how many of a removed node's last log lines go into the
+// emulator's log, and nodeTailWait bounds reading them.
+const (
+	nodeTailLines = 50
+	nodeTailWait  = 5 * time.Second
+)
+
+// logNodeTail copies the tail of a node container's log (the node agent's
+// and k3s's output) into the emulator's log before the container is
+// removed, which would take the log with it (#1246). It is best effort: a
+// failed read logs why in place of the lines (on Podman, also where the
+// journal keeps them) and the removal goes on. Like removeContainer, it
+// does not end with ctx, so a removal its caller cancelled keeps the tail.
+func (s *Service) logNodeTail(ctx context.Context, d *deps, key string, n nodeRecord, container string) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), nodeTailWait)
+	defer cancel()
+	s.env.Log.Info("gke: last log lines of a node being removed", "cluster", key, "pool", n.Pool, "node", n.Name,
+		"lines", d.rt.LogTail(ctx, runtime.Container{Name: container}, nodeTailLines))
 }
 
 // syncPoolLabels applies a pool's labels and taints to its existing nodes
