@@ -26,8 +26,8 @@ type UpstreamLog struct {
 	Now func() time.Time
 
 	mu sync.Mutex
-	// since is when the first problem of the current period happened;
-	// zero while the upstream is healthy.
+	// since is when the call that was the first problem of the current
+	// period started; zero while the upstream is healthy.
 	since time.Time
 	// last is when the last line was written.
 	last time.Time
@@ -59,10 +59,12 @@ func (u *UpstreamLog) Done(start time.Time, upstream, name string, err error) {
 	if u == nil {
 		return
 	}
-	now := u.now()
-	took := now.Sub(start)
+	// The clock is read under the lock so that concurrent calls see time
+	// move forward.
 	u.mu.Lock()
 	defer u.mu.Unlock()
+	now := u.now()
+	took := now.Sub(start)
 	if err == nil && took <= UpstreamSlow {
 		if !u.since.IsZero() {
 			u.printf("upstream %s%s reachable again, took %s; problems lasted %s, with %d failed and %d slow since the last line",
@@ -73,7 +75,7 @@ func (u *UpstreamLog) Done(start time.Time, upstream, name string, err error) {
 	}
 	what := describe(name, took, err)
 	if u.since.IsZero() {
-		u.since, u.last = now, now
+		u.since, u.last = start, now
 		u.printf("upstream %s%s", upstream, what)
 		return
 	}

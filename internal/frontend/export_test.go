@@ -37,8 +37,3 @@ func SetLANHooks(f *Frontend, h LANHooks) {
 	f.newRelay = h.Relay
 	f.relayRetry = h.Retry
 }
-
-// RelayDial replaces how Relay dials its target.
-func RelayDial(dial func(network, addr string, timeout time.Duration) (net.Conn, error)) RelayOption {
-	return func(o *relayOptions) { o.dial = dial }
-}

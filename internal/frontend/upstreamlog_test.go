@@ -65,17 +65,17 @@ func call(u *UpstreamLog, clk *fakeClock, upstream, name string, took time.Durat
 var errRefused = errors.New("connect: connection refused")
 
 func TestUpstreamLogFirstFailureIsOneFullLine(t *testing.T) {
-	u, clk, out := newTestLog("gke-node: workload front-end relay")
+	u, clk, out := newTestLog("gke-node: Workload front-end relay")
 	call(u, clk, "10.0.0.2:443", "", 10*time.Second, errRefused)
 	call(u, clk, "10.0.0.2:443", "", 10*time.Second, errRefused)
-	want := []string{"gke-node: workload front-end relay: upstream 10.0.0.2:443 failed after 10s: connect: connection refused"}
+	want := []string{"gke-node: Workload front-end relay: upstream 10.0.0.2:443 failed after 10s: connect: connection refused"}
 	if got := out.Lines(); strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("lines = %q, want %q", got, want)
 	}
 }
 
 func TestUpstreamLogRepeatsAtMostEvery30sWithCounts(t *testing.T) {
-	u, clk, out := newTestLog("gke-node: workload front-end relay")
+	u, clk, out := newTestLog("gke-node: Workload front-end relay")
 	const up = "10.0.0.2:443"
 	call(u, clk, up, "", 10*time.Second, errRefused) // t=10s: first line
 	call(u, clk, up, "", 10*time.Second, errRefused) // t=20s
@@ -84,8 +84,8 @@ func TestUpstreamLogRepeatsAtMostEvery30sWithCounts(t *testing.T) {
 	call(u, clk, up, "", time.Second, errRefused) // t=44s: 34s after the first line
 	call(u, clk, up, "", time.Second, errRefused) // t=45s: within 30s of the summary
 	want := []string{
-		"gke-node: workload front-end relay: upstream 10.0.0.2:443 failed after 10s: connect: connection refused",
-		"gke-node: workload front-end relay: upstream 10.0.0.2:443 still has problems: 2 failed, 1 slow in the last 34s; the first failed after 10s: connect: connection refused",
+		"gke-node: Workload front-end relay: upstream 10.0.0.2:443 failed after 10s: connect: connection refused",
+		"gke-node: Workload front-end relay: upstream 10.0.0.2:443 still has problems: 2 failed, 1 slow in the last 34s; the first failed after 10s: connect: connection refused",
 	}
 	if got := out.Lines(); strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("lines =\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -121,7 +121,7 @@ func TestUpstreamLogRecoveryIsOneLine(t *testing.T) {
 	call(u, clk, up, "", 5*time.Millisecond, nil)
 	want := []string{
 		"p: upstream 10.0.0.2:443 failed after 10s: connect: connection refused",
-		"p: upstream 10.0.0.2:443 reachable again, took 5ms; problems lasted 1m3s, with 0 failed and 1 slow since the last line",
+		"p: upstream 10.0.0.2:443 reachable again, took 5ms; problems lasted 1m13s, with 0 failed and 1 slow since the last line",
 	}
 	if got := out.Lines(); strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("lines =\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

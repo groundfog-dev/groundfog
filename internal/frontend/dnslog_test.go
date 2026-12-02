@@ -1,4 +1,4 @@
-package frontend_test
+package frontend
 
 import (
 	"net"
@@ -7,8 +7,6 @@ import (
 	"time"
 
 	mdns "github.com/miekg/dns"
-
-	"github.com/linuxuser586/gcpemu/internal/frontend"
 )
 
 // serveDNS serves h on a loopback UDP port and returns its address.
@@ -26,6 +24,7 @@ func serveDNS(t *testing.T, h mdns.Handler) string {
 	return pc.LocalAddr().String()
 }
 
+// lookup asks the DNS server at addr for name's A record.
 func lookup(t *testing.T, addr, name string) *mdns.Msg {
 	t.Helper()
 	m := new(mdns.Msg)
@@ -44,11 +43,11 @@ func TestDNSRelayLogsFailingUpstream(t *testing.T) {
 	}
 	upstream := gone.LocalAddr().String()
 	gone.Close()
-	out := &lockedBuffer{}
-	clk := &relayLogClock{t: time.Unix(0, 0)}
-	addr := serveDNS(t, &frontend.DNS{
+	out := &syncBuffer{}
+	clk := newFakeClock()
+	addr := serveDNS(t, &DNS{
 		Upstreams: func(string) []string { return []string{upstream} },
-		Log:       &frontend.UpstreamLog{Prefix: "gke-node: DNS relay", Out: out, Now: clk.Now},
+		Log:       &UpstreamLog{Prefix: "gke-node: DNS relay", Out: out, Now: clk.Now},
 	})
 	if r := lookup(t, addr, "storage.googleapis.com."); r.Rcode != mdns.RcodeServerFailure {
 		t.Errorf("rcode = %v, want SERVFAIL", r.Rcode)
@@ -62,7 +61,7 @@ func TestDNSRelayLogsFailingUpstream(t *testing.T) {
 }
 
 func TestDNSRelayLogsSlowUpstreamThenRecovery(t *testing.T) {
-	clk := &relayLogClock{t: time.Unix(0, 0)}
+	clk := newFakeClock()
 	upstream := serveDNS(t, mdns.HandlerFunc(func(w mdns.ResponseWriter, r *mdns.Msg) {
 		if r.Question[0].Name == "slow.example.com." {
 			clk.Advance(3 * time.Second)
@@ -72,10 +71,10 @@ func TestDNSRelayLogsSlowUpstreamThenRecovery(t *testing.T) {
 		m.Answer = append(m.Answer, &mdns.A{Hdr: mdns.RR_Header{Name: r.Question[0].Name, Rrtype: mdns.TypeA, Class: mdns.ClassINET, Ttl: 5}, A: net.ParseIP("192.0.2.7")})
 		_ = w.WriteMsg(m)
 	}))
-	out := &lockedBuffer{}
-	addr := serveDNS(t, &frontend.DNS{
+	out := &syncBuffer{}
+	addr := serveDNS(t, &DNS{
 		Upstreams: func(string) []string { return []string{upstream} },
-		Log:       &frontend.UpstreamLog{Prefix: "p", Out: out, Now: clk.Now},
+		Log:       &UpstreamLog{Prefix: "p", Out: out, Now: clk.Now},
 	})
 	if r := lookup(t, addr, "slow.example.com."); len(r.Answer) != 1 {
 		t.Fatalf("slow answer = %v", r.Answer)
