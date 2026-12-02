@@ -329,7 +329,7 @@ IAM is the identity backbone every other service calls; the IAM enforcement leve
 | --- | --- | --- |
 | FR-AR-001 | Repositories: create/get/list/patch/delete for format `DOCKER`, mode `STANDARD_REPOSITORY`, in any valid location. | M |
 | FR-AR-002 | An OCI Distribution v1.1 registry serves `LOCATION-docker.pkg.dev/PROJECT/REPO/IMAGE`: push, pull, chunked and monolithic uploads, cross-repo mount, manifest lists and OCI indexes (multi-arch), referrers API, tag list, delete. | M |
-| FR-AR-003 | Registry auth accepts `oauth2accesstoken` + emulator bearer token and `_json_key`; `gcloud auth configure-docker` and `docker-credential-gcr` patterns work against the emulator. Anonymous pull allowed when IAM is `off`. | M |
+| FR-AR-003 | Registry auth accepts `oauth2accesstoken` + emulator bearer token and `_json_key`; `gcloud auth configure-docker` and `docker-credential-gcr` patterns work against the emulator. On the loopback listener, a request without credentials, or with the `owner` token, is the Default principal at every IAM level, as on the API gateway; credentials that fail are refused under `enforce`. `--ar-bind` and `--gfe-bind` listeners require credentials at every level (ADR 0011). | M |
 | FR-AR-004 | Packages, versions, tags and docker images are listable through the AR API and agree with registry contents. | M |
 | FR-AR-005 | GKE nodes in the same instance pull from the registry with no extra config, both in Host mode and without it. | M |
 | FR-AR-006 | Remote repositories (pull-through cache of Docker Hub) and virtual repositories. | S |

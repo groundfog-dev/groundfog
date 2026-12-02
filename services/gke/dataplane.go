@@ -1122,18 +1122,7 @@ func (s *Service) startNode(ctx context.Context, d *deps, key string, sn emu.Sub
 			nets = append(nets, runtime.Attachment{Network: ext.Name})
 		}
 		cfgJSON, _ := json.Marshal(cfg)
-		args := []string{"agent", "--node-name", node.Name, "--node-ip", ip,
-			"--resolv-conf", nodeResolvConf, "--kubelet-arg=max-pods=" + strconv.FormatInt(maxPods(c, np), 10)}
-		for _, l := range nodeLabels(c, np, node) {
-			args = append(args, "--node-label", l)
-		}
-		if private {
-			// No egress: never fall back to upstream registries (FR-GKE-007).
-			args = append(args, "--disable-default-registry-endpoint")
-		}
-		for _, t := range np.Config.Taints {
-			args = append(args, "--node-taint", t.Key+"="+t.Value+":"+taintEffect(t.Effect))
-		}
+		args := agentArgs(c, np, node, ip)
 		id, err := d.rt.CreateContainer(ctx, runtime.ContainerSpec{
 			Name:       name,
 			Image:      ver.Image,
@@ -1278,6 +1267,28 @@ func (s *Service) nodeAgentConfig(ctx context.Context, d *deps, rec *clusterReco
 		cfg.PrivateVia = egw
 	}
 	return cfg, nil
+}
+
+// agentArgs returns the k3s agent command line for node at ip.
+//
+// The node never falls back from its registry proxy to the upstream
+// registry (--disable-default-registry-endpoint), public or private: that
+// request carries no credentials, and a registry hostname reaches the
+// registry's loopback listener through the Google front end, where it is
+// the Default principal (ADR 0095). The node would then pull with the
+// Default principal's rights whenever its service account is refused
+// (FR-INT-006). Private nodes have no egress anyway (FR-GKE-007).
+func agentArgs(c *containerpb.Cluster, np *containerpb.NodePool, node nodeRecord, ip string) []string {
+	args := []string{"agent", "--node-name", node.Name, "--node-ip", ip,
+		"--resolv-conf", nodeResolvConf, "--kubelet-arg=max-pods=" + strconv.FormatInt(maxPods(c, np), 10),
+		"--disable-default-registry-endpoint"}
+	for _, l := range nodeLabels(c, np, node) {
+		args = append(args, "--node-label", l)
+	}
+	for _, t := range np.GetConfig().GetTaints() {
+		args = append(args, "--node-taint", t.Key+"="+t.Value+":"+taintEffect(t.Effect))
+	}
+	return args
 }
 
 func maxPods(c *containerpb.Cluster, np *containerpb.NodePool) int64 {

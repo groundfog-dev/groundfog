@@ -1174,6 +1174,12 @@ Workload Identity tokens from the metadata server and reach the emulated Service
 Endpoint override. To opt a namespace or a pod out, label it `gcpemu.dev/inject=disabled`;
 `kube-system` is always skipped. Nodes also trust the CA in their own system store.
 
+GKE nodes pull every image through the emulator's registry, as their node pool's service account,
+and never fall back to the image's own registry (ADR 0095). Public images on other registries come
+through Artifact Registry's anonymous pull-through cache. A private image on another registry, such
+as `ghcr.io` with an `imagePullSecret`, can't be pulled: push it to an emulated Artifact Registry
+repository instead. A Docker Hub rate limit on the cache fails the pull until it lifts.
+
 Containers that a pod starts itself, such as the ones BuildKit runs for a Dockerfile's `RUN`
 lines, get the cluster's DNS but not the CA, so `storage.googleapis.com` fails TLS in them.
 `go mod download` fails this way, because proxy.golang.org redirects every download to a bucket
@@ -1835,6 +1841,11 @@ lookup. Upgrade them, or set `HTTPS_PROXY` to an address that refuses connection
 Pointing gcloud at an instance needs nothing beyond `eval "$(gcpemu env)"` plus a token: for
 example `echo owner > /tmp/tok; export CLOUDSDK_AUTH_ACCESS_TOKEN_FILE=/tmp/tok`. Registry
 clients log in to `$GCPEMU_REGISTRY` as `oauth2accesstoken` with `gcloud auth print-access-token`.
+They need not log in at all: on that loopback address a request without credentials, or with the
+`owner` token, is the Default principal at every IAM enforcement level, `enforce` included, as on
+the API gateway, so `crane`, `oras`, `trivy`, `helm` and `docker` work as they are. Credentials that
+are sent but fail are refused under `enforce`. The `--ar-bind` and `--gfe-bind` listeners still
+need credentials.
 That address works for a VM runtime's own `docker push` too, through the Registry relay (see
 "Container runtime"), or on a Containerized Instance through its Published registry port (see
 "Container image").

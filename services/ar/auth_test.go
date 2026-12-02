@@ -15,26 +15,14 @@ import (
 
 	"github.com/linuxuser586/gcpemu/emutest"
 	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
 )
 
 // FR-AR-003 in enforce mode with credentials issued by the iam service.
 func TestRegistryEnforceWithCredentials(t *testing.T) {
 	e := start(t, emutest.WithIAMMode(config.IAMEnforce))
 	e.createRepo(testLoc, "images")
-	svc, ok := e.inst.Internal().Env.Lookup("iam")
-	if !ok {
-		t.Skip("iam service not running")
-	}
-	keys, ok := svc.(emu.ServiceAccountKeys)
-	if !ok {
-		t.Skip("iam does not provide ServiceAccountKeys")
-	}
 	// The default principal holds every permission.
-	tok, _, err := keys.AccessToken(e.ctx, emu.Principal(e.inst.Internal().Config.DefaultPrincipal))
-	if err != nil {
-		t.Fatal(err)
-	}
+	tok := e.accessToken()
 	img, _ := random.Image(256, 1)
 	ref := e.ref(testProject + "/images/app:v1")
 	owner := remote.WithAuth(&authn.Basic{Username: "oauth2accesstoken", Password: tok})

@@ -31,16 +31,20 @@ import (
 // repositories (by location) or pull public images through its cache.
 // Mirror keys must be exact hosts or "*": k3s/containerd do not accept
 // partial wildcards such as "*-docker.pkg.dev", so every location host is
-// listed. Public-registry mirroring is anonymous; credentials are only
-// needed for Artifact Registry repositories when IAM is enforcing.
+// listed. Public-registry mirroring is anonymous. Artifact Registry
+// repositories are reached with the node service account's token, which
+// the node's registry proxy adds (FR-INT-006), not with configs here: on
+// the loopback listener a request without credentials would be the
+// Default principal at every IAM level (ADR 0095).
 //
 // Verified with rancher/k3s v1.36.5: k3s writes a containerd hosts.toml
 // per key (and _default for "*"), and node system images (pause, coredns,
 // local-path-provisioner) are pulled through the mirror.
 //
-// k3s falls back to the original registry when the mirror fails; nodes
-// without egress (private clusters) can disable that with
-// --disable-default-registry-endpoint so failures surface immediately.
+// k3s falls back to the original registry when the mirror fails. GKE
+// nodes disable that with --disable-default-registry-endpoint: the
+// fallback carries no credentials, so through the Google front end it
+// would pull as the Default principal (ADR 0095).
 
 // RegistryAuth is the credential a node presents to the registry, e.g.
 // Username "oauth2accesstoken" with an emulator access token, or

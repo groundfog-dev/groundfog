@@ -10,8 +10,11 @@ import (
 	"strings"
 
 	"cloud.google.com/go/artifactregistry/apiv1/artifactregistrypb"
+	"google.golang.org/grpc/codes"
 
+	"github.com/linuxuser586/gcpemu/internal/apierr"
 	"github.com/linuxuser586/gcpemu/internal/config"
+	"github.com/linuxuser586/gcpemu/internal/emu"
 	"github.com/linuxuser586/gcpemu/internal/frontend"
 	"github.com/linuxuser586/gcpemu/internal/store"
 )
@@ -184,10 +187,6 @@ func (s *Service) serveRegistry(w http.ResponseWriter, r *http.Request) {
 	}
 	t, rerr := s.resolve(r, name)
 	if rerr != nil {
-		if !s.authenticated(r) && s.enforcing() {
-			s.challenge(w, r, name, "pull")
-			return
-		}
 		writeRegError(w, rerr)
 		return
 	}
@@ -230,8 +229,26 @@ func cut(s, sep string, before, after *string) bool {
 
 func (s *Service) enforcing() bool { return s.env.Auth.Mode() == config.IAMEnforce }
 
-// authenticated reports whether the request carried credentials.
-func (s *Service) authenticated(r *http.Request) bool { return r.Header.Get("Authorization") != "" }
+// anonymous reports whether the gateway middleware took the request as
+// the Default principal without authenticating a token: it carried no
+// Bearer token, an empty one, or the owner token (ADR 0095). Those are
+// gateway.principal's cases of no credentials, and a request a Linked
+// Instance forwarded is its asserted Principal's whatever its credentials
+// say (ADR 0027). An unknown token, which the gateway also takes as the
+// Default principal outside enforce, is not one: its sender tried to
+// sign in. withRegistryAuth has already rewritten valid Basic
+// credentials to a Bearer.
+func anonymous(r *http.Request) bool {
+	if _, _, ok := emu.AssertedBy(r.Context()); ok {
+		return false
+	}
+	h := r.Header.Get("Authorization")
+	tok, ok := strings.CutPrefix(h, "Bearer ")
+	if !ok {
+		tok, ok = strings.CutPrefix(h, "bearer ")
+	}
+	return !ok || tok == "" || tok == ownerToken
+}
 
 // authorize checks perm on the target repository, writing a challenge or
 // DENIED and returning false when the caller may not proceed.
@@ -240,12 +257,16 @@ func (s *Service) authorize(w http.ResponseWriter, r *http.Request, t *target, p
 	if perm != permDownload {
 		action = "push,pull"
 	}
-	if s.enforcing() && !s.authenticated(r) {
-		s.challenge(w, r, t.name, action)
-		return false
-	}
 	if err := s.env.Auth.Check(r.Context(), perm, t.ref.resource()); err != nil {
-		if !s.authenticated(r) {
+		// Only a denial is answered as one. Anything else, such as a Linked
+		// Instance that cannot be reached (ADR 0027), is reported as it is:
+		// a challenge would hide it and set the client retrying.
+		if e := apierr.From(err); e.Code != codes.PermissionDenied {
+			writeRegError(w, regErr(e.HTTP(), apierr.CodeName(e.Code), "%s", e.Message))
+			return false
+		}
+		// The Default principal may sign in as someone else and retry.
+		if anonymous(r) {
 			s.challenge(w, r, t.name, action)
 			return false
 		}
@@ -311,7 +332,7 @@ func realmHost(host string) string {
 // ping implements GET /v2/: unauthenticated clients are challenged, like
 // the real registry, so docker and crane fetch a token first.
 func (s *Service) ping(w http.ResponseWriter, r *http.Request) {
-	if !s.authenticated(r) {
+	if r.Header.Get("Authorization") == "" {
 		s.challenge(w, r, "", "")
 		return
 	}
@@ -321,10 +342,6 @@ func (s *Service) ping(w http.ResponseWriter, r *http.Request) {
 
 // catalog implements GET /v2/_catalog with n/last pagination.
 func (s *Service) catalog(w http.ResponseWriter, r *http.Request) {
-	if s.enforcing() && !s.authenticated(r) {
-		s.challenge(w, r, "", "")
-		return
-	}
 	loc, hostMode := hostLocation(r.Host)
 	var names []string
 	_ = s.env.Store.View(func(tx store.Tx) error {

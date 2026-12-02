@@ -17,10 +17,24 @@ import (
 
 // FR-AR-003 registry authentication.
 
-// anonymousToken is handed out by the token endpoint to callers without
-// credentials when IAM is not enforcing; the gateway middleware attributes
-// it to the default principal.
-const anonymousToken = "gcpemu-anonymous"
+// ownerToken is the token the gateway middleware takes as no credentials,
+// the Default principal (the Pub/Sub emulator convention). The token
+// endpoint hands it to loopback callers without credentials, at every IAM
+// level; a LAN listener never takes it (ADR 0095).
+const ownerToken = "owner"
+
+// upstreamFetchHeader marks the registry's own requests to an upstream
+// registry (mirror and remote-repository pull-through), with a value
+// random per Service (upstreamClient.mark). When an upstream address
+// reaches this registry (selfHost misses an alias such as 0.0.0.0, or a
+// host address of a registry bound to every interface), such a request
+// carries no credentials or the owner token, which must not make it the
+// Default principal (ADR 0095): it would serve any repository past the
+// original caller's IAM check. Another Instance's fetches carry another
+// value and are served as usual, so one Instance's registry can be
+// another's upstream. A client that copies the value only makes itself
+// stricter.
+const upstreamFetchHeader = "Gcpemu-Upstream-Fetch"
 
 var errBadCredentials = errors.New("invalid username or password")
 
@@ -47,18 +61,27 @@ func (s *Service) withRegistryAuth(next http.Handler) http.Handler {
 			}
 			r.Header.Set("Authorization", "Bearer "+tok)
 		}
+		if m := r.Header.Get(upstreamFetchHeader); m != "" && m == s.upstream.mark && anonymous(r) {
+			w.Header().Set("Docker-Distribution-API-Version", "registry/2.0")
+			writeRegError(w, regErr(http.StatusUnauthorized, "UNAUTHORIZED", "the registry's own upstream fetch is never the Default principal"))
+			return
+		}
 		next.ServeHTTP(w, r)
 	})
 }
 
 // basicToToken validates Basic credentials and returns a bearer token for
-// them. Invalid credentials are rejected only when authentication is
-// required (authRequired); otherwise they fall back to anonymous access.
+// them. The owner token is the Default principal, except on a LAN listener.
+// Invalid credentials are refused under enforce and on a LAN listener
+// (refuseBadCredentials); otherwise they fall back to the Default principal.
 // An access token only a Linked Instance that cannot be reached might
 // have issued is neither: it is refused as unavailable (unavailable).
 func (s *Service) basicToToken(ctx context.Context, user, pass string) (string, error) {
 	switch {
 	case accessTokenUsers[user]:
+		if pass == ownerToken && !isLAN(ctx) {
+			return ownerToken, nil
+		}
 		_, err := s.env.Auth.Authenticate(ctx, pass)
 		if err == nil {
 			return pass, nil
@@ -79,10 +102,10 @@ func (s *Service) basicToToken(ctx context.Context, user, pass string) (string, 
 			return tok, nil
 		}
 	}
-	if s.authRequired(ctx) {
+	if s.refuseBadCredentials(ctx) {
 		return "", errBadCredentials
 	}
-	return anonymousToken, nil
+	return ownerToken, nil
 }
 
 // keyToken verifies a service account key JSON against the iam service and
@@ -161,11 +184,11 @@ func (s *Service) token(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if tok == "" {
-		if s.authRequired(r.Context()) {
+		if isLAN(r.Context()) {
 			writeRegError(w, regErr(http.StatusUnauthorized, "UNAUTHORIZED", "authentication required"))
 			return
 		}
-		tok = anonymousToken
+		tok = ownerToken
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"token":        tok,
