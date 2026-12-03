@@ -37,7 +37,9 @@ import (
 // with Workload Identity credentials from the metadata server and no
 // endpoint configuration. IAM is enforced, so the GSA's token must flow.
 // It also looks up its Regional Access Boundary at
-// iamcredentials.googleapis.com, in Google's universe (#244).
+// iamcredentials.googleapis.com, in Google's universe (#244). Its requests
+// without credentials are refused, to an API and to the registry, while
+// its own image was pulled as the node service account (ADR 0092).
 func TestRealHostnames(t *testing.T) {
 	emutest.RequireRuntime(t)
 	t.Parallel()
@@ -155,7 +157,7 @@ func TestRealHostnames(t *testing.T) {
 				"restartPolicy":      "Never",
 				"containers": []map[string]any{{
 					"name": "app", "image": image,
-					"env": []map[string]string{{"name": "PROJECT", "value": proj}, {"name": "BUCKET", "value": "hn-bucket"}, {"name": "TOPIC", "value": "hn-topic"}},
+					"env": []map[string]string{{"name": "PROJECT", "value": proj}, {"name": "BUCKET", "value": "hn-bucket"}, {"name": "TOPIC", "value": "hn-topic"}, {"name": "IMAGE", "value": image}},
 				}},
 			},
 		}, nil)

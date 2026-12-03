@@ -1243,10 +1243,10 @@ func (s *Service) nodeAgentConfig(ctx context.Context, d *deps, rec *clusterReco
 	if dns, err := d.np.Addr(ctx, "dns"); err == nil {
 		cfg.DNS = dns
 	}
-	if reg, err := d.np.Addr(ctx, "ar"); err == nil {
+	if reg, err := d.np.Addr(ctx, frontend.RegistryWorkloadEndpoint); err == nil {
 		cfg.Registry = reg
 	}
-	if fe, err := d.np.Addr(ctx, frontend.Endpoint); err == nil && s.hosts != nil {
+	if fe, err := d.np.Addr(ctx, frontend.WorkloadEndpoint); err == nil && s.hosts != nil {
 		cfg.Frontend = fe
 		cfg.FrontendHosts = s.hosts()
 	}
@@ -1274,10 +1274,11 @@ func (s *Service) nodeAgentConfig(ctx context.Context, d *deps, rec *clusterReco
 // The node never falls back from its registry proxy to the upstream
 // registry (--disable-default-registry-endpoint), public or private: that
 // request carries no credentials, and a registry hostname reaches the
-// registry's loopback listener through the Google front end, where it is
-// the Default principal (ADR 0095). The node would then pull with the
-// Default principal's rights whenever its service account is refused
-// (FR-INT-006). Private nodes have no egress anyway (FR-GKE-007).
+// registry's workload Service endpoint through the Google front end, where
+// it is the Default principal outside enforce (ADR 0095, ADR 0092). The
+// node would then pull with the Default principal's rights whenever its
+// service account is refused (FR-INT-006). Private nodes have no egress
+// anyway (FR-GKE-007).
 func agentArgs(c *containerpb.Cluster, np *containerpb.NodePool, node nodeRecord, ip string) []string {
 	args := []string{"agent", "--node-name", node.Name, "--node-ip", ip,
 		"--resolv-conf", nodeResolvConf, "--kubelet-arg=max-pods=" + strconv.FormatInt(maxPods(c, np), 10),

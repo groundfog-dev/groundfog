@@ -32,17 +32,21 @@ import (
 //     Kubernetes service account to its Workload Identity (FR-GKE-005).
 //   - :53   DNS relay to the emulated Cloud DNS, used as the upstream of
 //     CoreDNS (FR-INT-005); it answers metadata.google.internal itself.
-//   - :5000 registry proxy to emulated Artifact Registry, adding the node
-//     service account's token (FR-INT-006); containerd mirrors every
-//     LOCATION-docker.pkg.dev host to it.
-//   - :443  TCP relay to the emulator's Google frontend (internal/frontend),
-//     which terminates TLS for real hostnames. The DNS relay answers the
-//     hostnames the emulator serves (storage.googleapis.com,
-//     pubsub.googleapis.com, LOCATION-docker.pkg.dev, ...) with
-//     169.254.169.254, so unmodified clients in pods reach emulated
-//     services by real hostname (FR-INT-007). Names the emulator does not
-//     serve (logging.googleapis.com, ...) are relayed to the emulated
-//     Cloud DNS and resolve as usual.
+//   - :5000 registry proxy to emulated Artifact Registry's workload
+//     Service endpoint, adding the node service account's token to the
+//     node's own requests, containerd's image pulls (FR-INT-006);
+//     containerd mirrors every LOCATION-docker.pkg.dev host to it. A pod's
+//     requests pass with the pod's own credentials, if any (ADR 0092).
+//   - :443  the Workload front-end relay, to the workload Service endpoint
+//     of the emulator's Google front end (internal/frontend), which
+//     terminates TLS for real hostnames and marks every request a Workload
+//     caller's (ADR 0092). The DNS relay answers the hostnames the
+//     emulator serves (storage.googleapis.com, pubsub.googleapis.com,
+//     LOCATION-docker.pkg.dev, ...) with 169.254.169.254, so unmodified
+//     clients in pods reach emulated services by real hostname
+//     (FR-INT-007). Names the emulator does not serve
+//     (logging.googleapis.com, ...) are relayed to the emulated Cloud DNS
+//     and resolve as usual.
 //   - :4317 (OTLP/gRPC) and :4318 (OTLP/HTTP), relayed to the emulator's
 //     managed collector tagged with the caller's (pod) IP (collector.go,
 //     FR-GKE-019); the opentelemetry-collector Service in
@@ -152,7 +156,12 @@ func runNodeAgent(ctx context.Context, args []string) error {
 	}
 	ts := &workload.TokenSource{URL: cfg.Emu + "/token"}
 	go func() {
-		_ = http.Serve(regL, workload.RegistryProxy(cfg.Registry, func(*http.Request) string { return ts.Token() }))
+		_ = http.Serve(regL, workload.RegistryProxy(cfg.Registry, func(r *http.Request) string {
+			if !nodeOwn(r) {
+				return ""
+			}
+			return ts.Token()
+		}))
 	}()
 	if cfg.Frontend != "" {
 		feL, err := net.Listen("tcp", metadataIP+":443")
@@ -515,4 +524,32 @@ func memTotalKi() (int64, error) {
 		}
 	}
 	return 0, errors.New("no MemTotal in /proc/meminfo")
+}
+
+// nodeOwn reports whether r, a request to the node's registry proxy, is
+// the node's own: containerd's image pulls come from an address of the
+// node container itself, a pod's from the pod's address. On GCP only node
+// image pulls run as the node service account (ADR 0092).
+func nodeOwn(r *http.Request) bool {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return false
+	}
+	ip := net.ParseIP(host)
+	if ip == nil {
+		return false
+	}
+	if ip.IsLoopback() {
+		return true
+	}
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return false
+	}
+	for _, a := range addrs {
+		if n, ok := a.(*net.IPNet); ok && n.IP.Equal(ip) {
+			return true
+		}
+	}
+	return false
 }

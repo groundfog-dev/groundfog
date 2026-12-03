@@ -878,7 +878,9 @@ on the Build network: `gcloud` and client-library steps need no Endpoint overrid
 the steps' DNS server and answers `metadata.google.internal`, the Google front end's hostnames
 and every `LOCATION-docker.pkg.dev` with its own address, where it relays `:443` to the front end,
 serves the metadata server as the step's Build's service account on `:80` and proxies Artifact
-Registry over plain HTTP on `:5000` with that account's token.
+Registry over plain HTTP on `:5000` with that account's token. Under `enforce` a step's call to a
+Google API without credentials is refused, as from a GKE pod (see "Real hostnames: GKE pods and
+host mode").
 
 Every step gets `/var/run/docker.sock` of the Build daemon (ADR 0016), one privileged
 Docker-in-Docker container per Instance (`docker:29.10.1-dind`) started with the first Build, so
@@ -1174,11 +1176,23 @@ Workload Identity tokens from the metadata server and reach the emulated Service
 Endpoint override. To opt a namespace or a pod out, label it `gcpemu.dev/inject=disabled`;
 `kube-system` is always skipped. Nodes also trust the CA in their own system store.
 
+Under `--iam-mode enforce`, pods and Build steps must sign in, as on GCP: with Workload
+Identity, with a node or Build service account through the metadata server, or with a key. A
+pod's request without credentials, or with the `owner` token, is refused with 401
+`CREDENTIALS_MISSING` on the API gateway and a Bearer challenge on the registry. Under `audit`
+it is still the Default principal, and the Instance logs that `enforce` would refuse it. The
+Workload front-end relays and registry proxies of GKE nodes and the Build agent reach Service
+endpoints of their own, `frontend-workload` and `ar-workload`, which mark their requests as a
+Workload caller's. Host
+clients, Host mode and the Registry relay keep the Default principal (ADR 0092).
+
 GKE nodes pull every image through the emulator's registry, as their node pool's service account,
 and never fall back to the image's own registry (ADR 0095). Public images on other registries come
 through Artifact Registry's anonymous pull-through cache. A private image on another registry, such
 as `ghcr.io` with an `imagePullSecret`, can't be pulled: push it to an emulated Artifact Registry
-repository instead. A Docker Hub rate limit on the cache fails the pull until it lifts.
+repository instead. A Docker Hub rate limit on the cache fails the pull until it lifts. Only the
+node's own pulls use the node service account: a pod's own requests to the node's registry proxy
+on port 5000 carry the pod's credentials, if any.
 
 Containers that a pod starts itself, such as the ones BuildKit runs for a Dockerfile's `RUN`
 lines, get the cluster's DNS but not the CA, so `storage.googleapis.com` fails TLS in them.
@@ -1847,7 +1861,7 @@ They need not log in at all: on that loopback address a request without credenti
 the API gateway, so `crane`, `oras`, `trivy`, `helm` and `docker` work as they are. Credentials that
 are sent but fail, an Authorization header in a scheme other than Basic or Bearer included, are
 refused under `enforce`. The `--ar-bind` and `--gfe-bind` listeners still
-need credentials.
+need credentials, and so, under `enforce`, do GKE pods and Build steps (ADR 0092).
 That address works for a VM runtime's own `docker push` too, through the Registry relay (see
 "Container runtime"), or on a Containerized Instance through its Published registry port (see
 "Container image").

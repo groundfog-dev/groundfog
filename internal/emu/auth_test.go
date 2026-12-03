@@ -79,3 +79,72 @@ func TestEnsureProject(t *testing.T) {
 		t.Errorf("undeclared in strict mode: %v", err)
 	}
 }
+
+// allButPublic allows every Principal but allUsers.
+type allButPublic struct{}
+
+func (allButPublic) Allowed(_ context.Context, p Principal, _, _ string) bool { return p != AllUsers }
+
+// TestWorkloadCallerWithoutCredentials is ADR 0092: a Workload caller's
+// request without credentials is the Default principal, whom IAM allows,
+// yet under enforce Check refuses it as UNAUTHENTICATED with reason
+// CREDENTIALS_MISSING. Audit allows it and logs the would-be refusal once
+// per request; off allows it silently. A Workload caller that signed in,
+// and a request without credentials from anyone else, are checked as usual.
+func TestWorkloadCallerWithoutCredentials(t *testing.T) {
+	const perm, res = "storage.buckets.list", "//cloudresourcemanager.googleapis.com/projects/p"
+	missing := WithNoCredentials(WithWorkloadCaller(WithPrincipal(context.Background(), "user:dev@example.com")))
+	for _, mode := range []string{config.IAMOff, config.IAMAudit, config.IAMEnforce} {
+		var log strings.Builder
+		a := NewPolicyAuthorizer(mode, slog.New(slog.NewTextHandler(&log, nil)))
+		a.Install(nil, allButPublic{})
+		err := a.Check(missing, perm, res)
+		err2 := a.Check(missing, perm, res)
+		logged := strings.Count(log.String(), "Workload caller sent no credentials")
+		switch mode {
+		case config.IAMOff:
+			if err != nil || log.Len() != 0 {
+				t.Errorf("off: %v, log %q", err, log.String())
+			}
+		case config.IAMAudit:
+			if err != nil || err2 != nil || logged != 1 || !strings.Contains(log.String(), "permission="+perm) {
+				t.Errorf("audit: %v %v, log %q", err, err2, log.String())
+			}
+		case config.IAMEnforce:
+			e := apierr.From(err)
+			if err == nil || e.HTTP() != 401 || e.Reason != "CREDENTIALS_MISSING" ||
+				e.Message != "Request is missing required authentication credential. Expected OAuth 2 access token, login cookie or other valid authentication credential." {
+				t.Errorf("enforce: %v", err)
+			}
+		}
+	}
+	a := NewPolicyAuthorizer(config.IAMEnforce, slog.New(slog.DiscardHandler))
+	a.Install(nil, allButPublic{})
+	if err := a.Check(WithWorkloadCaller(WithPrincipal(context.Background(), "serviceAccount:sa@p.iam.gserviceaccount.com")), perm, res); err != nil {
+		t.Errorf("signed-in Workload caller: %v", err)
+	}
+	if err := a.Check(WithPrincipal(context.Background(), "user:dev@example.com"), perm, res); err != nil {
+		t.Errorf("Host client without credentials: %v", err)
+	}
+}
+
+// publicOnly grants perm to allUsers only, as a public bucket's policy does.
+type publicOnly struct{ perm string }
+
+func (e publicOnly) Allowed(_ context.Context, p Principal, perm, _ string) bool {
+	return p == AllUsers && perm == e.perm
+}
+
+// TestWorkloadCallerReadsPublicData: as on GCP, a request without
+// credentials may do what allUsers may, even under enforce (ADR 0092).
+func TestWorkloadCallerReadsPublicData(t *testing.T) {
+	ctx := WithNoCredentials(WithWorkloadCaller(WithPrincipal(context.Background(), "user:dev@example.com")))
+	a := NewPolicyAuthorizer(config.IAMEnforce, slog.New(slog.DiscardHandler))
+	a.Install(nil, publicOnly{"storage.objects.get"})
+	if err := a.Check(ctx, "storage.objects.get", "//storage.googleapis.com/projects/_/buckets/pub/objects/o"); err != nil {
+		t.Errorf("public read: %v", err)
+	}
+	if e := apierr.From(a.Check(ctx, "storage.objects.delete", "//storage.googleapis.com/projects/_/buckets/pub/objects/o")); e.Reason != "CREDENTIALS_MISSING" {
+		t.Errorf("delete without credentials: %v", e)
+	}
+}

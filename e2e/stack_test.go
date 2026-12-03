@@ -58,6 +58,10 @@ import (
 //     6b. the app calls its own public host through the load balancer;
 //     6c. the app resolves its own image in Artifact Registry over HTTPS
 //     with go-containerregistry, as crane and Trivy do in CI;
+//     6d. a pod's call without credentials is refused, to a Google API and
+//     to the registry by real hostname and through the node's registry
+//     proxy, though its image was pulled as the node service account
+//     (ADR 0092);
 //  7. pod egress works through Cloud NAT and stops without it;
 //  8. revoking roles/storage.objectAdmin makes step 5 fail with
 //     PERMISSION_DENIED;
@@ -102,6 +106,7 @@ func TestReferenceStack(t *testing.T) {
 		r.step("6 push oidc", false, r.step6)
 		r.step("6b pod calls lb", false, r.step6b)
 		r.step("6c pod reads registry", false, r.step6c)
+		r.step("6d pod without credentials", false, r.step6d)
 		r.step("7 egress via nat", false, r.step7)
 		r.step("8 iam enforce", false, r.step8)
 	} else {
@@ -560,6 +565,29 @@ func (r *run) step6c(t *testing.T) {
 		_ = json.Unmarshal([]byte(body), &out)
 		return resp != nil && resp.StatusCode == 200 && out.Digest == r.digest
 	}, func() string { return "want " + r.digest + ", got " + body })
+}
+
+// step6d: under enforce a pod is never the Default principal (ADR 0092).
+// The app's /api/egress sends no credentials.
+func (r *run) step6d(t *testing.T) {
+	host, repo, _ := strings.Cut(r.out["image_repo"], "/")
+	for _, u := range []string{
+		"https://storage.googleapis.com/storage/v1/b?project=" + r.out["project"],
+		"https://" + host + "/v2/" + repo + "/api/manifests/v1",
+		// The node's registry proxy adds the node service account's token
+		// to the node's own pulls only.
+		"http://169.254.169.254:5000/v2/" + repo + "/api/manifests/v1?ns=" + host,
+	} {
+		resp, body := r.get(t, "/api/egress?url="+url.QueryEscape(u))
+		var out struct {
+			OK     bool
+			Status int
+		}
+		_ = json.Unmarshal([]byte(body), &out)
+		if resp == nil || resp.StatusCode != 200 || !out.OK || out.Status != http.StatusUnauthorized {
+			t.Errorf("a pod's GET %s without credentials: %s, want 401", u, body)
+		}
+	}
 }
 
 // podGet has the app GET url from its pod (/api/egress); ok is true when

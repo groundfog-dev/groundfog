@@ -25,7 +25,7 @@ func TestServeFrontendAbandoned(t *testing.T) {
 	defer b.Close()
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- g.ServeFrontend(ctx, a) }()
+	go func() { done <- g.ServeFrontend(ctx, a, false) }()
 	cancel()
 	select {
 	case err := <-done:
