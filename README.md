@@ -261,7 +261,7 @@ Its IAM view edits the policy of a Project, service account, bucket, topic, subs
 repository, secret, subnetwork or TLS policy through that resource's own `setIamPolicy`, carrying
 the etag it read. Its policy simulator gets a token for the chosen Principal from the OAuth2
 refresh token grant (the emulator takes `user:EMAIL` or `serviceAccount:EMAIL` as the refresh
-token), calls the resource's `testIamPermissions` with it and revokes it. The IAM enforcement
+token; under `enforce` a Workload caller is refused the grant with `invalid_grant`, ADR 0092), calls the resource's `testIamPermissions` with it and revokes it. The IAM enforcement
 level is switched with `PUT /_emu/v1/iam/enforcement` until the Instance stops. Its audit view
 (`/console/iam/audit`, filtered by `?q=` and `?status=missing|granted`) lists
 `GET /_emu/v1/iam/denials`: every call IAM found the caller lacking a permission for, once per
