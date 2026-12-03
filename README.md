@@ -1289,6 +1289,10 @@ Flags > `GCPEMU_*` env vars > `gcpemu.yaml` > defaults. Under `CI=true`, `gcpemu
 `--ephemeral`, JSON logs and no Web console; an explicit flag, env var or config file setting wins.
 An `emutest` Instance does not take these defaults: it logs text and serves the Web console in CI too. The IAM enforcement level is `audit` by default (`--iam-mode off|audit|enforce`);
 `PUT /_emu/v1/iam/enforcement` with `{"level":"enforce"}` switches it while the Instance runs.
+Under `enforce` the API gateway refuses failed credentials with 401 `ACCESS_TOKEN_TYPE_UNSUPPORTED`:
+an unknown Bearer token (the scheme in any case), a bare `Bearer`, or an Authorization header in
+any other scheme, unless the Service it reaches verifies that scheme itself, as Cloud Storage does
+V4 signatures on its XML API (ADR 0093). Under `audit` and `off` they are the Default principal's.
 IAM v2 deny policies (`google_iam_deny_policy`, `/iam/v2/policies/…/denypolicies`) are checked
 before any allow policy and bind every Principal they name, the Default principal included;
 internal calls with no Principal are exempt. Under `audit` a denied call is logged and allowed.

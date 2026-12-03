@@ -198,7 +198,7 @@ Each instance creates one container network (`gcpemu-<instance>`). VPC subnetwor
 | ID | Requirement | Pri |
 | --- | --- | --- |
 | FR-CORE-050 | Requests with no credentials are accepted and attributed to a configurable default principal (`user:dev@example.com`), except from a LAN caller, and under `enforce` from a Workload caller (ADR 0092). | M |
-| FR-CORE-051 | Bearer tokens issued by the emulator's IAM (Section 5.1) are validated and identify the caller; unknown tokens are rejected only when IAM enforcement is on. | M |
+| FR-CORE-051 | Bearer tokens issued by the emulator's IAM (Section 5.1), the scheme matched in any case, are validated and identify the caller. Failed credentials of any scheme (an unknown token, a bare `Bearer`, or another Authorization scheme that the Service owning the route does not verify itself, ADR 0093) are rejected only when IAM enforcement is on. | M |
 | FR-CORE-052 | Service-account JSON keys created by the emulator, ADC from `gcloud auth application-default login` pointed at the emulator, and the emulated metadata server all produce usable tokens. | M |
 
 ### 4.7 Fault injection and observability

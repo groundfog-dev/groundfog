@@ -46,6 +46,8 @@ type Gateway struct {
 	hosts      map[string]http.Handler // Host → handler (host mode)
 	grpcOwners map[string]string       // gRPC service name → emu service
 	apiOwners  map[string]string       // mounted API name or host → emu service
+	routes     map[string]route        // ServeMux pattern → its Service
+	claimers   map[string]Claimer      // emu service → its claim hook
 	srv        *httpserver.Server
 	adminToken string   // see SetAdminToken
 	gate       gate     // see CloseGate
@@ -75,6 +77,8 @@ func New(env *emu.Env, log *reqlog.Log) *Gateway {
 		hosts:      map[string]http.Handler{},
 		grpcOwners: map[string]string{},
 		apiOwners:  map[string]string{},
+		routes:     map[string]route{},
+		claimers:   map[string]Claimer{},
 		front:      newHandoff(),
 
 		delegatedHosts: map[string]*delegatedAPI{},
@@ -244,7 +248,7 @@ func (g *Gateway) authGRPC(ctx context.Context) (context.Context, error) {
 			authz = v[0]
 		}
 	}
-	p, missing, err := g.principal(ctx, authz)
+	p, missing, err := g.principal(ctx, authz, nil) // no gRPC Service claims a scheme
 	if err != nil {
 		return ctx, err
 	}
@@ -266,33 +270,99 @@ func withCaller(ctx context.Context, p emu.Principal, missing bool) context.Cont
 // principal; missing reports that it is also a Workload caller's, which
 // Auth.Check refuses under enforce (ADR 0092). Endpoints that check no
 // permission, such as token exchanges, still serve it.
-func (g *Gateway) principal(ctx context.Context, authz string) (p emu.Principal, missing bool, err error) {
+//
+// Any other Authorization header authz is Credentials (ADR 0093). A Bearer
+// token, its scheme matched in any case, is resolved here. Other
+// Credentials go on as the Default principal's when the Service that owns
+// the route claims them, as claimed (nil for none) reports, for that
+// Service to resolve. Credentials that resolve to no Principal have failed:
+// refused under enforce, the Default principal's otherwise.
+func (g *Gateway) principal(ctx context.Context, authz string, claimed func() bool) (p emu.Principal, missing bool, err error) {
 	def := emu.Principal(g.env.Config.DefaultPrincipal)
 	if _, p, ok := emu.AssertedBy(ctx); ok {
 		return cmp.Or(p, def), false, nil
 	}
-	tok, ok := strings.CutPrefix(authz, "Bearer ")
-	if !ok {
-		tok, ok = strings.CutPrefix(authz, "bearer ")
-	}
-	if !ok || tok == "" || tok == "owner" { // "owner" is the Pub/Sub emulator convention
+	scheme, tok, _ := strings.Cut(authz, " ")
+	bearer := strings.EqualFold(scheme, "Bearer")
+	switch {
+	case authz == "", bearer && tok == "owner": // "owner" is the Pub/Sub emulator convention
 		return def, emu.WorkloadCaller(ctx), nil
-	}
-	// A token for a service account of a Delegated Project was issued by
-	// its Linked Instance (ADR 0027), which Authenticate asks; one it
-	// could not ask fails the request, naming the link.
-	p, err = g.env.Auth.Authenticate(ctx, tok)
-	if err == nil {
-		return p, false, nil
-	}
-	if !errors.Is(err, emu.ErrUnknownToken) {
-		return "", false, err
+	case bearer && tok != "":
+		// A token for a service account of a Delegated Project was issued
+		// by its Linked Instance (ADR 0027), which Authenticate asks; one
+		// it could not ask fails the request, naming the link.
+		p, err = g.env.Auth.Authenticate(ctx, tok)
+		if err == nil {
+			return p, false, nil
+		}
+		if !errors.Is(err, emu.ErrUnknownToken) {
+			return "", false, err
+		}
+	case claimed != nil && claimed():
+		return def, false, nil
 	}
 	if g.env.Auth.Mode() == config.IAMEnforce {
 		return "", false, apierr.Unauthenticated("Request had invalid authentication credentials. Expected OAuth 2 access token, login cookie or other valid authentication credential.").
 			WithReason("googleapis.com", "ACCESS_TOKEN_TYPE_UNSUPPORTED")
 	}
 	return def, false, nil
+}
+
+// Claimer is the optional hook by which a Service claims the Credentials
+// it verifies itself (ADR 0093), such as Cloud Storage's V4 header
+// signatures on its XML API. ClaimsCredentials reports whether the Service
+// verifies r's Authorization header, r being the request as its handler
+// sees it. Register discovers it.
+type Claimer interface {
+	ClaimsCredentials(r *http.Request) bool
+}
+
+// claims reports whether service claims r's Credentials (Claimer).
+func (g *Gateway) claims(service string, r *http.Request) bool {
+	g.mu.RLock()
+	c := g.claimers[service]
+	g.mu.RUnlock()
+	return c != nil && c.ClaimsCredentials(r)
+}
+
+// route is how the gateway would serve a request: by its Service, which
+// sees the path less the prefix strip, and api reports whether the route
+// serves a whole API (Host mode, a Mount or the fallback) rather than one
+// Handle pattern.
+type route struct {
+	service, strip string
+	api            bool
+}
+
+// routeOf returns the route that would serve the REST request r on this
+// Instance; its service is "" for none.
+func (g *Gateway) routeOf(r *http.Request) route {
+	g.mu.RLock()
+	if _, hosted := g.hosts[hostOnly(r.Host)]; hosted {
+		defer g.mu.RUnlock()
+		return route{service: g.apiOwners[hostOnly(r.Host)], api: true}
+	}
+	g.mu.RUnlock()
+	_, pattern := g.mux.Handler(r)
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+	return g.routes[pattern]
+}
+
+// forwardedClaims reports whether the Service that would serve r on this
+// Instance claims its Credentials, asking it about r as its handler would
+// see r, for a request the gateway forwards over a link instead.
+func (g *Gateway) forwardedClaims(r *http.Request) bool {
+	if isGRPC(r) {
+		return false
+	}
+	rt := g.routeOf(r)
+	if rt.strip != "" {
+		r = r.Clone(r.Context())
+		r.URL.Path = strings.TrimPrefix(r.URL.Path, rt.strip)
+		r.URL.RawPath = strings.TrimPrefix(r.URL.RawPath, rt.strip)
+	}
+	return rt.service != "" && g.claims(rt.service, r)
 }
 
 // Router returns the registration surface for one service.
@@ -305,6 +375,9 @@ func (g *Gateway) Register(s emu.Service) error {
 		return err
 	}
 	g.mu.Lock()
+	if c, ok := s.(Claimer); ok {
+		g.claimers[s.Name()] = c
+	}
 	for name := range g.grpc.GetServiceInfo() {
 		if _, ok := before[name]; !ok {
 			g.grpcOwners[name] = s.Name()
@@ -325,6 +398,7 @@ func (r *router) Mount(api string, hosts []string, h http.Handler) {
 	r.g.mux.Handle(prefix+"/", http.StripPrefix(prefix, wrapped))
 	r.g.mu.Lock()
 	r.g.apiOwners[api] = r.service
+	r.g.routes[prefix+"/"] = route{service: r.service, strip: prefix, api: true}
 	for _, host := range hosts {
 		r.g.hosts[host] = wrapped
 		r.g.apiOwners[host] = r.service
@@ -334,6 +408,9 @@ func (r *router) Mount(api string, hosts []string, h http.Handler) {
 
 func (r *router) Handle(pattern string, h http.Handler) {
 	r.g.mux.Handle(pattern, r.g.Middleware(r.service, h))
+	r.g.mu.Lock()
+	r.g.routes[pattern] = route{service: r.service}
+	r.g.mu.Unlock()
 }
 
 func (r *router) GRPC() *grpc.Server { return r.g.grpc }
@@ -345,6 +422,7 @@ func (r *router) Hosts() []string { return r.g.Hosts() }
 func (r *router) Fallback(h http.Handler) {
 	r.g.mux.Handle("/", r.g.Middleware(r.service, h))
 	r.g.mu.Lock()
+	r.g.routes["/"] = route{service: r.service, api: true}
 	r.g.fallback = r.service
 	r.g.mu.Unlock()
 }
@@ -468,7 +546,7 @@ func (g *Gateway) Middleware(service string, h http.Handler) http.Handler {
 		var p emu.Principal
 		var missing bool
 		if err == nil {
-			p, missing, err = g.principal(r.Context(), r.Header.Get("Authorization"))
+			p, missing, err = g.principal(r.Context(), r.Header.Get("Authorization"), func() bool { return g.claims(service, r) })
 		}
 		if err != nil {
 			writeError(sw, err)

@@ -28,34 +28,17 @@ func (g *Gateway) requestBucket(r *http.Request) string {
 	if isGRPC(r) || internalPath(r.URL.Path) {
 		return ""
 	}
-	p := r.URL.EscapedPath()
-	g.mu.RLock()
-	_, hosted := g.hosts[hostOnly(r.Host)]
-	owner := g.apiOwners[hostOnly(r.Host)]
-	g.mu.RUnlock()
-	xmlAPI := false
-	switch {
-	case hosted:
-		if owner != storageService {
-			return ""
-		}
-		xmlAPI = true
-	default:
-		switch _, pattern := g.mux.Handler(r); pattern {
-		case "/":
-			g.mu.RLock()
-			xmlAPI = g.fallback == storageService
-			g.mu.RUnlock()
-		case "/storage/":
-			p, xmlAPI = strings.TrimPrefix(p, "/storage"), true
-		}
+	rt := g.routeOf(r)
+	if rt.service != storageService {
+		return ""
 	}
+	p := strings.TrimPrefix(r.URL.EscapedPath(), rt.strip)
 	for _, api := range []string{"/storage/v1/b/", "/upload/storage/v1/b/", "/download/storage/v1/b/"} {
 		if rest, ok := strings.CutPrefix(p, api); ok {
 			return firstSegment(rest)
 		}
 	}
-	if !xmlAPI || !isXMLPath(p) {
+	if !rt.api || !isXMLPath(p) {
 		return ""
 	}
 	return firstSegment(strings.TrimPrefix(p, "/"))

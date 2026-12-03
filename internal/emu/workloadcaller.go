@@ -50,6 +50,24 @@ func NoCredentials(ctx context.Context) bool {
 	return ok
 }
 
+// claimedKey marks the context of a request whose Credentials the Service
+// that owns its route claimed.
+type claimedKey struct{}
+
+// WithClaimedCredentials marks ctx as a request whose Authorization header
+// the Service that owns its route verifies itself, such as a Cloud Storage
+// request signature (ADR 0093). Forwarded over a link, it keeps that header
+// for the Instance that holds the key.
+func WithClaimedCredentials(ctx context.Context) context.Context {
+	return context.WithValue(ctx, claimedKey{}, true)
+}
+
+// ClaimedCredentials reports whether WithClaimedCredentials marked ctx.
+func ClaimedCredentials(ctx context.Context) bool {
+	v, _ := ctx.Value(claimedKey{}).(bool)
+	return v
+}
+
 // CredentialsMissingError is GCP's answer to a request without
 // credentials: 401 UNAUTHENTICATED, reason CREDENTIALS_MISSING.
 func CredentialsMissingError() *apierr.Error {
