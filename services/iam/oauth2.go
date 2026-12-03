@@ -1,6 +1,7 @@
 package iam
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
+	"github.com/linuxuser586/gcpemu/internal/config"
 	"github.com/linuxuser586/gcpemu/internal/emu"
 	"github.com/linuxuser586/gcpemu/internal/store"
 )
@@ -103,7 +105,7 @@ func (s *Service) serveToken(w http.ResponseWriter, r *http.Request) {
 	case "urn:ietf:params:oauth:grant-type:jwt-bearer":
 		s.jwtBearerGrant(w, form)
 	case "refresh_token":
-		s.refreshGrant(w, form)
+		s.refreshGrant(r.Context(), w, form)
 	case "urn:ietf:params:oauth:grant-type:token-exchange":
 		s.tokenExchange(r.Context(), w, form)
 	case "":
@@ -221,7 +223,26 @@ func googleIssued(refreshToken, clientID string) bool {
 	return strings.HasPrefix(refreshToken, "1//") || clientID == gcloudADCClientID
 }
 
-func (s *Service) refreshGrant(w http.ResponseWriter, form url.Values) {
+// refusesRefresh reports whether the refresh token grant refuses a
+// request for p from ctx's caller. gcpemu issues no refresh tokens, so
+// each one it takes only names a Principal (FR-IAM-006): a Workload
+// caller is never served by naming one under enforce (ADR 0092), and under
+// audit the would-be refusal is logged. Host clients, such as the Web
+// console's policy simulator, are served in every mode.
+func (s *Service) refusesRefresh(ctx context.Context, p emu.Principal) bool {
+	if !emu.WorkloadCaller(ctx) {
+		return false
+	}
+	switch s.env.Auth.Mode() {
+	case config.IAMEnforce:
+		return true
+	case config.IAMAudit:
+		s.env.Log.Warn("iam audit: would refuse: a Workload caller used the refresh token grant", "principal", string(p))
+	}
+	return false
+}
+
+func (s *Service) refreshGrant(ctx context.Context, w http.ResponseWriter, form url.Values) {
 	rt := form.Get("refresh_token")
 	if rt == "" {
 		oauthError(w, http.StatusBadRequest, "invalid_request", "Missing required parameter: refresh_token")
@@ -232,6 +253,11 @@ func (s *Service) refreshGrant(w http.ResponseWriter, form url.Values) {
 		return
 	}
 	p := s.refreshPrincipal(rt)
+	if s.refusesRefresh(ctx, p) {
+		// Google's answer for a refresh token it did not issue.
+		oauthError(w, http.StatusBadRequest, "invalid_grant", "Bad Request")
+		return
+	}
 	if email, isSA := strings.CutPrefix(string(p), "serviceAccount:"); isSA && s.accountDisabled(email) {
 		oauthError(w, http.StatusBadRequest, "invalid_grant", "service account "+email+" is disabled")
 		return

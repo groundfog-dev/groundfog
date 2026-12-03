@@ -16,4 +16,5 @@ A GKE node's registry proxy adds the node service account's token only to the no
 ## Consequences
 
 - This is about behaving like GCP, not about stopping a hostile workload. The workload endpoints sit on the services network beside the Host-client ones, so a workload that dials the Instance's internal addresses directly can still reach a Host-client listener. Stopping that would take network policy on the services network.
+- The OAuth2 refresh token grant follows the same rule (#1284). gcpemu issues no refresh tokens, so the one a client sends only names a Principal. Under `enforce` a Workload caller is refused every refresh token grant with `400 invalid_grant` ("Bad Request", as Google answers a refresh token it didn't issue), and under `audit` the would-be refusal is logged. Host clients, the Web console's policy simulator among them, keep the grant.
 - Workloads that relied on anonymous calls under `enforce` now need credentials: Workload Identity, a node service account, or a key.

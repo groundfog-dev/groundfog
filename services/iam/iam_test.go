@@ -38,6 +38,13 @@ func persistent(dir string) func(*config.Config) {
 
 func startIAM(t *testing.T, opts ...func(*config.Config)) *testInstance {
 	t.Helper()
+	return startIAMLog(t, nil, opts...)
+}
+
+// startIAMLog is startIAM with the Instance's log also written to log,
+// when it is not nil.
+func startIAMLog(t *testing.T, log io.Writer, opts ...func(*config.Config)) *testInstance {
+	t.Helper()
 	cfg := config.Defaults()
 	cfg.Ephemeral = true
 	cfg.DataDir = t.TempDir()
@@ -51,6 +58,9 @@ func startIAM(t *testing.T, opts ...func(*config.Config)) *testInstance {
 	if os.Getenv("GCPEMU_TEST_LOG") == "1" {
 		logOut = os.Stderr
 		cfg.LogLevel = "debug"
+	}
+	if log != nil {
+		logOut = io.MultiWriter(logOut, log)
 	}
 	in, err := instance.New(&cfg, map[string]instance.Factory{"iam": iam.New}, logOut)
 	if err != nil {
