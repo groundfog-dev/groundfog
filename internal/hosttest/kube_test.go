@@ -164,3 +164,26 @@ func TestTimeoutSurvivesAnUnreachableAPI(t *testing.T) {
 		}
 	}
 }
+
+// TestObjectReportsWhatTheServerSays returns an object as served, and a
+// missing object or an unreachable server as text.
+func TestObjectReportsWhatTheServerSays(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/apis/networking.k8s.io/v1/namespaces/default/networkpolicies/deny-all" {
+			w.Write([]byte(`{"kind":"NetworkPolicy"}`))
+			return
+		}
+		http.Error(w, `{"reason":"NotFound"}`, http.StatusNotFound)
+	}))
+	k := Kube{Endpoint: srv.URL, Client: srv.Client()}
+	if got := k.Object("/apis/networking.k8s.io/v1/namespaces/default/networkpolicies/deny-all"); got != `{"kind":"NetworkPolicy"}`+"\n" {
+		t.Errorf("present: %q", got)
+	}
+	if got := k.Object("/api/v1/namespaces/default/pods/gone"); !strings.Contains(got, "404") || !strings.Contains(got, "NotFound") {
+		t.Errorf("missing: %q", got)
+	}
+	srv.Close()
+	if got := k.Object("/api/v1/nodes"); !strings.Contains(got, "/api/v1/nodes") || !strings.Contains(got, "refused") {
+		t.Errorf("unreachable: %q", got)
+	}
+}

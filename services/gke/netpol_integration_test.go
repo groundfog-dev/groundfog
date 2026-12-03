@@ -2,6 +2,7 @@ package gke_test
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -11,6 +12,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/linuxuser586/gcpemu/emutest"
+	"github.com/linuxuser586/gcpemu/internal/hosttest"
 )
 
 // FR-GKE-011: a cluster with network policy enforcement blocks pod-to-pod
@@ -52,13 +54,13 @@ func TestNetworkPolicy(t *testing.T) {
 	e := &env{t: t, inst: inst, cm: cm, c: c, ca: pool, adm: adm}
 
 	reach := e.reachPods("a")
-	eventually(t, 2*time.Minute, "client reaching the server", func() bool { return strings.Contains(reach(), "REACH-OK") })
+	hosttest.Eventually(t, 2*time.Minute, "client reaching the server", func() bool { return strings.Contains(reach(), "REACH-OK") }, e.reachReport("a", false))
 	e.mustKube("POST", "/apis/networking.k8s.io/v1/namespaces/default/networkpolicies", map[string]any{
 		"apiVersion": "networking.k8s.io/v1", "kind": "NetworkPolicy",
 		"metadata": map[string]any{"name": "deny-all"},
 		"spec":     map[string]any{"podSelector": map[string]any{}, "policyTypes": []string{"Ingress"}},
 	}, nil)
-	eventually(t, time.Minute, "deny-all blocking the client", func() bool { return strings.Contains(reach(), "REACH-BLOCKED") })
+	hosttest.Eventually(t, time.Minute, "deny-all blocking the client", func() bool { return strings.Contains(reach(), "REACH-BLOCKED") }, e.reachReport("a", true))
 
 	op, err = cm.SetNetworkPolicy(ctx, &containerpb.SetNetworkPolicyRequest{Name: name, NetworkPolicy: &containerpb.NetworkPolicy{}})
 	if err != nil {
@@ -66,7 +68,7 @@ func TestNetworkPolicy(t *testing.T) {
 	}
 	waitOp(t, cm, zone, op.Name)
 	reach = e.reachPods("b")
-	eventually(t, 2*time.Minute, "client reaching the server, not enforced", func() bool { return strings.Contains(reach(), "REACH-OK") })
+	hosttest.Eventually(t, 2*time.Minute, "client reaching the server, not enforced", func() bool { return strings.Contains(reach(), "REACH-OK") }, e.reachReport("b", true))
 }
 
 // reachPods starts a server pod and a client pod that reports each second
@@ -93,4 +95,24 @@ func (e *env) reachPods(suffix string) func() string {
 	})
 	e.runPod("default", client, "default", `while true; do if wget -q -T 2 -O /dev/null http://`+ip+`:8080/ 2>/dev/null; then echo REACH-OK; else echo REACH-BLOCKED; fi; sleep 1; done`)
 	return func() string { return e.podLogs("default", client) }
+}
+
+// reachReport is the timeout report for a reachPods wait (#1273): the
+// client and server pods and, with policy set, the deny-all NetworkPolicy
+// and the kube-router chains in the nodes' iptables rules, which tell
+// enforcement that came late from enforcement that never came.
+func (e *env) reachReport(suffix string, policy bool) func() string {
+	return func() string {
+		var b strings.Builder
+		for _, pod := range []string{"client-" + suffix, "web-" + suffix} {
+			fmt.Fprintf(&b, "=== pod %s\n%s", pod, e.api().DiagnosePod("default", pod))
+		}
+		if policy {
+			b.WriteString("=== NetworkPolicy deny-all\n")
+			b.WriteString(e.api().Object("/apis/networking.k8s.io/v1/namespaces/default/networkpolicies/deny-all"))
+			b.WriteString("=== kube-router iptables rules\n")
+			b.WriteString(nodeRules(e.inst.Internal().Env.Containers.Runtime))
+		}
+		return b.String()
+	}
 }
