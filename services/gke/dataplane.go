@@ -1084,7 +1084,7 @@ func (s *Service) startNode(ctx context.Context, d *deps, key string, sn emu.Sub
 	if err := d.rt.CreateVolume(ctx, name, s.labels(d, key, "node")); err != nil {
 		return err
 	}
-	cfg, err := s.nodeAgentConfig(ctx, d, rec, c, np, node, sn)
+	cfg, err := s.nodeAgentConfig(ctx, d, key, rec, c, np, node, sn)
 	if err != nil {
 		return err
 	}
@@ -1226,8 +1226,9 @@ func (s *Service) reallocNodeIP(ctx context.Context, d *deps, key string, sn emu
 	})
 }
 
-// nodeAgentConfig builds the gke-node agent's configuration.
-func (s *Service) nodeAgentConfig(ctx context.Context, d *deps, rec *clusterRecord, c *containerpb.Cluster, np *containerpb.NodePool, node nodeRecord, sn emu.SubnetNet) (nodeConfig, error) {
+// nodeAgentConfig builds the gke-node agent's configuration for node of
+// the cluster at key.
+func (s *Service) nodeAgentConfig(ctx context.Context, d *deps, key string, rec *clusterRecord, c *containerpb.Cluster, np *containerpb.NodePool, node nodeRecord, sn emu.SubnetNet) (nodeConfig, error) {
 	gw, err := d.np.Addr(ctx, "gateway")
 	if err != nil {
 		return nodeConfig{}, err
@@ -1246,10 +1247,7 @@ func (s *Service) nodeAgentConfig(ctx context.Context, d *deps, rec *clusterReco
 	if reg, err := d.np.Addr(ctx, frontend.RegistryWorkloadEndpoint); err == nil {
 		cfg.Registry = reg
 	}
-	if fe, err := d.np.Addr(ctx, frontend.WorkloadEndpoint); err == nil && s.hosts != nil {
-		cfg.Frontend = fe
-		cfg.FrontendHosts = s.hosts()
-	}
+	cfg.Frontend, cfg.FrontendHosts = frontend.WorkloadRelay(ctx, d.np.Addr, s.hosts, s.env.Log.With("cluster", key, "node", node.Name), "gke")
 	if s.env.CA != nil {
 		cfg.CA = string(s.env.CA.PEM())
 	}

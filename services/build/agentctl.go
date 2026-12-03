@@ -88,9 +88,7 @@ func (s *Service) buildAgent(ctx context.Context, rt *runtime.Manager, network s
 	if reg, err := np.Addr(ctx, frontend.RegistryWorkloadEndpoint); err == nil {
 		cfg.Registry = reg
 	}
-	if fe, err := np.Addr(ctx, frontend.WorkloadEndpoint); err == nil && s.hosts != nil {
-		cfg.Frontend, cfg.FrontendHosts = fe, s.hosts()
-	}
+	cfg.Frontend, cfg.FrontendHosts = frontend.WorkloadRelay(ctx, np.Addr, s.hosts, s.env.Log.With("worker", rt.Name("build", "agent")), "build")
 	js, err := json.Marshal(cfg)
 	if err != nil {
 		return "", err
