@@ -1,6 +1,7 @@
 package hosttest
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -41,6 +42,16 @@ func (k Kube) get(path string, out any) (int, []byte) {
 		}
 	}
 	return resp.StatusCode, b
+}
+
+// Object returns the API object at path as the server returns it, or what
+// went wrong reading it.
+func (k Kube) Object(path string) string {
+	code, b := k.get(path, nil)
+	if code != http.StatusOK {
+		return fmt.Sprintf("GET %s: %d %s\n", path, code, bytes.TrimSpace(b))
+	}
+	return string(bytes.TrimSpace(b)) + "\n"
 }
 
 // Logs returns the last lines of the pods matching selector.
