@@ -181,14 +181,19 @@ func pathEncodeV4(p string) string {
 	return b.String()
 }
 
-// canonicalRequests returns the candidate canonical requests (path and host
-// spellings differ between clients).
-func canonicalRequests(r *http.Request, p *sigParams, uris []string) []string {
-	var hosts []string
-	hosts = append(hosts, r.Host)
+// requestHosts returns the host spellings a client may have signed for r:
+// its Host and, as some clients sign, that host without its port.
+func requestHosts(r *http.Request) []string {
+	hosts := []string{r.Host}
 	if h, _, err := splitHostPort(r.Host); err == nil && h != r.Host {
 		hosts = append(hosts, h)
 	}
+	return hosts
+}
+
+// canonicalRequests returns the candidate canonical requests for each of
+// the path and host spellings (they differ between clients).
+func canonicalRequests(r *http.Request, p *sigParams, uris, hosts []string) []string {
 	payload := "UNSIGNED-PAYLOAD"
 	for _, h := range []string{"X-Goog-Content-Sha256", "X-Amz-Content-Sha256"} {
 		if v := r.Header.Get(h); v != "" && contains(p.signedHeaders, strings.ToLower(h)) {
@@ -258,16 +263,21 @@ func (s *Service) verifyV4(r *http.Request, p *sigParams, bucket, object string)
 	if object == "" {
 		uris = append(uris, pathEncodeV4(res+"/"))
 	}
+	crs := canonicalRequests(r, p, uris, requestHosts(r))
 	// A client of a path-prefix mount, such as the gateway's /storage/,
 	// signed the path it sent, prefix included, in any spelling it may
-	// sign at the root (#1285).
+	// sign at the root (#1285). Only for the Host it was sent to: without
+	// the port, the host may be Cloud Storage's own, where the same path
+	// names bucket "storage" and another object.
 	if mp := mountPrefix(r); mp != "" {
+		var mounted []string
 		for _, u := range uris {
-			uris = append(uris, mp+u)
+			mounted = append(mounted, mp+u)
 		}
+		crs = append(crs, canonicalRequests(r, p, mounted, []string{r.Host})...)
 	}
 	var candidates []string
-	for _, cr := range canonicalRequests(r, p, uris) {
+	for _, cr := range crs {
 		sum := sha256.Sum256([]byte(cr))
 		candidates = append(candidates, strings.Join([]string{p.algorithm, p.date, scope, hex.EncodeToString(sum[:])}, "\n"))
 	}

@@ -137,7 +137,8 @@ func mountPrefix(r *http.Request) string {
 	if i := strings.IndexByte(orig, '?'); i >= 0 {
 		orig = orig[:i]
 	}
-	if u, err := url.Parse(orig); err == nil && u.Path != "" {
+	// Parsed as the server parsed it: a raw '#' is part of the path.
+	if u, err := url.ParseRequestURI(orig); err == nil && u.Path != "" {
 		orig = u.EscapedPath()
 	}
 	cur := r.URL.EscapedPath()

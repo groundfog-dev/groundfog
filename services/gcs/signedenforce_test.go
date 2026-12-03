@@ -80,12 +80,14 @@ func TestEnforceHeaderSignatures(t *testing.T) {
 			t.Errorf("%s badly signed URL through /storage/ = %d %s, want Cloud Storage's own 403 SignatureDoesNotMatch", prefix, code, b)
 		}
 		// A client may sign the canonical encoding of a path it sent
-		// spelled otherwise ('!' as %21), through the mount as at the
-		// root.
-		sentBang := func(r *http.Request) { r.URL.RawPath = strings.ReplaceAll(r.URL.EscapedPath(), "%21", "!") }
-		for _, u := range []string{base + prefix + "-bang%21", gw + "/storage/signed-enforce/" + prefix + "-mounted-bang%21"} {
-			if code, b := send("PUT", u, k.Secret, prefix, false, sentBang); code != 200 {
-				t.Errorf("%s PUT %s signed as %%21, sent as '!' = %d %s, want 200", prefix, strings.TrimPrefix(u, gw), code, b)
+		// spelled otherwise ('!' as %21, a raw '#' as %23), through the
+		// mount as at the root.
+		for _, sp := range []struct{ enc, raw string }{{"%21", "!"}, {"%23", "#"}} {
+			spelled := func(r *http.Request) { r.URL.Opaque = strings.ReplaceAll(r.URL.EscapedPath(), sp.enc, sp.raw) }
+			for _, u := range []string{base + prefix + "-sp" + sp.enc, gw + "/storage/signed-enforce/" + prefix + "-mounted-sp" + sp.enc} {
+				if code, b := send("PUT", u, k.Secret, prefix, false, spelled); code != 200 {
+					t.Errorf("%s PUT %s signed as %s, sent as %q = %d %s, want 200", prefix, strings.TrimPrefix(u, gw), sp.enc, sp.raw, code, b)
+				}
 			}
 		}
 		// The JSON API verifies no signature.
