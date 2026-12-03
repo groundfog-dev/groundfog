@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"sort"
@@ -16,6 +17,7 @@ import (
 	"time"
 
 	"github.com/linuxuser586/gcpemu/internal/emu"
+	"github.com/linuxuser586/gcpemu/internal/store"
 )
 
 // V4 signatures (FR-GCS-006): signed URLs (query string), Authorization
@@ -191,6 +193,51 @@ func requestHosts(r *http.Request) []string {
 	return hosts
 }
 
+// xmlMount is the gateway's path-prefix mount for Cloud Storage
+// (/storage/). Elsewhere, on Cloud Storage's own port or in Host mode, a
+// path under it names a bucket of that name instead, so a signature over
+// such a path may be meant for either (#1285).
+const xmlMount = "storage"
+
+// listenerHosts returns the spellings among requestHosts(r) that name the
+// listener r arrived on: those whose port, or the scheme's default port
+// when they have none, is the listener's. The client chooses r.Host; the
+// listener it cannot.
+func listenerHosts(r *http.Request) []string {
+	la, ok := r.Context().Value(http.LocalAddrContextKey).(net.Addr)
+	if !ok {
+		return nil
+	}
+	_, lport, err := net.SplitHostPort(la.String())
+	if err != nil {
+		return nil
+	}
+	def := "80"
+	if r.TLS != nil {
+		def = "443"
+	}
+	var out []string
+	for _, h := range requestHosts(r) {
+		port := def
+		if _, p, err := splitHostPort(h); err == nil {
+			port = p
+		}
+		if port == lport {
+			out = append(out, h)
+		}
+	}
+	return out
+}
+
+// bucketMayExist reports whether bucket name exists, or can't be ruled out.
+func (s *Service) bucketMayExist(name string) bool {
+	err := s.env.Store.View(func(tx store.Tx) error {
+		var rec bucketRec
+		return store.GetJSON(tx, nsBuckets, name, &rec)
+	})
+	return err != store.ErrNotFound
+}
+
 // canonicalRequests returns the candidate canonical requests for each of
 // the path and host spellings (they differ between clients).
 func canonicalRequests(r *http.Request, p *sigParams, uris, hosts []string) []string {
@@ -263,18 +310,29 @@ func (s *Service) verifyV4(r *http.Request, p *sigParams, bucket, object string)
 	if object == "" {
 		uris = append(uris, pathEncodeV4(res+"/"))
 	}
-	crs := canonicalRequests(r, p, uris, requestHosts(r))
+	mp := mountPrefix(r)
+	hosts := requestHosts(r)
+	if mp == "" && bucket == xmlMount {
+		// The signature may be over the gateway mount's path for another
+		// object: it verifies only for this listener.
+		hosts = listenerHosts(r)
+	}
+	crs := canonicalRequests(r, p, uris, hosts)
 	// A client of a path-prefix mount, such as the gateway's /storage/,
 	// signed the path it sent, prefix included, in any spelling it may
-	// sign at the root (#1285). Only for the Host it was sent to: without
-	// the port, the host may be Cloud Storage's own, where the same path
-	// names bucket "storage" and another object.
-	if mp := mountPrefix(r); mp != "" {
+	// sign at the root (#1285). When a bucket is named after the mount,
+	// that path names one of its objects on Cloud Storage's own port, so
+	// the signature then verifies only for this listener.
+	if mp != "" {
 		var mounted []string
 		for _, u := range uris {
 			mounted = append(mounted, mp+u)
 		}
-		crs = append(crs, canonicalRequests(r, p, mounted, []string{r.Host})...)
+		mhosts := requestHosts(r)
+		if alt, _, _ := strings.Cut(strings.TrimPrefix(mp, "/"), "/"); s.bucketMayExist(alt) {
+			mhosts = listenerHosts(r)
+		}
+		crs = append(crs, canonicalRequests(r, p, mounted, mhosts)...)
 	}
 	var candidates []string
 	for _, cr := range crs {

@@ -450,10 +450,11 @@ func rsaSignedQuery(t *testing.T, f *fakeIAM, host, path string, at time.Time, e
 }
 
 // A signed URL through the gateway's /storage/ mount verifies over the
-// path the client sent (#1285), with an RSA key as with an HMAC one, and
-// only for the gateway's own Host: on Cloud Storage's own port the same
-// path names bucket "storage", so a URL signed for one must not open the
-// other.
+// path the client sent (#1285), with an RSA key as with an HMAC one, for
+// the host with or without its port. On Cloud Storage's own port the same
+// path names bucket "storage"; once that bucket exists, a URL verifies
+// only for the listener it arrived on, so one signed for either can't
+// open the other's object, whatever Host the replay sends.
 func TestSignedURLThroughStorageMount(t *testing.T) {
 	inst := start(t)
 	c := emulatorClient(t, inst)
@@ -461,21 +462,23 @@ func TestSignedURLThroughStorageMount(t *testing.T) {
 	const sa = "signer@test-project.iam.gserviceaccount.com"
 	fk := newFakeIAM(t, sa)
 	inject(inst, fk)
-	for _, name := range []string{"mounted", "storage"} {
-		if err := c.Bucket(name).Create(ctx, testProject, nil); err != nil {
-			t.Fatal(err)
-		}
+	if err := c.Bucket("mounted").Create(ctx, testProject, nil); err != nil {
+		t.Fatal(err)
 	}
 	write(t, ctx, c.Bucket("mounted").Object("obj"), []byte("mounted obj"), 0)
-	write(t, ctx, c.Bucket("storage").Object("mounted/obj"), []byte("storage bucket obj"), 0)
 	gw, err := url.Parse(inst.GatewayURL())
 	if err != nil {
 		t.Fatal(err)
 	}
 	own := &url.URL{Scheme: "http", Host: inst.Endpoint("gcs")}
-	get := func(u string) (int, string) {
+	// get sends u with the Host header host ("" for u's own).
+	get := func(u, host string) (int, string) {
 		t.Helper()
-		resp, err := http.Get(u)
+		req, _ := http.NewRequest("GET", u, nil)
+		if host != "" {
+			req.Host = host
+		}
+		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -485,20 +488,47 @@ func TestSignedURLThroughStorageMount(t *testing.T) {
 	}
 	const path = "/storage/mounted/obj"
 	at := time.Now()
-	if code, body := get(gw.String() + path + "?" + rsaSignedQuery(t, fk, gw.Host, path, at, 600)); code != 200 || body != "mounted obj" {
-		t.Errorf("RSA signed URL through /storage/ = %d %q, want 200 \"mounted obj\"", code, body)
+	mountSigned := path + "?" + rsaSignedQuery(t, fk, gw.Host, path, at, 600)
+	for _, host := range []string{gw.Host, gw.Hostname()} {
+		if code, body := get(gw.String()+path+"?"+rsaSignedQuery(t, fk, host, path, at, 600), ""); code != 200 || body != "mounted obj" {
+			t.Errorf("RSA signed URL for host %s through /storage/ = %d %q, want 200 \"mounted obj\"", host, code, body)
+		}
 	}
-	// Signed for Cloud Storage's own port without the port, as some
-	// clients sign, the URL opens gs://storage/mounted/obj there ...
-	ownURL := path + "?" + rsaSignedQuery(t, fk, own.Hostname(), path, at, 600)
-	if code, body := get(own.String() + ownURL); code != 200 || body != "storage bucket obj" {
-		t.Fatalf("signed URL on Cloud Storage's own port = %d %q, want 200 \"storage bucket obj\"", code, body)
+
+	if err := c.Bucket("storage").Create(ctx, testProject, nil); err != nil {
+		t.Fatal(err)
 	}
-	// ... and is refused on the gateway, where it would name
-	// gs://mounted/obj.
-	if code, body := get(gw.String() + ownURL); code != 403 || !strings.Contains(body, "SignatureDoesNotMatch") {
-		t.Errorf("own-port signed URL replayed through /storage/ = %d %q, want 403 SignatureDoesNotMatch", code, body)
+	write(t, ctx, c.Bucket("storage").Object("mounted/obj"), []byte("storage bucket obj"), 0)
+	if code, body := get(gw.String()+mountSigned, ""); code != 200 || body != "mounted obj" {
+		t.Errorf("signed URL through /storage/ beside a bucket \"storage\" = %d %q, want 200 \"mounted obj\"", code, body)
 	}
+	// refused(what)(get(...)) checks that the request was refused.
+	refused := func(what string) func(int, string) {
+		return func(code int, body string) {
+			t.Helper()
+			if code != 403 || !strings.Contains(body, "SignatureDoesNotMatch") {
+				t.Errorf("%s = %d %q, want 403 SignatureDoesNotMatch", what, code, body)
+			}
+		}
+	}
+	for _, host := range []string{own.Host, own.Hostname()} {
+		// Signed for Cloud Storage's own port, the URL opens
+		// gs://storage/mounted/obj there when its host names that port
+		// (without one, it could as well be the gateway's) ...
+		ownSigned := path + "?" + rsaSignedQuery(t, fk, host, path, at, 600)
+		if code, body := get(own.String()+ownSigned, ""); host == own.Host && (code != 200 || body != "storage bucket obj") {
+			t.Fatalf("signed URL for host %s on Cloud Storage's own port = %d %q, want 200 \"storage bucket obj\"", host, code, body)
+		} else if host != own.Host {
+			refused("signed URL for host "+host+" on Cloud Storage's own port")(code, body)
+		}
+		// ... and not gs://mounted/obj through the gateway, with its own
+		// Host or the one it was signed for.
+		refused("own-port signed URL for host " + host + " replayed through /storage/")(get(gw.String()+ownSigned, ""))
+		refused("own-port signed URL for host " + host + " replayed through /storage/ with Host " + host)(get(gw.String()+ownSigned, host))
+	}
+	// A URL signed for the mount doesn't open gs://storage/mounted/obj on
+	// the own port either, even sent with the gateway's Host.
+	refused("mount-signed URL replayed on the own port with the gateway's Host")(get(own.String()+mountSigned, gw.Host))
 }
 
 // gcloud's signed URLs name their parameters in lowercase (#599): they are
