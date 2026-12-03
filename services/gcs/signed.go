@@ -246,16 +246,25 @@ func (s *Service) verifyV4(r *http.Request, p *sigParams, bucket, object string)
 	if p.query && t.After(now.Add(15*time.Minute)) {
 		return "", errExpired("Request is not yet valid.")
 	}
-	uris := []string{r.URL.EscapedPath()}
+	path := r.URL.EscapedPath()
+	uris := []string{path}
 	res := "/" + bucket
 	if object != "" {
 		res += "/" + object
 	}
-	if enc := pathEncodeV4(res); enc != uris[0] {
+	if enc := pathEncodeV4(res); enc != path {
 		uris = append(uris, enc)
 	}
 	if object == "" {
 		uris = append(uris, pathEncodeV4(res+"/"))
+	}
+	// A client of a path-prefix mount, such as the gateway's /storage/,
+	// signed the path it sent, prefix included, in any spelling it may
+	// sign at the root (#1285).
+	if mp := mountPrefix(r); mp != "" {
+		for _, u := range uris {
+			uris = append(uris, mp+u)
+		}
 	}
 	var candidates []string
 	for _, cr := range canonicalRequests(r, p, uris) {
