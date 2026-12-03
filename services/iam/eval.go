@@ -186,7 +186,7 @@ func (s *Service) memberMatches(tx store.Tx, m string, p emu.Principal) bool {
 	case m == "allUsers":
 		return true
 	case m == "allAuthenticatedUsers":
-		return p != ""
+		return p != "" && p != emu.AllUsers
 	case strings.EqualFold(m, string(p)):
 		return true
 	}

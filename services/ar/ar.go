@@ -84,6 +84,7 @@ import (
 	"google.golang.org/genproto/googleapis/cloud/location"
 
 	"github.com/linuxuser586/gcpemu/internal/emu"
+	"github.com/linuxuser586/gcpemu/internal/frontend"
 	"github.com/linuxuser586/gcpemu/internal/httpserver"
 	"github.com/linuxuser586/gcpemu/internal/inflight"
 	"github.com/linuxuser586/gcpemu/internal/lro"
@@ -99,6 +100,7 @@ type Service struct {
 
 	mu      sync.Mutex
 	srv     *httpserver.Server
+	wsrv    *httpserver.Server   // the workload Service endpoint (workload.go)
 	lan     []*httpserver.Server // --ar-bind listeners (lan.go)
 	lanH    http.Handler         // what they serve, also behind --gfe-bind
 	conns   connTracker
@@ -170,20 +172,36 @@ func (s *Service) Start(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	// Only containers reach the workload Service endpoint, so a Containerized
+	// Instance keeps its --port-range for Published ports (ADR 0012).
+	wport := s.env.Config.Port(frontend.RegistryWorkloadEndpoint)
+	wl, err := s.env.ListenBind(wport, wport != 0 || !s.env.KeepsPortRange(ctx))
+	if err != nil {
+		l.Close()
+		return fmt.Errorf("Artifact Registry workload Service endpoint: %w", err)
+	}
+	s.env.Endpoints.Set(frontend.RegistryWorkloadEndpoint, wl.Addr().String())
 	h := s.env.Middleware("ar", http.HandlerFunc(s.serveRegistry))
 	srv := httpserver.New("Artifact Registry", s.withRegistryAuth(h), s.env.Log)
 	srv.ConnState = s.conns.track
+	wsrv := httpserver.New("Artifact Registry workload listener", s.workloadHandler(h), s.env.Log)
+	wsrv.ConnState = s.conns.track
 	lanH := s.lanHandler(h)
 	lan := s.startLAN(ctx, l.Addr().(*net.TCPAddr).Port, lanH)
 	s.mu.Lock()
 	if s.bgCtx.Err() != nil {
 		s.bgCtx, s.bgCancel = context.WithCancel(context.Background())
 	}
-	s.srv, s.lan, s.lanH, s.ready = srv, lan, lanH, true
+	s.srv, s.wsrv, s.lan, s.lanH, s.ready = srv, wsrv, lan, lanH, true
 	s.mu.Unlock()
 	go func() {
 		if err := srv.Serve(l); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			s.env.Log.Error("ar registry stopped", "err", err)
+		}
+	}()
+	go func() {
+		if err := wsrv.Serve(wl); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			s.env.Log.Error("ar registry workload listener stopped", "err", err)
 		}
 	}()
 	s.passMu.Lock()
@@ -204,8 +222,8 @@ func (s *Service) Stop(ctx context.Context) error {
 	s.passStopped = true
 	s.passMu.Unlock()
 	s.mu.Lock()
-	srv, lan := s.srv, s.lan
-	s.srv, s.lan, s.lanH, s.ready = nil, nil, nil, false
+	srv, wsrv, lan := s.srv, s.wsrv, s.lan
+	s.srv, s.wsrv, s.lan, s.lanH, s.ready = nil, nil, nil, nil, false
 	s.bgCancel()
 	s.mu.Unlock()
 	for _, l := range lan {
@@ -220,7 +238,11 @@ func (s *Service) Stop(ctx context.Context) error {
 	// Connections that never sent a request (clients racing http and https
 	// pings) would otherwise hold Shutdown for five seconds.
 	s.conns.closeNew()
-	return srv.Shutdown(ctx)
+	var werr error
+	if wsrv != nil {
+		werr = wsrv.Shutdown(ctx)
+	}
+	return errors.Join(srv.Shutdown(ctx), werr)
 }
 
 // connTracker remembers connections that have not yet sent a request.

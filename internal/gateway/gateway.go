@@ -244,42 +244,55 @@ func (g *Gateway) authGRPC(ctx context.Context) (context.Context, error) {
 			authz = v[0]
 		}
 	}
-	p, err := g.principal(ctx, authz)
+	p, missing, err := g.principal(ctx, authz)
 	if err != nil {
 		return ctx, err
 	}
-	return emu.WithPrincipal(ctx, p), nil
+	return withCaller(ctx, p, missing), nil
+}
+
+// withCaller records the caller p in ctx, and that it is a Workload caller
+// without credentials when missing (see principal).
+func withCaller(ctx context.Context, p emu.Principal, missing bool) context.Context {
+	if missing {
+		ctx = emu.WithNoCredentials(ctx)
+	}
+	return emu.WithPrincipal(ctx, p)
 }
 
 // principal implements FR-CORE-050/051. A request a Linked Instance
 // forwarded is its asserted Principal's, whatever its credentials say.
-func (g *Gateway) principal(ctx context.Context, authz string) (emu.Principal, error) {
+// A request without credentials, or with the owner token, is the Default
+// principal; missing reports that it is also a Workload caller's, which
+// Auth.Check refuses under enforce (ADR 0092). Endpoints that check no
+// permission, such as token exchanges, still serve it.
+func (g *Gateway) principal(ctx context.Context, authz string) (p emu.Principal, missing bool, err error) {
 	def := emu.Principal(g.env.Config.DefaultPrincipal)
 	if _, p, ok := emu.AssertedBy(ctx); ok {
-		return cmp.Or(p, def), nil
+		return cmp.Or(p, def), false, nil
 	}
 	tok, ok := strings.CutPrefix(authz, "Bearer ")
 	if !ok {
 		tok, ok = strings.CutPrefix(authz, "bearer ")
 	}
 	if !ok || tok == "" || tok == "owner" { // "owner" is the Pub/Sub emulator convention
-		return def, nil
+		return def, emu.WorkloadCaller(ctx), nil
 	}
 	// A token for a service account of a Delegated Project was issued by
 	// its Linked Instance (ADR 0027), which Authenticate asks; one it
 	// could not ask fails the request, naming the link.
-	p, err := g.env.Auth.Authenticate(ctx, tok)
+	p, err = g.env.Auth.Authenticate(ctx, tok)
 	if err == nil {
-		return p, nil
+		return p, false, nil
 	}
 	if !errors.Is(err, emu.ErrUnknownToken) {
-		return "", err
+		return "", false, err
 	}
 	if g.env.Auth.Mode() == config.IAMEnforce {
-		return "", apierr.Unauthenticated("Request had invalid authentication credentials. Expected OAuth 2 access token, login cookie or other valid authentication credential.").
+		return "", false, apierr.Unauthenticated("Request had invalid authentication credentials. Expected OAuth 2 access token, login cookie or other valid authentication credential.").
 			WithReason("googleapis.com", "ACCESS_TOKEN_TYPE_UNSUPPORTED")
 	}
-	return def, nil
+	return def, false, nil
 }
 
 // Router returns the registration surface for one service.
@@ -453,8 +466,9 @@ func (g *Gateway) Middleware(service string, h http.Handler) http.Handler {
 		ci.SetCall(service, r.Method+" "+r.URL.Path)
 		r = r.WithContext(ctx)
 		var p emu.Principal
+		var missing bool
 		if err == nil {
-			p, err = g.principal(r.Context(), r.Header.Get("Authorization"))
+			p, missing, err = g.principal(r.Context(), r.Header.Get("Authorization"))
 		}
 		if err != nil {
 			writeError(sw, err)
@@ -463,7 +477,7 @@ func (g *Gateway) Middleware(service string, h http.Handler) http.Handler {
 		} else if f, ferr := formatFor(r); ferr != nil {
 			apierr.Write(sw, apierr.InvalidArgument("%v", ferr))
 		} else {
-			r = r.WithContext(emu.WithPrincipal(r.Context(), p))
+			r = r.WithContext(withCaller(r.Context(), p, missing))
 			var hw http.ResponseWriter = sw
 			var fw *formatWriter
 			if f != nil && r.Header.Get("Upgrade") == "" {

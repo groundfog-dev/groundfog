@@ -184,6 +184,19 @@ func (a *PolicyAuthorizer) Check(ctx context.Context, permission, resource strin
 		return nil
 	}
 	p := PrincipalFrom(ctx)
+	// A Workload caller without credentials is never the Default
+	// principal under enforce (ADR 0092): it may do what allUsers may, as
+	// on GCP, and nothing else. Endpoints that take their credentials in
+	// the body, such as OAuth2 and STS token exchanges, check nothing for
+	// the caller and so still serve it.
+	if NoCredentials(ctx) {
+		if a.allowed(ctx, AllUsers, permission, resource) {
+			return nil
+		}
+		if err := RefuseNoCredentials(ctx, mode, a.log, "principal", string(p), "permission", permission, "resource", resource); err != nil {
+			return err
+		}
+	}
 	if de, ok := a.eval.(DenyEvaluator); ok {
 		if policy, denied := de.Denied(ctx, p, permission, resource); denied {
 			a.denials.add(ctx, p, permission, resource, policy, mode)
@@ -205,6 +218,17 @@ func (a *PolicyAuthorizer) Check(ctx context.Context, permission, resource strin
 	}
 	return apierr.PermissionDenied("Permission '%s' denied on resource '%s' (or it may not exist).%s", permission, resource, assertedNote(ctx)).
 		WithReason("iam.googleapis.com", "IAM_PERMISSION_DENIED")
+}
+
+// allowed reports whether p holds permission on resource, with no deny
+// policy refusing it, without logging or recording a denial.
+func (a *PolicyAuthorizer) allowed(ctx context.Context, p Principal, permission, resource string) bool {
+	if de, ok := a.eval.(DenyEvaluator); ok {
+		if _, denied := de.Denied(ctx, p, permission, resource); denied {
+			return false
+		}
+	}
+	return a.eval.Allowed(ctx, p, permission, resource)
 }
 
 // assertedNote names, for a request a Linked Instance forwarded, the

@@ -6,9 +6,9 @@
 //
 // # Design
 //
-// The frontend is one TCP listener in the emulator process (endpoint
-// "frontend", dynamic port unless --port frontend=N). For each connection
-// it completes a TLS handshake with a certificate issued by the
+// The Google front end is a TCP listener in the emulator process (Service
+// endpoint "frontend", dynamic port unless --port frontend=N). For each
+// connection it completes a TLS handshake with a certificate issued by the
 // instance's local CA (env.CA) for the requested SNI, offering ALPN "h2"
 // and "http/1.1", then passes the decrypted byte stream unchanged to:
 //
@@ -33,6 +33,14 @@
 // listens on 169.254.169.254:443 in every node, and the host-mode
 // container (internal/hostmode) listens on its own address. Both resolve
 // the served names to themselves with the DNS Relay in this package.
+//
+// A second listener, the workload Service endpoint ("frontend-workload"),
+// serves the same names to the Workload front-end relays of GKE nodes and
+// the Cloud Build agent (ADR 0092).
+// Every connection on it is a Workload caller's: the API gateway marks its
+// requests so, and registry hostnames go to the registry's workload Service
+// endpoint ("ar-workload"). Host mode and kube-apiserver's webhook calls
+// keep the "frontend" endpoint, which carries Host clients' traffic.
 package frontend
 
 import (
@@ -53,8 +61,16 @@ import (
 	"github.com/linuxuser586/gcpemu/internal/emu"
 )
 
-// Endpoint is the frontend's name in emu.Endpoints (and netplane.Addr).
+// Endpoint is the Google front end's name in emu.Endpoints (and netplane.Addr).
 const Endpoint = "frontend"
+
+// WorkloadEndpoint is the name of the Google front end's workload Service
+// endpoint, which marks every connection as a Workload caller's (ADR 0092).
+const WorkloadEndpoint = "frontend-workload"
+
+// RegistryWorkloadEndpoint is the name of Artifact Registry's workload
+// Service endpoint, to which WorkloadEndpoint sends registry hostnames.
+const RegistryWorkloadEndpoint = "ar-workload"
 
 // registrySuffix marks Artifact Registry Docker hosts (LOCATION-docker.pkg.dev).
 const registrySuffix = "-docker.pkg.dev"
@@ -102,14 +118,16 @@ type Frontend struct {
 	relayRuntime func(ctx context.Context) (vm bool, err error)
 	newRelay     func() lanRelay
 	relayRetry   []time.Duration
-	// serveGateway serves a connection in the API gateway (SetGateway).
-	serveGateway func(context.Context, net.Conn) error
+	// serveGateway serves a connection in the API gateway (SetGateway),
+	// a Workload caller's when workload is set.
+	serveGateway func(ctx context.Context, c net.Conn, workload bool) error
 	// ctx is cancelled by Close, abandoning hand-offs not yet accepted.
 	ctx    context.Context
 	cancel context.CancelFunc
 
 	mu        sync.Mutex
 	ln        net.Listener
+	wln       net.Listener // the workload Service endpoint
 	conns     map[net.Conn]struct{}
 	lan       []*http.Server // --gfe-bind listeners and the relay's ingress (lan.go)
 	lanAddrs  []string       // the --gfe-bind addresses served, directly or relayed
@@ -134,7 +152,9 @@ func New(env *emu.Env, hosts func() []string) *Frontend {
 // (Gateway.ServeFrontend) instead of dialing the "gateway" endpoint, where
 // they look like direct plain-HTTP clients. Without it (tests building a
 // Frontend alone) the frontend dials the endpoint. Call it before Start.
-func (f *Frontend) SetGateway(serve func(context.Context, net.Conn) error) { f.serveGateway = serve }
+func (f *Frontend) SetGateway(serve func(ctx context.Context, c net.Conn, workload bool) error) {
+	f.serveGateway = serve
+}
 
 // Hosts returns the exact hostnames served (registry hosts match by
 // pattern; see IsRegistryHost).
@@ -150,39 +170,43 @@ func (f *Frontend) Hosts() []string {
 // Serves reports whether the frontend serves name.
 func (f *Frontend) Serves(name string) bool { return Serves(f.Hosts(), name) }
 
-// Start opens the listener on the configured bind address and records the
-// "frontend" endpoint. A dynamic port comes from --port-range, except in
-// a Containerized Instance, whose published range ports forwarding rules
-// and LoadBalancer Services need (ADR 0012). The port is settled before
-// the endpoint is recorded, so it never moves.
+// Start opens the listeners on the configured bind address and records the
+// "frontend" and "frontend-workload" endpoints. A dynamic port comes from
+// --port-range, except in a Containerized Instance, whose published range
+// ports forwarding rules and LoadBalancer Services need (ADR 0012). The
+// port is settled before the endpoint is recorded, so it never moves.
 func (f *Frontend) Start() error {
-	port := f.env.Config.Port(Endpoint)
-	l, err := f.env.ListenBind(port, port != 0 || !f.keepsRange())
+	keeps := sync.OnceValue(f.keepsRange)
+	listen := func(name string) (net.Listener, error) {
+		port := f.env.Config.Port(name)
+		l, err := f.env.ListenBind(port, port != 0 || !keeps())
+		if err != nil {
+			return nil, fmt.Errorf("Google front end listen %s: %w", net.JoinHostPort(f.env.Config.Bind, strconv.Itoa(port)), err)
+		}
+		return l, nil
+	}
+	l, err := listen(Endpoint)
 	if err != nil {
-		return fmt.Errorf("Google front end listen %s: %w", net.JoinHostPort(f.env.Config.Bind, strconv.Itoa(f.env.Config.Port(Endpoint))), err)
+		return err
+	}
+	wl, err := listen(WorkloadEndpoint)
+	if err != nil {
+		l.Close()
+		return err
 	}
 	f.mu.Lock()
-	f.ln = l
+	f.ln, f.wln = l, wl
 	f.mu.Unlock()
 	f.env.Endpoints.Set(Endpoint, l.Addr().String())
-	f.wg.Add(1)
-	go f.serve(l)
+	f.env.Endpoints.Set(WorkloadEndpoint, wl.Addr().String())
+	f.wg.Add(2)
+	go f.serve(l, false)
+	go f.serve(wl, true)
 	return nil
 }
 
-// keepsRange reports whether the Instance is a Containerized Instance with
-// a --port-range, which it keeps for Published ports. It asks the runtime
-// once, for up to emu.ContainerizedWait; without an answer --containerized
-// and the marker files decide (emu.Env.Containerized).
-func (f *Frontend) keepsRange() bool {
-	_, _, ranged, _ := f.env.Config.ParsePortRange()
-	if !ranged {
-		return false
-	}
-	ctx, cancel := context.WithTimeout(f.ctx, emu.ContainerizedWait)
-	defer cancel()
-	return f.env.Containerized(ctx)
-}
+// keepsRange is emu.Env.KeepsPortRange, asked once per Start.
+func (f *Frontend) keepsRange() bool { return f.env.KeepsPortRange(f.ctx) }
 
 // Addr returns the listener address ("" before Start).
 func (f *Frontend) Addr() string {
@@ -207,6 +231,9 @@ func (f *Frontend) Close() error {
 	if f.ln != nil {
 		f.ln.Close()
 	}
+	if f.wln != nil {
+		f.wln.Close()
+	}
 	for c := range f.conns {
 		c.Close()
 	}
@@ -229,7 +256,8 @@ func (f *Frontend) track(c net.Conn, add bool) bool {
 	return true
 }
 
-func (f *Frontend) serve(l net.Listener) {
+// serve accepts connections on l, a Workload caller's when workload is set.
+func (f *Frontend) serve(l net.Listener, workload bool) {
 	defer f.wg.Done()
 	for {
 		c, err := l.Accept()
@@ -244,7 +272,7 @@ func (f *Frontend) serve(l net.Listener) {
 		go func() {
 			defer f.wg.Done()
 			defer f.track(c, false)
-			f.handle(c)
+			f.handle(c, workload)
 		}()
 	}
 }
@@ -301,15 +329,18 @@ func ipNames() []string {
 }
 
 // registryAddr returns the Artifact Registry listener's address when it
-// serves name, else "".
-func (f *Frontend) registryAddr(name string) string {
-	if IsRegistryHost(name) {
-		return f.env.Endpoints.Get("ar")
+// serves name, else "": its workload Service endpoint for a Workload caller.
+func (f *Frontend) registryAddr(name string, workload bool) string {
+	if !IsRegistryHost(name) {
+		return ""
 	}
-	return ""
+	if workload {
+		return f.env.Endpoints.Get(RegistryWorkloadEndpoint)
+	}
+	return f.env.Endpoints.Get("ar")
 }
 
-func (f *Frontend) handle(raw net.Conn) {
+func (f *Frontend) handle(raw net.Conn, workload bool) {
 	defer raw.Close()
 	tc := tls.Server(raw, f.TLSConfig())
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -319,11 +350,11 @@ func (f *Frontend) handle(raw net.Conn) {
 		f.env.Log.Debug("Google front end: handshake failed", "remote", raw.RemoteAddr().String(), "err", err)
 		return
 	}
-	target := f.registryAddr(tc.ConnectionState().ServerName)
+	target := f.registryAddr(tc.ConnectionState().ServerName, workload)
 	switch {
 	case target != "":
 	case f.serveGateway != nil:
-		if err := f.serveGateway(f.ctx, tc); err != nil {
+		if err := f.serveGateway(f.ctx, tc, workload); err != nil {
 			f.env.Log.Debug("Google front end: API gateway not serving", "err", err)
 		}
 		return

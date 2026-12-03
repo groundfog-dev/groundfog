@@ -1,7 +1,8 @@
 // Command gcsprobe is a Build step's Go client: it prints the account the
 // metadata server answers as, then reads the Cloud Storage object
 // gs://BUCKET/OBJECT (its arguments) with Application Default Credentials
-// and no Endpoint override, printing it or the error.
+// and no Endpoint override, printing it or the error. With
+// GCSPROBE_ANONYMOUS=1 it reads without credentials instead.
 package main
 
 import (
@@ -12,6 +13,7 @@ import (
 
 	"cloud.google.com/go/compute/metadata"
 	"cloud.google.com/go/storage"
+	"google.golang.org/api/option"
 )
 
 func main() {
@@ -22,7 +24,11 @@ func main() {
 		os.Exit(1)
 	}
 	fmt.Println("account:", email)
-	c, err := storage.NewClient(ctx)
+	var opts []option.ClientOption
+	if os.Getenv("GCSPROBE_ANONYMOUS") == "1" {
+		opts = append(opts, option.WithoutAuthentication())
+	}
+	c, err := storage.NewClient(ctx, opts...)
 	if err != nil {
 		fmt.Println("client:", err)
 		os.Exit(1)

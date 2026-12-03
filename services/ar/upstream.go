@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/linuxuser586/gcpemu/internal/emu"
+	"github.com/linuxuser586/gcpemu/internal/frontend"
 )
 
 // Upstream registry client for the pull-through cache (FR-AR-006,
@@ -96,16 +97,16 @@ func bareHost(h string) string {
 
 // selfHost reports whether host[:port], reached over scheme ("" for the
 // mirror's plain HTTP), is this registry's own loopback listener: a
-// loopback host on the registry's port (the scheme's when host has none)
-// that the registry's --bind covers. A twinned 127.0.0.1 bind covers
-// 127.0.0.1, [::1] and localhost; a wildcard bind every loopback address;
-// any other bind its own address only, so another Instance on another
-// loopback alias and the same port is an upstream like any other. The
-// registry never mirrors itself, nor serves a remote repository from
-// itself: it would fetch without credentials, which that listener takes
-// as the Default principal (ADR 0095), and so serve any repository past
-// the caller's own IAM check. upstreamFetchHeader backs this up for
-// addresses it can't see.
+// loopback host on the port of the registry or of its workload Service
+// endpoint (the scheme's when host has none) that the registry's --bind
+// covers. A twinned 127.0.0.1 bind covers 127.0.0.1, [::1] and localhost; a
+// wildcard bind every loopback address; any other bind its own address
+// only, so another Instance on another loopback alias and the same port is
+// an upstream like any other. The registry never mirrors itself, nor serves
+// a remote repository from itself: it would fetch without credentials,
+// which that listener takes as the Default principal (ADR 0095), and so
+// serve any repository past the caller's own IAM check. upstreamFetchHeader
+// backs this up for addresses it can't see.
 func (s *Service) selfHost(host, scheme string) bool {
 	if !isLoopbackHost(host) {
 		return false
@@ -117,8 +118,13 @@ func (s *Service) selfHost(host, scheme string) bool {
 			port = "443"
 		}
 	}
-	_, own, err := net.SplitHostPort(s.RegistryAddr())
-	if err != nil || port != own {
+	own := false
+	for _, addr := range []string{s.RegistryAddr(), s.env.Endpoints.Get(frontend.RegistryWorkloadEndpoint)} {
+		if _, p, err := net.SplitHostPort(addr); err == nil && p == port {
+			own = true
+		}
+	}
+	if !own {
 		return false
 	}
 	h := bareHost(host)

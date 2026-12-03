@@ -9,12 +9,10 @@ package workload
 
 import (
 	"encoding/json"
-	"io"
 	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
-	"strings"
 	"sync"
 	"time"
 
@@ -64,16 +62,15 @@ func MetadataProxy(base string) http.Handler {
 	}
 }
 
-// RegistryProxy forwards registry requests to Artifact Registry at
-// registry (host:port, plain HTTP), adding the access token token returns
-// for the request when it carries no Authorization of its own. A request
-// with neither is answered with a Basic challenge, never forwarded bare:
-// Artifact Registry's loopback listener would take it as the Default
-// principal (ADR 0095), so the workload would act with its rights instead
-// of its service account's. A client with credentials of its own (a Build
-// step's docker login) retries with them. Mirror pulls are the exception
-// (mirrorRequest): they need no credentials, so a node still pulls its
-// system images while its account has no token.
+// RegistryProxy forwards registry requests to Artifact Registry's
+// workload Service endpoint at registry (host:port, plain HTTP), adding
+// the access token token returns for the request when it carries no
+// Authorization of its own. token sees the request, so that a GKE node
+// adds its service account's token to its own pulls only (ADR 0092). Any
+// other request is forwarded as it was sent: the workload Service endpoint
+// refuses one without credentials under enforce with a challenge, and a
+// client with credentials of its own (a Build step's docker login) retries
+// with them. Mirror pulls need no credentials at any level.
 func RegistryProxy(registry string, token func(*http.Request) string) http.Handler {
 	if registry == "" {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -89,67 +86,13 @@ func RegistryProxy(registry string, token func(*http.Request) string) http.Handl
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") == "" {
-			tok := token(r)
-			if tok == "" && mirrorRequest(r, registry) {
-				rp.ServeHTTP(w, r)
-				return
+			if tok := token(r); tok != "" {
+				r = r.Clone(r.Context())
+				r.Header.Set("Authorization", "Bearer "+tok)
 			}
-			if tok == "" {
-				w.Header().Set("Docker-Distribution-API-Version", "registry/2.0")
-				w.Header().Set("WWW-Authenticate", `Basic realm="gcpemu"`)
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(http.StatusUnauthorized)
-				_, _ = io.WriteString(w, `{"errors":[{"code":"UNAUTHORIZED","message":"no access token for the workload's service account"}]}`)
-				return
-			}
-			r = r.Clone(r.Context())
-			r.Header.Set("Authorization", "Bearer "+tok)
 		}
 		rp.ServeHTTP(w, r)
 	})
-}
-
-// mirrorRequest reports whether Artifact Registry at registry serves r from
-// its pull-through mirror, which needs no credentials at any IAM level:
-// containerd's ns parameter, or the first path segment, names a registry
-// other than an Artifact Registry host or the registry itself. The rule
-// is services/ar's mirrorTarget, with its pkg.dev check (any
-// *-docker.pkg.dev host). A loopback host is never a mirror request here:
-// a pod picks its image's host, and the registry's loopback address,
-// which the proxy doesn't know, would be served from a repository as the
-// Default principal (ADR 0095). Mirroring a node's own loopback means
-// nothing anyway.
-func mirrorRequest(r *http.Request, registry string) bool {
-	upstream := func(h string) bool { return !arHost(h) && !loopbackHost(h) && !strings.EqualFold(h, registry) }
-	if ns := r.URL.Query().Get("ns"); ns != "" {
-		return upstream(ns)
-	}
-	name, ok := strings.CutPrefix(r.URL.Path, "/v2/")
-	seg, _, found := strings.Cut(name, "/")
-	return ok && found && (strings.ContainsAny(seg, ".:") || seg == "localhost") && upstream(seg)
-}
-
-// arHost reports whether host[:port] is an Artifact Registry Docker host.
-func arHost(host string) bool {
-	return strings.HasSuffix(strings.ToLower(hostOnly(host)), "-docker.pkg.dev")
-}
-
-// loopbackHost reports whether host[:port] is localhost or a loopback
-// address.
-func loopbackHost(host string) bool {
-	h := strings.ToLower(hostOnly(host))
-	if h == "localhost" {
-		return true
-	}
-	ip := net.ParseIP(strings.Trim(h, "[]"))
-	return ip != nil && ip.IsLoopback()
-}
-
-func hostOnly(host string) string {
-	if h, _, err := net.SplitHostPort(host); err == nil {
-		return h
-	}
-	return host
 }
 
 // TokenSource caches the access token served as JSON at URL, as the

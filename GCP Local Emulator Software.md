@@ -197,7 +197,7 @@ Each instance creates one container network (`gcpemu-<instance>`). VPC subnetwor
 
 | ID | Requirement | Pri |
 | --- | --- | --- |
-| FR-CORE-050 | Requests with no credentials are accepted and attributed to a configurable default principal (`user:dev@example.com`). | M |
+| FR-CORE-050 | Requests with no credentials are accepted and attributed to a configurable default principal (`user:dev@example.com`), except from a LAN caller, and under `enforce` from a Workload caller (ADR 0092). | M |
 | FR-CORE-051 | Bearer tokens issued by the emulator's IAM (Section 5.1) are validated and identify the caller; unknown tokens are rejected only when IAM enforcement is on. | M |
 | FR-CORE-052 | Service-account JSON keys created by the emulator, ADC from `gcloud auth application-default login` pointed at the emulator, and the emulated metadata server all produce usable tokens. | M |
 
@@ -536,7 +536,7 @@ The emulator's value is in the seams: each row below is a path that must work en
 | FR-INT-003 | LB + CDN → GCS backend bucket | Static assets served from an emulated bucket through the CDN; API paths on the same URL map go to GKE. | M |
 | FR-INT-004 | DNS → LB | An A record pointing at a global address resolves to that forwarding rule's local listener; `curl https://app.example.test` works with the emulator CA trusted. | M |
 | FR-INT-005 | DNS ↔ GKE | Cluster CoreDNS forwards to emulated Cloud DNS for private zones; cluster-internal names stay local. | M |
-| FR-INT-006 | GKE → Artifact Registry | Pods reference `LOCATION-docker.pkg.dev/...` images; pulls authenticate as the node SA. | M |
+| FR-INT-006 | GKE → Artifact Registry | Pods reference `LOCATION-docker.pkg.dev/...` images; node image pulls authenticate as the Node service account. A pod's own registry requests carry the pod's credentials. | M |
 | FR-INT-007 | GKE → GCS, Pub/Sub, Cloud SQL via Workload Identity | Unmodified Go client libraries in pods obtain GSA tokens from the metadata server and reach emulated Services by real hostname (in-cluster DNS rewrite) with no Endpoint override in the app. | M |
 | FR-INT-008 | GKE → Cloud SQL private IP | Pods connect to an instance's private IP directly or via the Cloud SQL connector with IAM auth. | M |
 | FR-INT-009 | GKE → internet via NAT | Private cluster egress allowed only through a configured NAT (FR-NAT-002). | M |

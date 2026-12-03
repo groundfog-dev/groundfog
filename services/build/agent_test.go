@@ -119,7 +119,8 @@ func TestClientsReachTheInstance(t *testing.T) {
 // and its steps act with that account's grants: one that lacks
 // storage.objects.get is denied the object. The legacy Cloud Build
 // service account exists in every project and reads it as a Cloud Build
-// Service Account.
+// Service Account. A step that reads without credentials is refused 401,
+// not taken as the Default principal (ADR 0092).
 func TestServiceAccountUnderEnforce(t *testing.T) {
 	e := start(t, emutest.WithIAMMode(config.IAMEnforce))
 	e.ctx = e.as(e.inst.Internal().Config.DefaultPrincipal)
@@ -166,6 +167,15 @@ func TestServiceAccountUnderEnforce(t *testing.T) {
 		if !strings.Contains(log, want) {
 			t.Errorf("log lacks %q:\n%s", want, log)
 		}
+	}
+
+	anon := &cloudbuildpb.BuildStep{Name: busybox, Id: "anon", Entrypoint: "./gcsprobe", Args: []string{bucket, "hello.txt"}, Env: []string{"GCSPROBE_ANONYMOUS=1"}}
+	op, created = e.create(&cloudbuildpb.Build{ServiceAccount: "projects/" + testProject + "/serviceAccounts/" + legacy, Source: src, Steps: []*cloudbuildpb.BuildStep{anon}})
+	if _, err := op.Wait(e.ctx); err == nil {
+		t.Fatal("a step read the object without credentials")
+	}
+	if log := e.log(created); !strings.Contains(log, "401") || strings.Contains(log, "object: hello") {
+		t.Errorf("anonymous step log = %s", log)
 	}
 }
 

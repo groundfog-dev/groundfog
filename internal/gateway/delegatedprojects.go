@@ -138,7 +138,13 @@ func (g *Gateway) serveDelegated(w http.ResponseWriter, r *http.Request, name st
 		r.Body = &teeBody{ReadCloser: r.Body, c: &reqBody}
 	}
 	links := g.linker()
-	p, err := g.principal(r.Context(), r.Header.Get("Authorization"))
+	p, missing, err := g.principal(r.Context(), r.Header.Get("Authorization"))
+	if err == nil && missing && !stsExchange(r) {
+		// The Linked Instance would take the asserted Default principal
+		// as is, so a Workload caller without credentials is refused here
+		// (ADR 0092), as Auth.Check refuses it for local Projects.
+		err = g.refuseNoCredentials(r, service, method)
+	}
 	var answered func(*http.Response)
 	if g.bucketChange(r) {
 		// So that the next request on the bucket is routed by the change.

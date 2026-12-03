@@ -85,10 +85,10 @@ func (s *Service) buildAgent(ctx context.Context, rt *runtime.Manager, network s
 	if dns, err := np.Addr(ctx, "dns"); err == nil {
 		cfg.DNS = dns
 	}
-	if reg, err := np.Addr(ctx, "ar"); err == nil {
+	if reg, err := np.Addr(ctx, frontend.RegistryWorkloadEndpoint); err == nil {
 		cfg.Registry = reg
 	}
-	if fe, err := np.Addr(ctx, frontend.Endpoint); err == nil && s.hosts != nil {
+	if fe, err := np.Addr(ctx, frontend.WorkloadEndpoint); err == nil && s.hosts != nil {
 		cfg.Frontend, cfg.FrontendHosts = fe, s.hosts()
 	}
 	js, err := json.Marshal(cfg)

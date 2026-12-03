@@ -237,7 +237,13 @@ func (s *Service) token(w http.ResponseWriter, r *http.Request) {
 			writeRegError(w, regErr(http.StatusUnauthorized, "UNAUTHORIZED", "authentication required"))
 			return
 		}
-	} else if tok == "" {
+	} else if tok == "" || tok == ownerToken {
+		if emu.WorkloadCaller(r.Context()) && s.enforcing() {
+			// A Workload caller is never the Default principal under
+			// enforce (ADR 0092).
+			writeRegError(w, regErr(http.StatusUnauthorized, "UNAUTHORIZED", "authentication required"))
+			return
+		}
 		tok = ownerToken
 	}
 	writeJSON(w, http.StatusOK, map[string]any{

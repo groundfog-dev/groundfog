@@ -5,6 +5,12 @@
 // Workload Identity) and the system trust store. It is built with
 // CGO_ENABLED=0 into an image without any CA certificates, so TLS only
 // works if the emulator injected its CA bundle into the pod.
+//
+// Under IAM enforce it also checks that its requests without credentials
+// are refused (ADR 0092): to storage.googleapis.com, and for its own
+// image, IMAGE, by registry hostname and through the node's registry
+// proxy, which adds the node service account's token to the node's own
+// pulls only.
 package main
 
 import (
@@ -17,6 +23,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"cloud.google.com/go/compute/metadata"
@@ -70,7 +77,36 @@ func run(project, bucket, topic string) error {
 	if _, err := p.Publish(ctx, &pubsub.Message{Data: []byte("hello from a GKE pod")}).Get(ctx); err != nil {
 		return fmt.Errorf("pubsub publish: %w", err)
 	}
-	return allowedLocations(ctx)
+	if err := allowedLocations(ctx); err != nil {
+		return err
+	}
+	return refusedWithoutCredentials(ctx, project, os.Getenv("IMAGE"))
+}
+
+// refusedWithoutCredentials checks that requests without credentials are
+// answered 401: a pod is never the Default principal under enforce.
+func refusedWithoutCredentials(ctx context.Context, project, image string) error {
+	host, rest, _ := strings.Cut(image, "/")
+	repo, tag, _ := strings.Cut(rest, ":")
+	for _, u := range []string{
+		"https://storage.googleapis.com/storage/v1/b?project=" + project,
+		"https://" + host + "/v2/" + repo + "/manifests/" + tag,
+		"http://169.254.169.254:5000/v2/" + repo + "/manifests/" + tag + "?ns=" + host,
+	} {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+		if err != nil {
+			return err
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			return fmt.Errorf("GET %s without credentials: %w", u, err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusUnauthorized {
+			return fmt.Errorf("GET %s without credentials = %d, want 401", u, resp.StatusCode)
+		}
+	}
+	return nil
 }
 
 // bigSize spans two chunks of the Writer's default 16 MiB, so the upload

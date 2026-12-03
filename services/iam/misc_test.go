@@ -100,6 +100,8 @@ func TestMembersAndAccountVerbs(t *testing.T) {
 	check("user:alice@other.example", "pubsub.topics.publish", res, false)
 	check("user:anyone@x.example", "pubsub.topics.get", res, true)
 	check("user:anyone@x.example", "pubsub.topics.delete", res, false)
+	// A request without credentials is not authenticated (ADR 0092).
+	check(string(emu.AllUsers), "pubsub.topics.get", res, false)
 	// projectOwner: convenience members on a resource policy.
 	topicPolicy := `{"bindings":[{"role":"roles/pubsub.admin","members":["projectOwner:` + testProject + `"]}]}`
 	if _, err := svc.(emu.IAMPolicyStore).SetPolicyJSON(ctx, res, []byte(topicPolicy)); err != nil {

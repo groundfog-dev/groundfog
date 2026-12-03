@@ -106,3 +106,17 @@ func (e *Env) self(ctx context.Context) (string, bool, error) {
 		return "", false, ctx.Err()
 	}
 }
+
+// KeepsPortRange reports whether the Instance is a Containerized Instance
+// with a --port-range, which it keeps for Published ports (ADR 0012), so
+// that a listener only containers reach takes its dynamic port elsewhere.
+// It asks the runtime for up to ContainerizedWait; without an answer
+// --containerized and the marker files decide (Containerized).
+func (e *Env) KeepsPortRange(ctx context.Context) bool {
+	if _, _, ranged, _ := e.Config.ParsePortRange(); !ranged {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(ctx, ContainerizedWait)
+	defer cancel()
+	return e.Containerized(ctx)
+}
