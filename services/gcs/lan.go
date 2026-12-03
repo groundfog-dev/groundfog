@@ -50,13 +50,22 @@ func readBucket(p string) string {
 
 // Signed reports whether r is an XML API request carrying a V4 signature,
 // in its query or its Authorization header, which serveXML verifies (and
-// refuses when malformed).
+// refuses when malformed). The LAN listeners ask it before refusing a
+// request without credentials they can resolve.
 func (s *Service) Signed(r *http.Request) bool {
 	if !xmlAPI(r.URL.EscapedPath()) {
 		return false
 	}
 	q, err := signedURLParams(r.URL.Query())
-	return q != nil || err != nil || headerSigParams(r) != nil
+	return q != nil || err != nil || s.ClaimsCredentials(r)
+}
+
+// ClaimsCredentials reports whether Cloud Storage verifies r's
+// Authorization header itself: a V4 header signature on an XML API path,
+// which serveXML attributes to the signer or refuses (ADR 0093). The API
+// gateway asks it before refusing Credentials it cannot resolve.
+func (s *Service) ClaimsCredentials(r *http.Request) bool {
+	return xmlAPI(r.URL.EscapedPath()) && headerSigParams(r) != nil
 }
 
 // xmlAPI reports whether the escaped path p is the XML API's rather than

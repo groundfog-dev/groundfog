@@ -138,7 +138,15 @@ func (g *Gateway) serveDelegated(w http.ResponseWriter, r *http.Request, name st
 		r.Body = &teeBody{ReadCloser: r.Body, c: &reqBody}
 	}
 	links := g.linker()
-	p, missing, err := g.principal(r.Context(), r.Header.Get("Authorization"))
+	claimed := false
+	p, missing, err := g.principal(r.Context(), r.Header.Get("Authorization"), func() bool {
+		claimed = g.forwardedClaims(r)
+		return claimed
+	})
+	if claimed {
+		// So that the Linked Instance gets the Credentials to verify.
+		r = r.WithContext(emu.WithClaimedCredentials(r.Context()))
+	}
 	if err == nil && missing && !stsExchange(r) {
 		// The Linked Instance would take the asserted Default principal
 		// as is, so a Workload caller without credentials is refused here

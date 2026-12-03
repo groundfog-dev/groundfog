@@ -9,6 +9,8 @@ import (
 	"net/http/httputil"
 	"strings"
 	"time"
+
+	"github.com/linuxuser586/gcpemu/internal/emu"
 )
 
 // Forwarding (ADR 0027): the front Instance forwards a request naming a
@@ -81,10 +83,11 @@ func (m *Manager) Forward(w http.ResponseWriter, r *http.Request, name, principa
 			}
 			pr.Out.Header.Set("X-Forwarded-Proto", proto)
 			// The caller's credentials mean nothing to the Linked Instance,
-			// which takes the asserted Principal instead, but a request's
-			// signature, as on a Cloud Storage XML API request, is checked
-			// by the Instance that holds the key.
-			if !signature(pr.In.Header.Get("Authorization")) {
+			// which takes the asserted Principal instead, but Credentials
+			// that the Service owning the route claimed, such as a Cloud
+			// Storage request signature, are Credentials that Service
+			// resolves, on the Instance that holds the key (ADR 0093).
+			if !emu.ClaimedCredentials(pr.In.Context()) {
 				pr.Out.Header.Del("Authorization")
 			}
 			pr.Out.Header.Set(principalHeader, principal)
@@ -110,12 +113,6 @@ func (m *Manager) Forward(w http.ResponseWriter, r *http.Request, name, principa
 		},
 	}
 	proxy.ServeHTTP(w, r)
-}
-
-// signature reports whether the Authorization header authz carries a
-// request signature, by an HMAC or service account key, not a credential.
-func signature(authz string) bool {
-	return strings.HasPrefix(authz, "GOOG4-") || strings.HasPrefix(authz, "AWS4-")
 }
 
 // transport returns the HTTP/2 transport that forwards over the link p,

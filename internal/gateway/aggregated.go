@@ -80,7 +80,7 @@ func (g *Gateway) serveMerged(w http.ResponseWriter, r *http.Request, l Links) {
 		apierr.Write(w, err)
 		return
 	}
-	p, missing, err := g.principal(r.Context(), r.Header.Get("Authorization"))
+	p, missing, err := g.principal(r.Context(), r.Header.Get("Authorization"), nil) // project lists: no Service claims a scheme
 	if err == nil && missing {
 		err = g.refuseNoCredentials(r, g.owner(r), r.Method+" "+r.URL.Path)
 	}
