@@ -67,7 +67,7 @@ func (s *Service) Register(r emu.Router) error {
 	for _, p := range []string{"/storage/v1/", "/upload/storage/v1/", "/download/storage/v1/", "/batch/storage/v1", "/batch/storage/v1/"} {
 		r.Handle(p, s)
 	}
-	r.Mount("storage", []string{"storage.googleapis.com"}, s)
+	r.Mount(xmlMount, []string{"storage.googleapis.com"}, s)
 	// XML-style /BUCKET/OBJECT reads from clients pointed at the gateway root.
 	r.Fallback(s)
 	return nil

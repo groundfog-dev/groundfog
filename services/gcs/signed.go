@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"sort"
@@ -16,6 +17,7 @@ import (
 	"time"
 
 	"github.com/linuxuser586/gcpemu/internal/emu"
+	"github.com/linuxuser586/gcpemu/internal/store"
 )
 
 // V4 signatures (FR-GCS-006): signed URLs (query string), Authorization
@@ -181,14 +183,64 @@ func pathEncodeV4(p string) string {
 	return b.String()
 }
 
-// canonicalRequests returns the candidate canonical requests (path and host
-// spellings differ between clients).
-func canonicalRequests(r *http.Request, p *sigParams, uris []string) []string {
-	var hosts []string
-	hosts = append(hosts, r.Host)
+// requestHosts returns the host spellings a client may have signed for r:
+// its Host and, as some clients sign, that host without its port.
+func requestHosts(r *http.Request) []string {
+	hosts := []string{r.Host}
 	if h, _, err := splitHostPort(r.Host); err == nil && h != r.Host {
 		hosts = append(hosts, h)
 	}
+	return hosts
+}
+
+// xmlMount is the gateway's path-prefix mount for Cloud Storage
+// (/storage/). Elsewhere, on Cloud Storage's own port or in Host mode, a
+// path under it names a bucket of that name instead, so a signature over
+// such a path may be meant for either (#1285).
+const xmlMount = "storage"
+
+// listenerHosts returns the spellings among requestHosts(r) that name the
+// listener r arrived on: those whose port, or the scheme's default port
+// when they have none, is the listener's. The client chooses r.Host; the
+// listener it cannot.
+func listenerHosts(r *http.Request) []string {
+	la, ok := r.Context().Value(http.LocalAddrContextKey).(net.Addr)
+	if !ok {
+		return nil
+	}
+	_, lport, err := net.SplitHostPort(la.String())
+	if err != nil {
+		return nil
+	}
+	def := "80"
+	if r.TLS != nil {
+		def = "443"
+	}
+	var out []string
+	for _, h := range requestHosts(r) {
+		port := def
+		if _, p, err := splitHostPort(h); err == nil {
+			port = p
+		}
+		if port == lport {
+			out = append(out, h)
+		}
+	}
+	return out
+}
+
+// bucketMayExist reports whether bucket name exists, or can't be ruled out.
+func (s *Service) bucketMayExist(name string) bool {
+	err := s.env.Store.View(func(tx store.Tx) error {
+		var rec bucketRec
+		return store.GetJSON(tx, nsBuckets, name, &rec)
+	})
+	return err != store.ErrNotFound
+}
+
+// canonicalRequests returns the candidate canonical requests for each of
+// the path and host spellings (they differ between clients).
+func canonicalRequests(r *http.Request, p *sigParams, uris, hosts []string) []string {
 	payload := "UNSIGNED-PAYLOAD"
 	for _, h := range []string{"X-Goog-Content-Sha256", "X-Amz-Content-Sha256"} {
 		if v := r.Header.Get(h); v != "" && contains(p.signedHeaders, strings.ToLower(h)) {
@@ -246,19 +298,44 @@ func (s *Service) verifyV4(r *http.Request, p *sigParams, bucket, object string)
 	if p.query && t.After(now.Add(15*time.Minute)) {
 		return "", errExpired("Request is not yet valid.")
 	}
-	uris := []string{r.URL.EscapedPath()}
+	path := r.URL.EscapedPath()
+	uris := []string{path}
 	res := "/" + bucket
 	if object != "" {
 		res += "/" + object
 	}
-	if enc := pathEncodeV4(res); enc != uris[0] {
+	if enc := pathEncodeV4(res); enc != path {
 		uris = append(uris, enc)
 	}
 	if object == "" {
 		uris = append(uris, pathEncodeV4(res+"/"))
 	}
+	mp := mountPrefix(r)
+	hosts := requestHosts(r)
+	if mp == "" && bucket == xmlMount {
+		// The signature may be over the gateway mount's path for another
+		// object: it verifies only for this listener.
+		hosts = listenerHosts(r)
+	}
+	crs := canonicalRequests(r, p, uris, hosts)
+	// A client of a path-prefix mount, such as the gateway's /storage/,
+	// signed the path it sent, prefix included, in any spelling it may
+	// sign at the root (#1285). When a bucket is named after the mount,
+	// that path names one of its objects on Cloud Storage's own port, so
+	// the signature then verifies only for this listener.
+	if mp != "" {
+		var mounted []string
+		for _, u := range uris {
+			mounted = append(mounted, mp+u)
+		}
+		mhosts := requestHosts(r)
+		if alt, _, _ := strings.Cut(strings.TrimPrefix(mp, "/"), "/"); s.bucketMayExist(alt) {
+			mhosts = listenerHosts(r)
+		}
+		crs = append(crs, canonicalRequests(r, p, mounted, mhosts)...)
+	}
 	var candidates []string
-	for _, cr := range canonicalRequests(r, p, uris) {
+	for _, cr := range crs {
 		sum := sha256.Sum256([]byte(cr))
 		candidates = append(candidates, strings.Join([]string{p.algorithm, p.date, scope, hex.EncodeToString(sum[:])}, "\n"))
 	}
