@@ -1,0 +1,7 @@
+# #1310: what CodeQL analyses. Committed bundles and generated code would
+# report findings in code nobody edits by hand.
+paths-ignore:
+  - setup-gcpemu/dist
+  - console/dist
+  - "**/node_modules"
+  - "**/*.gen.ts"
