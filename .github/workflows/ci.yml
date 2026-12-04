@@ -4,6 +4,10 @@ on:
     branches: [main]
   pull_request:
 
+# ADR 0096: read-only by default; a job that needs more widens it itself.
+permissions:
+  contents: read
+
 jobs:
   # Docs-only changes skip every job below except adr rather than the whole
   # workflow, so ci-ok still reports and a docs-only PR can merge.
@@ -18,8 +22,8 @@ jobs:
       gomod: ${{ steps.deps.outputs.gomod }}
       deps: ${{ steps.deps.outputs.deps }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: dorny/paths-filter@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
           predicate-quantifier: every
@@ -32,7 +36,7 @@ jobs:
       # above: predicate-quantifier applies to every filter in a step, and
       # under "every" a changed file would have to be all of go.mod, go.sum
       # and the allowlist at once, so vulncheck and licences never ran.
-      - uses: dorny/paths-filter@v4
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: deps
         with:
           filters: |
@@ -61,13 +65,13 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # just adr runs internal/devtool, which needs only the standard library.
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache: false
-      - uses: extractions/setup-just@v4
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: 1.59.0
       - run: just adr
@@ -81,8 +85,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: console/.nvmrc
       - run: npx --yes --package renovate@44.210.0 -- renovate-config-validator --strict renovate.json
@@ -96,9 +100,9 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-go
-      - uses: extractions/setup-just@v4
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: 1.59.0
       - run: just vulncheck
@@ -115,15 +119,15 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-go
-      - uses: extractions/setup-just@v4
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: 1.59.0
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: console/package.json
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: console/.nvmrc
           cache: pnpm
@@ -145,13 +149,13 @@ jobs:
         runner: [ubuntu-26.04, ubuntu-26.04-arm]
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/disk-report
         continue-on-error: true
         with:
           label: start
       - uses: ./.github/actions/setup-go
-      - uses: extractions/setup-just@v4
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: 1.59.0
       # #541: optional tools only warn, so this checks the script itself.
@@ -185,14 +189,14 @@ jobs:
       contents: read
       actions: write # deletes the entries this one replaces
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/disk-report
         continue-on-error: true
         with:
           label: start
       - uses: ./.github/actions/setup-go
         id: go
-      - uses: extractions/setup-just@v4
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: 1.59.0
       - run: just vet
@@ -224,17 +228,17 @@ jobs:
     env:
       GCPEMU_VM_RELAY: "1"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/disk-report
         continue-on-error: true
         with:
           label: start
       - uses: ./.github/actions/setup-go
       - run: go test -count=1 -timeout 45m ./internal/vmrelay ./internal/netplane ./services/build ./services/sql ./services/compute ./services/nat ./services/lb ./services/gke
-      - uses: google-github-actions/setup-gcloud@v3
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
         with:
           install_components: gke-gcloud-auth-plugin,kubectl
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/gcpemu-compat
           key: gcpemu-compat-${{ runner.arch }}-${{ hashFiles('compat/tools_test.go', 'compat/universe_test.go') }}
@@ -257,11 +261,11 @@ jobs:
       run:
         working-directory: console
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: console/package.json
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: console/.nvmrc
           cache: pnpm
@@ -288,19 +292,19 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/disk-report
         continue-on-error: true
         with:
           label: start
       - uses: ./.github/actions/setup-go
-      - uses: extractions/setup-just@v4
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: 1.59.0
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: console/package.json
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: console/.nvmrc
           cache: pnpm
@@ -347,7 +351,7 @@ jobs:
       # #477: also upload when a test was flaky. Under retain-on-failure
       # Playwright keeps a trace only for an attempt that failed, so a trace
       # in a passing job means a test passed on retry.
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure() || (success() && hashFiles('console/test-results/**/trace.zip') != '')
         with:
           name: playwright-report
@@ -373,18 +377,18 @@ jobs:
     env:
       GCPEMU_NET_TESTS: "1"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/disk-report
         continue-on-error: true
         with:
           label: start
       - uses: ./.github/actions/setup-go
-      - uses: extractions/setup-just@v4
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: 1.59.0
       - name: Install OpenTofu
         run: .github/install-tofu.sh
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/gcpemu-e2e
           key: gcpemu-e2e-${{ runner.arch }}-${{ hashFiles('e2e/**') }}
@@ -421,7 +425,7 @@ jobs:
           just image-scan gcpemu-echo:check
       - name: Tests that need the internet
         run: go test -count=1 -timeout 30m ./services/gke ./services/ar -run 'TestImageCacheAcrossClusters|TestUpgrades|TestMirrorDockerHubNet'
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: logs-e2e-${{ runner.arch }}
@@ -446,18 +450,18 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/disk-report
         continue-on-error: true
         with:
           label: start
       - uses: ./.github/actions/setup-go
-      - uses: extractions/setup-just@v4
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: 1.59.0
       - name: Install OpenTofu
         run: .github/install-tofu.sh
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/gcpemu-e2e
           key: gcpemu-e2e-autopilot-${{ runner.arch }}-${{ hashFiles('e2e/**') }}
@@ -471,7 +475,7 @@ jobs:
           docker events > "$RUNNER_TEMP/gcpemu-logs/docker-events.log" 2>&1 &
       - name: Autopilot acceptance (SRS 11.4)
         run: just autopilot
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: logs-autopilot-${{ runner.arch }}
@@ -494,20 +498,20 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/disk-report
         continue-on-error: true
         with:
           label: start
       - uses: ./.github/actions/setup-go
-      - uses: extractions/setup-just@v4
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: 1.59.0
-      - uses: google-github-actions/setup-gcloud@v3
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
         with:
           install_components: gke-gcloud-auth-plugin,kubectl
       # ADR 0025: the IF-007/IF-008 clients run from host toolchains.
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.15"
       # #766: the Linux arm64 SDK bundles no Python, so gcloud runs on this
@@ -518,15 +522,15 @@ jobs:
           python -m pip install -q cryptography
           echo "CLOUDSDK_PYTHON=$(python -c 'import sys; print(sys.executable)')" >> "$GITHUB_ENV"
           echo "CLOUDSDK_PYTHON_SITEPACKAGES=1" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 25
       # Not setup-java's cache: it fails while no pom.xml exists.
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository
           key: m2-${{ runner.arch }}-${{ hashFiles('compat/**/pom.xml') }}
@@ -541,7 +545,7 @@ jobs:
             sudo "$RUNNER_TEMP/aws/install"
           fi
           python3 --version; node --version; java -version; mvn --version; aws --version
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/gcpemu-compat
           key: gcpemu-compat-${{ runner.arch }}-${{ hashFiles('compat/tools_test.go', 'compat/universe_test.go') }}
@@ -582,13 +586,13 @@ jobs:
     env:
       GCPEMU_TOFU_PROVIDERS: ${{ matrix.provider }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/disk-report
         continue-on-error: true
         with:
           label: start
       - uses: ./.github/actions/setup-go
-      - uses: extractions/setup-just@v4
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: 1.59.0
       - name: Install OpenTofu
@@ -597,7 +601,7 @@ jobs:
       # the key lets new provider releases and the version list reach it.
       - id: week
         run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/gcpemu-compat/tofu-plugins
@@ -613,7 +617,7 @@ jobs:
           docker events > "$RUNNER_TEMP/gcpemu-logs/docker-events.log" 2>&1 &
       - name: OpenTofu acceptance (SRS 11.1)
         run: just tofu
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: logs-tofu-${{ runner.arch }}-${{ matrix.provider }}
@@ -637,16 +641,16 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 80
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/disk-report
         continue-on-error: true
         with:
           label: start
       - uses: ./.github/actions/setup-go
-      - uses: extractions/setup-just@v4
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: 1.59.0
-      - uses: google-github-actions/setup-gcloud@v3
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
         with:
           install_components: gke-gcloud-auth-plugin
       - name: Kubernetes conformance (SRS 11.1)
@@ -655,7 +659,7 @@ jobs:
         run: just kube-conformance
       - name: Sonobuoy results
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: kube-conformance-${{ matrix.runner }}
           path: compat/kube-conformance-results/
@@ -678,13 +682,13 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/disk-report
         continue-on-error: true
         with:
           label: start
       - uses: ./.github/actions/setup-go
-      - uses: extractions/setup-just@v4
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: 1.59.0
       - name: Conformance suite (SRS 11.1)
@@ -710,14 +714,14 @@ jobs:
       contents: read
       actions: read # the post step reads the job's result
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/disk-report
         continue-on-error: true
         with:
           label: start
       - uses: ./.github/actions/setup-go
       # The action runs on the node24 runtime (action.yml); test on the same.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - name: Unit tests; dist/ matches the sources
@@ -786,7 +790,7 @@ jobs:
     needs: action
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: gcpemu-selftest-*
           path: diag
@@ -829,7 +833,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # #340: the only job on these runners, so on main it saves the Go
       # cache it restores. Unpacking GOMODCACHE's many small files on
       # Windows costs more than downloading the modules.
@@ -837,7 +841,7 @@ jobs:
         id: go
         with:
           modules: ${{ runner.os != 'Windows' }}
-      - uses: extractions/setup-just@v4
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: 1.59.0
       - run: just vet
@@ -851,12 +855,12 @@ jobs:
       - run: .github/install-tofu.sh "$RUNNER_TEMP/tofu"
       - name: Tests
         run: go test ./...
-      - uses: google-github-actions/setup-gcloud@v3
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
         if: runner.os == 'Windows'
       # #766: the Windows SDK bundles no Python either. Without one on
       # PATH, gcloud prints the Microsoft Store alias's notice into its
       # output; sign-url needs cryptography; the Java probe needs 21.
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: runner.os == 'Windows'
         with:
           python-version: "3.15"
@@ -866,13 +870,13 @@ jobs:
           python -m pip install -q cryptography
           echo "CLOUDSDK_PYTHON=$(python -c 'import sys; print(sys.executable)')" >> "$GITHUB_ENV"
           echo "CLOUDSDK_PYTHON_SITEPACKAGES=1" >> "$GITHUB_ENV"
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         if: runner.os == 'Windows'
         with:
           distribution: temurin
           java-version: 25
       # os.UserCacheDir on Windows is %LocalAppData%.
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: runner.os == 'Windows'
         with:
           path: ~/AppData/Local/gcpemu-compat
@@ -930,7 +934,7 @@ jobs:
     env:
       GCPEMU_PERF_TESTS: "1"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/disk-report
         continue-on-error: true
         with:

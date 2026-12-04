@@ -1,5 +1,7 @@
 # just runs the build, and its control flow lives in Go
 
+ADR 0082 cited this ADR for keeping CI's Actions on major tags, which this ADR never stated. ADR 0096 (`0096-actions-are-pinned-by-commit-sha-and-workflows-default-to-a-read-only-token.md`) replaces that rule: Actions are pinned by commit SHA.
+
 Supersedes ADR 0018.
 
 The repository's build, test and release steps are recipes in a root `justfile`, run with just 1.56.0 or later, and `Taskfile.yml` is gone (#932). ADR 0018's goal stands: a contributor on native Windows needs only the tools a recipe itself calls (go, git, pnpm, docker, npm), with no Git Bash, MSYS or coreutils. Task met it with a built-in POSIX shell interpreter, but its Go templating inside YAML (`{{"{{"}}`-escaping, multi-line `cmd: |` scripts) made the shell-heavy tasks (`doctor`, `adr`, `vet`, `image-check`, `echo:image-check`) hard to read and edit. ADR 0018 rejected just because its recipes run in the platform's shell. The answer is that no recipe needs a POSIX shell: control flow moves into Go.
