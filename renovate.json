@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "ADR 0082: Renovate updates dependencies, except Product images and checksum pins (#896).",
-  "extends": ["config:recommended"],
+  "description": "ADR 0082: Renovate updates dependencies, except Product images and checksum pins (#896). ADR 0096: Actions are pinned by commit SHA.",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
   "timezone": "America/New_York",
   "schedule": ["* 0-11 * * 1"],
   "prConcurrentLimit": 5,
@@ -205,9 +205,9 @@
       "groupName": "Maven"
     },
     {
-      "description": "Actions, including the exact just-version and cosign-installer pins: patch and minor updates in one PR. Other actions stay on major tags (ADR 0061).",
+      "description": "Actions, pinned by commit SHA with a # vX.Y.Z comment (ADR 0096), and the exact just-version input: patch, minor, digest and SHA-pinning (pin, pinDigest) updates in one weekly PR.",
       "matchManagers": ["github-actions"],
-      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
       "groupName": "GitHub Actions"
     },
     {

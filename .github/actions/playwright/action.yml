@@ -48,7 +48,7 @@ runs:
         PREFIX: ${{ inputs.key-prefix }}
       run: echo "key=$PREFIX-$RUNNER_OS-$ImageOS-$ImageVersion-$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
     - id: cache
-      uses: actions/cache/restore@v6
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           ~/.cache/ms-playwright
@@ -148,7 +148,7 @@ runs:
     # never from a PR, whose entry no other ref can restore; PRs restore
     # main's, which ci on push and the playwright-cache workflow save.
     - if: steps.cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
-      uses: actions/cache/save@v6
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           ~/.cache/ms-playwright
