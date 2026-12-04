@@ -18,8 +18,8 @@ var errReported = errors.New("")
 
 var commands = map[string]func(args []string) error{
 	"adr":              runADR,
-	"docker-arch":      runDockerArch,
 	"dco":              runDCO,
+	"docker-arch":      runDockerArch,
 	"doctor":           runDoctor,
 	"echo-image-check": runEchoImageCheck,
 	"fuzz":             runFuzz,

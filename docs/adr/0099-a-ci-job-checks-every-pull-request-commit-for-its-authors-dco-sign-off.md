@@ -7,9 +7,9 @@ Outside contributors arrive with the open-source launch, and #1299 decided that 
 - **Two kinds of commit are exempt.**
   - Commits whose GitHub author login is `renovate[bot]`. The login comes from the API, which maps the author's email to an account, not from the author name, which anyone can set.
   - Merge commits. GitHub's "Update branch" button makes one without a sign-off, and Renovate pull requests get one when the maintainer brings them up to date. A merge commit's own changes are its conflict resolutions.
-- **It reads the commits from the API, not git.** `gh api --paginate` lists the pull request's commits with the read-only token, and `go run ./internal/devtool dco` checks them (ADR 0061). The job uses no secrets, so it runs on fork pull requests.
-- **A failure says how to fix it.** It names each commit and its author, then shows `git commit -s` for new commits and `git rebase --signoff origin/main` with a force push for commits already made.
-- **Tests hold this.** `TestDCOViolations`, `TestDCOExemptions` and `TestCheckDCO` in `internal/devtool/dco_test.go` cover the rule; `TestDCOJob` in `workflows_test.go` fails when the job stops running on pull requests, gets a paths filter, or ci-ok stops needing it.
+- **It reads the commits from the API, not git.** `gh api --paginate` lists the pull request's commits with the read-only token, and `just dco` checks them in `internal/devtool` (ADR 0061). The job uses no secrets, so it runs on fork pull requests.
+- **A failure says how to fix it.** It names each commit and its author, then shows `git commit -s` for new commits and `git rebase --signoff origin/main` with a force push for commits already made. ci-ok's own error points to the `dco` job.
+- **Tests hold this.** `TestDCOViolations`, `TestDCOExemptions` and `TestCheckDCO` in `internal/devtool/dco_test.go` cover the rule; `TestDCOJob` in `workflows_test.go` fails when the job stops running on pull requests, gets a paths filter, uses a secret, or ci-ok stops needing it.
 
 ## Considered options
 
@@ -21,5 +21,6 @@ Outside contributors arrive with the open-source launch, and #1299 decided that 
 ## Consequences
 
 - The maintainer's own commits need `git commit -s` from now on, and so do agent commits made for them.
-- The pull request commits API lists at most 250 commits; a pull request past that is checked only up to that limit.
+- `git rebase --signoff` signs off as whoever runs it, so it fixes only that person's commits; a co-author's commit needs their own sign-off.
+- The pull request commits API lists at most 250 commits. A pull request with 250 fails, since commits past them would go unchecked: it is squashed or split.
 - A new bot is exempted by adding its login to `dcoExemptBots` in `internal/devtool/dco.go`.

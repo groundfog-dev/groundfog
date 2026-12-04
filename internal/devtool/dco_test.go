@@ -17,6 +17,8 @@ func parseCommits(t *testing.T, src string) []prCommit {
 	return commits
 }
 
+// TestDCOViolations: a commit with its author's sign-off passes, and one
+// without fails, naming the sign-off it lacks.
 func TestDCOViolations(t *testing.T) {
 	commits := parseCommits(t, `[
 	  {"sha": "1111111aaaa", "author": {"login": "alice"}, "parents": [{"sha": "p"}],
@@ -97,5 +99,19 @@ func TestCheckDCO(t *testing.T) {
 
 	if err := checkDCO(strings.NewReader("not json"), &out); err == nil || err == errReported {
 		t.Errorf("bad JSON: checkDCO() = %v, want a parse error", err)
+	}
+
+	// The API lists at most 250 commits, so a pull request with that many
+	// may have more, which nobody checked.
+	page := make([]string, 250)
+	for i := range page {
+		page[i] = signed[1 : len(signed)-1]
+	}
+	out.Reset()
+	if err := checkDCO(strings.NewReader("["+strings.Join(page, ",")+"]"), &out); err != errReported {
+		t.Errorf("250 commits: checkDCO() = %v, want errReported", err)
+	}
+	if want := "::error::250 commits"; !strings.Contains(out.String(), want) {
+		t.Errorf("250 commits: output lacks %q:\n%s", want, &out)
 	}
 }

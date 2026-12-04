@@ -37,8 +37,8 @@ type prCommit struct {
 // sign-off (#1299, ADR 0099).
 var dcoExemptBots = []string{"renovate[bot]"}
 
-// signedOffBy is a sign-off line, as git commit -s writes it.
-var signedOffBy = regexp.MustCompile(`(?m)^Signed-off-by: .+ <([^<>\s]+)>\s*$`)
+// signOffLine is a sign-off line, as git commit -s writes it.
+var signOffLine = regexp.MustCompile(`(?m)^Signed-off-by: .+ <([^<>\s]+)>\s*$`)
 
 // dcoViolations returns a line for each commit that needs a sign-off from
 // its author and lacks one. A merge commit needs none: GitHub's "Update
@@ -61,7 +61,7 @@ func dcoViolations(commits []prCommit) []string {
 
 // signedOffByEmail reports whether message has a sign-off with email.
 func signedOffByEmail(message, email string) bool {
-	for _, m := range signedOffBy.FindAllStringSubmatch(message, -1) {
+	for _, m := range signOffLine.FindAllStringSubmatch(message, -1) {
 		if strings.EqualFold(m[1], email) {
 			return true
 		}
@@ -98,6 +98,10 @@ func checkDCO(r io.Reader, w io.Writer) error {
 		}
 		commits = append(commits, page...)
 	}
+	if len(commits) >= maxPRCommits {
+		fmt.Fprintf(w, "::error::%d commits, the most the API lists: any past them are not checked. Squash some, or split the pull request.\n", len(commits))
+		return errReported
+	}
 	bad := dcoViolations(commits)
 	if len(bad) == 0 {
 		fmt.Fprintf(w, "DCO: %d commit(s), each signed off or exempt\n", len(commits))
@@ -109,6 +113,9 @@ func checkDCO(r io.Reader, w io.Writer) error {
 	fmt.Fprint(w, dcoHelp)
 	return errReported
 }
+
+// maxPRCommits is the most commits GitHub lists for a pull request.
+const maxPRCommits = 250
 
 const dcoHelp = `
 Every commit needs a Signed-off-by line from its author: it says you wrote
@@ -122,4 +129,7 @@ To sign off the commits already on your branch, then update the pull request:
 
     git rebase --signoff origin/main
     git push --force-with-lease
+
+That signs them off as you, so a commit someone else wrote needs their own
+sign-off instead.
 `

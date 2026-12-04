@@ -241,16 +241,27 @@ func TestDCOJob(t *testing.T) {
 	}
 	var runs bool
 	for _, s := range dco.Steps {
-		runs = runs || strings.Contains(s.Run, "go run ./internal/devtool dco")
+		runs = runs || strings.HasPrefix(s.Run, "just dco ")
 	}
 	if !runs {
-		t.Errorf("dco: no step runs go run ./internal/devtool dco")
+		t.Errorf("dco: no step runs just dco")
+	}
+	var raw struct {
+		Jobs map[string]any `yaml:"jobs"`
+	}
+	if err := yaml.Unmarshal([]byte(readRepoFile(t, file)), &raw); err != nil {
+		t.Fatalf("%s: %v", file, err)
+	}
+	if job, err := yaml.Marshal(raw.Jobs["dco"]); err != nil {
+		t.Fatal(err)
+	} else if secretRef.Match(job) {
+		t.Errorf("dco: uses a secret, which a fork pull request doesn't get")
 	}
 	ciOK := ci.Jobs["ci-ok"]
 	if !slices.Contains(ciOK.Needs, "dco") {
 		t.Errorf("ci-ok: needs %v, want dco among them", ciOK.Needs)
 	}
-	if len(ciOK.Steps) == 0 || !strings.Contains(ciOK.Steps[0].Run, "dco") {
+	if len(ciOK.Steps) == 0 || !strings.Contains(ciOK.Steps[0].Run, ".dco.result") {
 		t.Errorf("ci-ok: its check does not name dco, so it would hold dco to the code paths filter")
 	}
 }

@@ -98,6 +98,12 @@ vet:
 adr:
     @go run ./internal/devtool adr
 
+# #1312, ADR 0099: the ci.yml dco job's check. Its file is what
+# `gh api --paginate repos/OWNER/REPO/pulls/N/commits` printed.
+[doc("Check a pull request's commits for their authors' DCO sign-off")]
+dco commits:
+    @go run ./internal/devtool dco {{ quote(commits) }}
+
 # The whole e2e package, with no -run filter (#494), so no test is left out:
 # the SRS 11.2 Reference stack (container runtime + tofu; steps 2 and 4-8
 # download Helm, Istio charts and images: set GCPEMU_NET_TESTS=0 to skip them)
