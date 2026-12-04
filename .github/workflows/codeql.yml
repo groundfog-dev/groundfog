@@ -1,0 +1,59 @@
+name: codeql
+# #1310, #1303, ADR 0097: CodeQL (advanced setup) for Go and for JS/TS, the Web
+# console and the setup Action. Its alerts go to code scanning. ci-ok does
+# not wait on it: it becomes required once its baseline on main is clean.
+# It uses no secrets, so it runs on fork pull requests too.
+#
+# Pushes to main keep the baseline a pull request's alerts are compared
+# with current; the weekly run picks up new queries on unchanged code.
+# Docs-only changes skip it, which must change before it becomes
+# required, or a docs-only PR would wait on a check that never runs.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**/*.md", "docs/**"]
+  pull_request:
+    paths-ignore: ["**/*.md", "docs/**"]
+  schedule:
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+
+# ADR 0096: read-only by default; the job widens it to upload results.
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  analyze:
+    name: analyze (${{ matrix.language }})
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: go
+            build-mode: autobuild
+          - language: javascript-typescript
+            build-mode: none
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The go.mod toolchain, which the runner's Go may be older than.
+      - if: matrix.language == 'go'
+        uses: ./.github/actions/setup-go
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          config-file: ./.github/codeql/codeql-config.yml
+      - if: matrix.language == 'go'
+        uses: github/codeql-action/autobuild@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}

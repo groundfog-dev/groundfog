@@ -1,6 +1,6 @@
 # Which scans fail CI and which only report
 
-Amended by ADR 0094, which corrects how the Node lockfiles' CVEs are covered.
+Amended by ADR 0094, which corrects how the Node lockfiles' CVEs are covered, and by ADR 0097, which sends CodeQL's findings to code scanning.
 
 Until #1165 nothing scanned gcpemu for vulnerabilities or licences. The release built SPDX SBOMs that nothing read, SRS 2.4.2's licence rule was checked by hand at review, and nothing reported the CVEs of Product images (CONTEXT.md), which Renovate never proposes (ADR 0082). We decided on four checks:
 

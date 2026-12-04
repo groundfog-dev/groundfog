@@ -101,3 +101,74 @@ func TestActionsPinnedBySHA(t *testing.T) {
 		}
 	}
 }
+
+// TestCodeQLAdvisory: CodeQL (#1310, ADR 0097) analyses Go and JS/TS on pull requests
+// and weekly, outside ci.yml so ci-ok can't wait on it until its baseline is
+// clean, and without secrets so it runs on fork pull requests too.
+func TestCodeQLAdvisory(t *testing.T) {
+	const file = ".github/workflows/codeql.yml"
+	src := readRepoFile(t, file)
+	var doc struct {
+		On   map[string]any `yaml:"on"`
+		Jobs map[string]struct {
+			Strategy struct {
+				Matrix struct {
+					Include []struct {
+						Language string `yaml:"language"`
+					} `yaml:"include"`
+				} `yaml:"matrix"`
+			} `yaml:"strategy"`
+		} `yaml:"jobs"`
+	}
+	if err := yaml.Unmarshal([]byte(src), &doc); err != nil {
+		t.Fatalf("%s: %v", file, err)
+	}
+	for _, event := range []string{"pull_request", "schedule"} {
+		if _, ok := doc.On[event]; !ok {
+			t.Errorf("%s: does not run on %s", file, event)
+		}
+	}
+	var languages []string
+	for _, job := range doc.Jobs {
+		for _, inc := range job.Strategy.Matrix.Include {
+			languages = append(languages, inc.Language)
+		}
+	}
+	slices.Sort(languages)
+	if want := []string{"go", "javascript-typescript"}; !slices.Equal(languages, want) {
+		t.Errorf("%s: analyses %v, want %v", file, languages, want)
+	}
+	if secretRef.MatchString(src) {
+		t.Errorf("%s: uses a secret, which a fork pull request doesn't get", file)
+	}
+	if _, ok := doc.On["pull_request_target"]; ok {
+		t.Errorf("%s: runs on pull_request_target, which gives a fork's code a write token", file)
+	}
+	var ci struct {
+		Jobs map[string]struct {
+			Needs needs `yaml:"needs"`
+		} `yaml:"jobs"`
+	}
+	if err := yaml.Unmarshal([]byte(readRepoFile(t, ".github/workflows/ci.yml")), &ci); err != nil {
+		t.Fatalf("ci.yml: %v", err)
+	}
+	for _, need := range ci.Jobs["ci-ok"].Needs {
+		if strings.Contains(strings.ToLower(need), "codeql") {
+			t.Errorf("ci-ok needs %s: CodeQL is not part of ci-ok until its baseline is clean (ADR 0097)", need)
+		}
+	}
+}
+
+// needs is a job's needs:, which is one job name or a list of them.
+type needs []string
+
+func (n *needs) UnmarshalYAML(v *yaml.Node) error {
+	if v.Kind == yaml.ScalarNode {
+		*n = needs{v.Value}
+		return nil
+	}
+	return v.Decode((*[]string)(n))
+}
+
+// secretRef is a reference to a repository secret, as secrets.X or secrets['X'].
+var secretRef = regexp.MustCompile(`secrets\s*[.\[]`)
