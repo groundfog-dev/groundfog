@@ -19,7 +19,7 @@ import (
 const testProject = "test-project"
 
 // start boots an instance running gcs.
-func start(t *testing.T, opts ...emutest.Option) *emutest.Instance {
+func start(t testing.TB, opts ...emutest.Option) *emutest.Instance {
 	t.Helper()
 	return emutest.Start(t, []string{"gcs"}, opts...)
 }
@@ -46,7 +46,7 @@ func inject(inst *emutest.Instance, svc emu.Service) {
 
 // emulatorClient connects through STORAGE_EMULATOR_HOST (per-service port,
 // XML-path reads).
-func emulatorClient(t *testing.T, inst *emutest.Instance) *storage.Client {
+func emulatorClient(t testing.TB, inst *emutest.Instance) *storage.Client {
 	t.Helper()
 	t.Setenv("STORAGE_EMULATOR_HOST", inst.Endpoint("gcs"))
 	c, err := storage.NewClient(context.Background())

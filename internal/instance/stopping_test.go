@@ -51,7 +51,7 @@ func (s *stoppingSvc) ApplySeed(ctx context.Context, _ *yaml.Node, _ string) err
 }
 
 // startSvc returns a started Instance running svc.
-func startSvc(t *testing.T, svc *stoppingSvc) *Instance {
+func startSvc(t testing.TB, svc *stoppingSvc) *Instance {
 	t.Helper()
 	in := newSvc(t, svc)
 	if err := in.Start(context.Background()); err != nil {
@@ -61,7 +61,7 @@ func startSvc(t *testing.T, svc *stoppingSvc) *Instance {
 }
 
 // newSvc returns an Instance running svc, not yet started.
-func newSvc(t *testing.T, svc *stoppingSvc) *Instance {
+func newSvc(t testing.TB, svc *stoppingSvc) *Instance {
 	t.Helper()
 	svc.stopping, svc.release = make(chan struct{}), make(chan struct{})
 	cfg := config.Defaults()

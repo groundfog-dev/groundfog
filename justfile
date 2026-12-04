@@ -74,6 +74,14 @@ race:
     @go run ./internal/devtool need-cgo
     go test -race -timeout 45m ./...
 
+# #1311, ADR 0098: each Go fuzz test (a func Fuzz… in a _test.go) for
+# fuzztime, one after another; their seed corpora run with `just test`. A
+# failing input is left in its package's testdata/fuzz/, where committing
+# it keeps it as a seed.
+[doc("Fuzz each Go fuzz test for fuzztime (`just fuzz 5m`)")]
+fuzz fuzztime="30s":
+    @go run ./internal/devtool fuzz -fuzztime {{ fuzztime }}
+
 # devtool vet checks gofmt and that only Windows builds link go-winio
 # (ADR 0015, #419).
 [doc("Check gofmt, run go vet (with the e2e, compat and conformance build tags too), keep go-winio Windows-only and check ADR numbers")]
