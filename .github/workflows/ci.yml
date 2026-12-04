@@ -76,6 +76,32 @@ jobs:
           just-version: 1.59.0
       - run: just adr
 
+  # #1312, ADR 0099: every commit of a pull request, docs-only ones included,
+  # carries its author's DCO sign-off (git commit -s). Merge commits and
+  # renovate[bot]'s are exempt. Read from the API, not git, so a bot is
+  # known by its GitHub login rather than a name anyone can set. The API
+  # lists at most 250 commits. Not on push: main gets GitHub's squash merge.
+  dco:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # devtool needs only the standard library.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: List the pull request's commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh api --paginate "repos/$REPO/pulls/$PR/commits" > "$RUNNER_TEMP/commits.json"
+      - run: go run ./internal/devtool dco "$RUNNER_TEMP/commits.json"
+
   # #896: the Renovate config is checked only when it changes, with the
   # validator of an exact Renovate release (ADR 0082).
   renovate:
@@ -962,20 +988,26 @@ jobs:
   # The only required check: the matrix legs above report unexpanded names
   # when skipped, so the ruleset requires this job instead. It passes when
   # every job it needs ran green, or when the change touched docs alone and
-  # every job but adr was skipped. perf is left out on purpose (see its
-  # comment).
+  # every job but adr and dco was skipped. perf is left out on purpose (see
+  # its comment).
   ci-ok:
     if: always()
-    needs: [changes, adr, renovate, vulncheck, licences, test, vm-relay, console, console-e2e, e2e, autopilot, compat, tofu, kube-conformance, conformance, action, action-artifacts, platforms]
+    needs: [changes, adr, dco, renovate, vulncheck, licences, test, vm-relay, console, console-e2e, e2e, autopilot, compat, tofu, kube-conformance, conformance, action, action-artifacts, platforms]
     runs-on: ubuntu-26.04
     steps:
       - env:
           NEEDS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
         run: |
           # The jobs that run on every change.
           always='["changes", "adr"]'
           bad=$(jq -r --argjson always "$always" 'to_entries[] | select(.key | IN($always[])) | select(.value.result != "success") | "\(.key): \(.value.result)"' <<<"$NEEDS")
           test -z "$bad" || { echo "::error::$bad"; exit 1; }
+          # dco runs on every pull request and on no push.
+          want=skipped
+          test "$EVENT" = pull_request && want=success
+          got=$(jq -r .dco.result <<<"$NEEDS")
+          test "$got" = "$want" || { echo "::error::dco: want $want, got $got"; exit 1; }
           # Each of these runs when its own paths filter matches, whatever
           # else changed: job=filter.
           for gate in renovate=renovate vulncheck=gomod licences=deps; do
@@ -986,7 +1018,7 @@ jobs:
             test "$got" = "$want" || { echo "::error::$job: want $want, got $got"; exit 1; }
           done
           # The rest run when code changes; the jobs above are checked already.
-          gatedElsewhere='["changes", "adr", "renovate", "vulncheck", "licences"]'
+          gatedElsewhere='["changes", "adr", "dco", "renovate", "vulncheck", "licences"]'
           want=skipped
           test "$(jq -r .changes.outputs.code <<<"$NEEDS")" = true && want=success
           bad=$(jq -r --arg want "$want" --argjson gatedElsewhere "$gatedElsewhere" 'to_entries[] | select(.key | IN($gatedElsewhere[]) | not) | select(.value.result != $want) | "\(.key): \(.value.result)"' <<<"$NEEDS")
