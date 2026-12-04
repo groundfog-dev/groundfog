@@ -1,6 +1,7 @@
 package fault
 
 import (
+	"math"
 	"testing"
 
 	"google.golang.org/grpc/codes"
@@ -62,5 +63,23 @@ func TestMatch(t *testing.T) {
 	s.Remove("")
 	if len(s.List()) != 0 {
 		t.Error("clear failed")
+	}
+}
+
+// A probability outside [0,1] is refused, NaN included: a YAML seed file
+// can spell one (.nan), which no comparison with 0 or 1 catches, and the
+// rule could then not be exported (#1311).
+func TestAddRefusesProbabilityOutsideRange(t *testing.T) {
+	for _, p := range []float64{-0.1, 1.1, math.NaN(), math.Inf(1), math.Inf(-1)} {
+		var s Set
+		if _, err := s.Add(Rule{Drop: true, Probability: p}); err == nil {
+			t.Errorf("probability %v: added", p)
+		}
+	}
+	for _, p := range []float64{0, 0.5, 1} {
+		var s Set
+		if _, err := s.Add(Rule{Drop: true, Probability: p}); err != nil {
+			t.Errorf("probability %v: %v", p, err)
+		}
 	}
 }

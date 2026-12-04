@@ -20,13 +20,13 @@ import (
 // createIAM is an Instance at an IAM enforcement level, with tokens for its
 // Principals, for exercising object-write permissions (#1243).
 type createIAM struct {
-	t     *testing.T
+	t     testing.TB
 	inst  *emutest.Instance
 	keys  emu.ServiceAccountKeys
 	owner string
 }
 
-func newCreateIAM(t *testing.T, opts ...emutest.Option) *createIAM {
+func newCreateIAM(t testing.TB, opts ...emutest.Option) *createIAM {
 	t.Helper()
 	inst := start(t, opts...)
 	svc, _ := inst.Internal().Env.Lookup("iam")

@@ -1,0 +1,45 @@
+name: fuzz
+# #1311, #1303, ADR 0098: each Go fuzz test (`just fuzz`) for a while, on
+# the parsers of untrusted input: 30s each on a pull request or a push to
+# main, 5m each weekly. Their seed corpora run with every `go test`, in
+# ci.yml, which blocks a merge; this exploration doesn't: ci-ok does not
+# wait on it, so a new finding fails only this workflow. A failing input
+# is uploaded; committed in its package's testdata/fuzz/, it is a seed.
+# It uses no secrets, so it runs on fork pull requests too.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**/*.md", "docs/**"]
+  pull_request:
+    paths-ignore: ["**/*.md", "docs/**"]
+  schedule:
+    - cron: "23 7 * * 1"
+  workflow_dispatch:
+
+# ADR 0096: read-only.
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-go
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: 1.59.0
+      - run: just fuzz ${{ github.event_name == 'schedule' && '5m' || '30s' }}
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-failures
+          path: "**/testdata/fuzz/**"
+          if-no-files-found: ignore

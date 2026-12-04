@@ -21,6 +21,7 @@ var commands = map[string]func(args []string) error{
 	"docker-arch":      runDockerArch,
 	"doctor":           runDoctor,
 	"echo-image-check": runEchoImageCheck,
+	"fuzz":             runFuzz,
 	"helper-images":    runHelperImages,
 	"image-check":      runImageCheck,
 	"image-report":     runImageReport,

@@ -88,7 +88,7 @@ func (s *Set) Add(r Rule) (Rule, error) {
 			return r, fmt.Errorf("unknown code %q", r.Code)
 		}
 	}
-	if r.Probability < 0 || r.Probability > 1 {
+	if !(r.Probability >= 0 && r.Probability <= 1) { // NaN too (#1311)
 		return r, fmt.Errorf("probability must be in [0,1]")
 	}
 	if r.Code == "" && r.Latency == 0 && !r.Drop {

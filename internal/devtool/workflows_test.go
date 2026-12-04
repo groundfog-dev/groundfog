@@ -2,6 +2,7 @@ package main
 
 import (
 	"maps"
+	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -123,11 +124,6 @@ func TestCodeQLAdvisory(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(src), &doc); err != nil {
 		t.Fatalf("%s: %v", file, err)
 	}
-	for _, event := range []string{"pull_request", "schedule"} {
-		if _, ok := doc.On[event]; !ok {
-			t.Errorf("%s: does not run on %s", file, event)
-		}
-	}
 	var languages []string
 	for _, job := range doc.Jobs {
 		for _, inc := range job.Strategy.Matrix.Include {
@@ -138,11 +134,49 @@ func TestCodeQLAdvisory(t *testing.T) {
 	if want := []string{"go", "javascript-typescript"}; !slices.Equal(languages, want) {
 		t.Errorf("%s: analyses %v, want %v", file, languages, want)
 	}
+	checkAdvisory(t, file, src, doc.On, "codeql", "CodeQL is not part of ci-ok until its baseline is clean (ADR 0097)")
+}
+
+// TestFuzzAdvisory: the fuzz workflow runs `just fuzz` on pull requests and
+// weekly, with no secrets, and ci-ok doesn't wait on it; the repository
+// has the 3 to 5 fuzz tests #1311 asked for, at least (ADR 0098).
+func TestFuzzAdvisory(t *testing.T) {
+	const file = ".github/workflows/fuzz.yml"
+	src := readRepoFile(t, file)
+	var doc struct {
+		On map[string]any `yaml:"on"`
+	}
+	if err := yaml.Unmarshal([]byte(src), &doc); err != nil {
+		t.Fatalf("%s: %v", file, err)
+	}
+	if !regexp.MustCompile(`(?m)^\s+- run: just fuzz\b`).MatchString(src) {
+		t.Errorf("%s: does not run just fuzz", file)
+	}
+	checkAdvisory(t, file, src, doc.On, "fuzz", "fuzzing is advisory (ADR 0098)")
+	targets, err := fuzzTargets(os.DirFS("../.."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(targets) < 3 {
+		t.Errorf("%d fuzz tests, want at least 3 (#1311): %v", len(targets), targets)
+	}
+}
+
+// checkAdvisory: the workflow file, src, whose on: is on, runs on pull
+// requests and weekly, also for forks: on no pull_request_target and with
+// no secrets. ci-ok needs no job whose name holds job, which why explains.
+func checkAdvisory(t *testing.T, file, src string, on map[string]any, job, why string) {
+	t.Helper()
+	for _, event := range []string{"pull_request", "schedule"} {
+		if _, ok := on[event]; !ok {
+			t.Errorf("%s: does not run on %s", file, event)
+		}
+	}
+	if _, ok := on["pull_request_target"]; ok {
+		t.Errorf("%s: runs on pull_request_target, which gives a fork's code a write token", file)
+	}
 	if secretRef.MatchString(src) {
 		t.Errorf("%s: uses a secret, which a fork pull request doesn't get", file)
-	}
-	if _, ok := doc.On["pull_request_target"]; ok {
-		t.Errorf("%s: runs on pull_request_target, which gives a fork's code a write token", file)
 	}
 	var ci struct {
 		Jobs map[string]struct {
@@ -153,8 +187,8 @@ func TestCodeQLAdvisory(t *testing.T) {
 		t.Fatalf("ci.yml: %v", err)
 	}
 	for _, need := range ci.Jobs["ci-ok"].Needs {
-		if strings.Contains(strings.ToLower(need), "codeql") {
-			t.Errorf("ci-ok needs %s: CodeQL is not part of ci-ok until its baseline is clean (ADR 0097)", need)
+		if strings.Contains(strings.ToLower(need), job) {
+			t.Errorf("ci-ok needs %s: %s", need, why)
 		}
 	}
 }

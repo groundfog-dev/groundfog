@@ -24,7 +24,7 @@ import (
 )
 
 // do sends a raw request and returns status, headers and body.
-func do(t *testing.T, method, url string, body io.Reader, hdr map[string]string) (int, http.Header, []byte) {
+func do(t testing.TB, method, url string, body io.Reader, hdr map[string]string) (int, http.Header, []byte) {
 	t.Helper()
 	req, err := http.NewRequest(method, url, body)
 	if err != nil {

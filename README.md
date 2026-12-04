@@ -1963,6 +1963,7 @@ shell it refuses the token with a universe mismatch. Its `--universe-domain` can
 ```sh
 just agent         # the Sidecar agent, bin/gcpemu-linux-<arch> (needed off linux)
 just vet race      # gofmt, vet, tests with -race
+just fuzz          # each Go fuzz test for 30s (`just fuzz 5m`); their seeds run with the tests (ADR 0098)
 just release       # static binaries for linux/darwin/windows × amd64/arm64, with the Web console
 just cross         # the same binaries without building the console (no Node.js)
 just cross-host    # only this host's binary, dist/gcpemu-<os>-<arch>[.exe]
