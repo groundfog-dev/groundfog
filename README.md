@@ -1652,20 +1652,24 @@ signs `SHA256SUMS`, which covers every binary. Each binary also has an SPDX SBOM
 
 ```sh
 cosign verify-blob --bundle SHA256SUMS.sigstore.json \
-  --certificate-identity-regexp '^https://github.com/linuxuser586/gcpemu/.github/workflows/release.yml@refs/tags/v' \
+  --certificate-identity-regexp '^https://github.com/(linuxuser586/gcpemu|groundfog-dev/groundfog)/.github/workflows/release.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
 gh attestation verify gcpemu-linux-amd64 --repo linuxuser586/gcpemu
 ```
 
+The identity accepts both `linuxuser586/gcpemu` and `groundfog-dev/groundfog`, the repository's home
+after its move, since past releases keep their original signer. Attestations belong to the repository that made them: for a release made after the move, pass
+`--repo groundfog-dev/groundfog` to `gh attestation verify`.
+
 The image is signed by digest in both registries (replace `X.Y.Z` with the version):
 
 ```sh
 cosign verify \
-  --certificate-identity-regexp '^https://github.com/linuxuser586/gcpemu/.github/workflows/release.yml@refs/tags/v' \
+  --certificate-identity-regexp '^https://github.com/(linuxuser586/gcpemu|groundfog-dev/groundfog)/.github/workflows/release.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com docker.io/linuxuser586/gcpemu:X.Y.Z
 cosign verify \
-  --certificate-identity-regexp '^https://github.com/linuxuser586/gcpemu/.github/workflows/release.yml@refs/tags/v' \
+  --certificate-identity-regexp '^https://github.com/(linuxuser586/gcpemu|groundfog-dev/groundfog)/.github/workflows/release.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com ghcr.io/linuxuser586/gcpemu:X.Y.Z
 ```
 

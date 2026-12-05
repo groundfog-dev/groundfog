@@ -82,9 +82,12 @@ Releases are Signed releases (NFR-SEC-005). The release workflow signs `SHA256SU
 publishes the Sigstore bundle as `SHA256SUMS.sigstore.json`. On every run, cache hits included,
 the action fetches that bundle and verifies it against the exact bytes of `SHA256SUMS`, with
 Sigstore's trusted root fetched through TUF. The signer must be exactly
-`https://github.com/linuxuser586/gcpemu/.github/workflows/release.yml@refs/tags/<tag>`, for
-the tag being installed, issued by `https://token.actions.githubusercontent.com`. A bundle
-signed for another tag, another workflow or another repository is rejected.
+`https://github.com/linuxuser586/gcpemu/.github/workflows/release.yml@refs/tags/<tag>` or, once
+the repository moves to `groundfog-dev/groundfog`,
+`https://github.com/groundfog-dev/groundfog/.github/workflows/release.yml@refs/tags/<tag>`, for
+the tag being installed, issued by `https://token.actions.githubusercontent.com`. Past releases
+keep the first signer, and this action accepts both, so a pinned copy keeps working after the
+move. A bundle signed for another tag, another workflow or another repository is rejected.
 
 - **v0.10.0 and later** are always Signed releases. A missing bundle, a bad signature, a signer mismatch,
   or a failure to reach Sigstore or the release fails the step.

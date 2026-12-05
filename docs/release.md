@@ -70,14 +70,19 @@ them until the job is re-run. Re-run the image job on its own: it pushes the tag
 the digest they then name. Re-running it is safe even after a partial signing.
 
 The signer is `https://github.com/linuxuser586/gcpemu/.github/workflows/release.yml@refs/tags/vX.Y.Z`
-with issuer `https://token.actions.githubusercontent.com`. To verify a release, with
+with issuer `https://token.actions.githubusercontent.com`. Once the repository moves to
+`groundfog-dev/groundfog`, new releases are signed as
+`https://github.com/groundfog-dev/groundfog/.github/workflows/release.yml@refs/tags/vX.Y.Z`, while
+past releases keep the old signer. Every cosign check below, and setup-gcpemu, accepts either
+owner. Attestations belong to the repository that made them: for a release made after the move, pass
+`--repo groundfog-dev/groundfog` to `gh attestation verify`. To verify a release, with
 [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) and the
 [GitHub CLI](https://cli.github.com/), in a directory holding the downloaded `SHA256SUMS`,
 `SHA256SUMS.sigstore.json` and binaries:
 
 ```sh
 cosign verify-blob --bundle SHA256SUMS.sigstore.json \
-  --certificate-identity-regexp '^https://github.com/linuxuser586/gcpemu/.github/workflows/release.yml@refs/tags/v' \
+  --certificate-identity-regexp '^https://github.com/(linuxuser586/gcpemu|groundfog-dev/groundfog)/.github/workflows/release.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
 gh attestation verify gcpemu-linux-amd64 --repo linuxuser586/gcpemu
@@ -89,13 +94,13 @@ The last command checks the SBOM attestation rather than the provenance. For the
 
 ```sh
 cosign verify \
-  --certificate-identity-regexp '^https://github.com/linuxuser586/gcpemu/.github/workflows/release.yml@refs/tags/v' \
+  --certificate-identity-regexp '^https://github.com/(linuxuser586/gcpemu|groundfog-dev/groundfog)/.github/workflows/release.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com docker.io/linuxuser586/gcpemu:X.Y.Z
 cosign verify \
-  --certificate-identity-regexp '^https://github.com/linuxuser586/gcpemu/.github/workflows/release.yml@refs/tags/v' \
+  --certificate-identity-regexp '^https://github.com/(linuxuser586/gcpemu|groundfog-dev/groundfog)/.github/workflows/release.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com ghcr.io/linuxuser586/gcpemu:X.Y.Z
 cosign verify \
-  --certificate-identity-regexp '^https://github.com/linuxuser586/gcpemu/.github/workflows/release.yml@refs/tags/v' \
+  --certificate-identity-regexp '^https://github.com/(linuxuser586/gcpemu|groundfog-dev/groundfog)/.github/workflows/release.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com docker.io/linuxuser586/gcpemu-echo:X.Y.Z
 ```
 
