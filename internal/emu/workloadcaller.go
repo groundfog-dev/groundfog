@@ -54,10 +54,11 @@ func NoCredentials(ctx context.Context) bool {
 // that owns its route claimed.
 type claimedKey struct{}
 
-// WithClaimedCredentials marks ctx as a request whose Authorization header
-// the Service that owns its route verifies itself, such as a Cloud Storage
-// request signature (ADR 0093). Forwarded over a link, it keeps that header
-// for the Instance that holds the key.
+// WithClaimedCredentials marks ctx as a request whose Credentials the
+// Service that owns its route verifies itself, such as a Cloud Storage
+// request signature in its Authorization header or query string (ADR 0093,
+// #1353). Forwarded over a link, it keeps the Authorization header for the
+// Instance that holds the key; a query signature travels in the URL.
 func WithClaimedCredentials(ctx context.Context) context.Context {
 	return context.WithValue(ctx, claimedKey{}, true)
 }

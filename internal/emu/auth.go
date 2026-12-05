@@ -41,13 +41,15 @@ func PrincipalFrom(ctx context.Context) Principal {
 
 // CallInfo collects what the request log reports about a call beyond its
 // method and status (FR-CORE-061): the resource whose permission was
-// checked first. It also carries the call's Service and method, for the
-// denial log.
+// checked first, and the Principal a Service resolved from Credentials it
+// claimed. It also carries the call's Service and method, for the denial
+// log.
 type CallInfo struct {
-	mu       sync.Mutex
-	resource string
-	service  string
-	method   string
+	mu        sync.Mutex
+	resource  string
+	principal Principal
+	service   string
+	method    string
 }
 
 type callInfoKey struct{}
@@ -69,6 +71,27 @@ func NoteResource(ctx context.Context, resource string) {
 		ci.resource = resource
 	}
 	ci.mu.Unlock()
+}
+
+// NotePrincipal records p as the Principal the Service resolved for the
+// call from Credentials it claimed and verified itself, such as a signed
+// URL's signer (ADR 0093), for the Request log to name instead of the one
+// the API gateway passed the call on as.
+func NotePrincipal(ctx context.Context, p Principal) {
+	ci, _ := ctx.Value(callInfoKey{}).(*CallInfo)
+	if ci == nil {
+		return
+	}
+	ci.mu.Lock()
+	ci.principal = p
+	ci.mu.Unlock()
+}
+
+// Principal returns the Principal NotePrincipal recorded, or "" for none.
+func (ci *CallInfo) Principal() Principal {
+	ci.mu.Lock()
+	defer ci.mu.Unlock()
+	return ci.principal
 }
 
 // SetCall records the Service and method of the call, as the Request log
