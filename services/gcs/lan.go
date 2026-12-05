@@ -53,19 +53,31 @@ func readBucket(p string) string {
 // refuses when malformed). The LAN listeners ask it before refusing a
 // request without credentials they can resolve.
 func (s *Service) Signed(r *http.Request) bool {
+	return xmlAPI(r.URL.EscapedPath()) && (querySigned(r) || headerSigParams(r) != nil)
+}
+
+// ClaimsCredentials reports whether Cloud Storage verifies r's Credentials
+// itself, on an XML API path, which serveXML attributes to the signer or
+// refuses (ADR 0093): its Authorization header when it is a V4 signature,
+// or, with no Authorization header, a V4 signature in its query, a signed
+// URL's, malformed ones included (#1353). The API gateway asks it before
+// refusing Credentials it cannot resolve, or a Workload caller's request
+// as sending none.
+func (s *Service) ClaimsCredentials(r *http.Request) bool {
 	if !xmlAPI(r.URL.EscapedPath()) {
 		return false
 	}
-	q, err := signedURLParams(r.URL.Query())
-	return q != nil || err != nil || s.ClaimsCredentials(r)
+	if r.Header.Get("Authorization") != "" {
+		return headerSigParams(r) != nil
+	}
+	return querySigned(r)
 }
 
-// ClaimsCredentials reports whether Cloud Storage verifies r's
-// Authorization header itself: a V4 header signature on an XML API path,
-// which serveXML attributes to the signer or refuses (ADR 0093). The API
-// gateway asks it before refusing Credentials it cannot resolve.
-func (s *Service) ClaimsCredentials(r *http.Request) bool {
-	return xmlAPI(r.URL.EscapedPath()) && headerSigParams(r) != nil
+// querySigned reports whether r's query carries V4 signature parameters,
+// well-formed or not.
+func querySigned(r *http.Request) bool {
+	q, err := signedURLParams(r.URL.Query())
+	return q != nil || err != nil
 }
 
 // xmlAPI reports whether the escaped path p is the XML API's rather than

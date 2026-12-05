@@ -19,6 +19,7 @@ import (
 
 	"github.com/linuxuser586/gcpemu/internal/config"
 	"github.com/linuxuser586/gcpemu/internal/emu"
+	"github.com/linuxuser586/gcpemu/internal/reqlog"
 )
 
 const (
@@ -38,9 +39,13 @@ func (tokenAuthn) Authenticate(_ context.Context, tok string) (emu.Principal, er
 	return "", emu.ErrUnknownToken
 }
 
-// signingService is a Service that verifies a request's Authorization
-// itself when it is a V4 signature on a path under /xml/, as Cloud Storage
-// does on its XML API (ADR 0093).
+// signingService is a Service that verifies a request's Credentials itself
+// when they are a V4 signature on a path under /xml/, in the Authorization
+// header or, without one, in the query string, as Cloud Storage does on
+// its XML API (ADR 0093); a query signature "valid" is credsSA's, as the
+// handler records for the Request log. Its handler answers with the
+// Principal it ran as, marked when the request is a Workload caller's
+// without credentials.
 type signingService struct{}
 
 func (signingService) Name() string                { return "signer" }
@@ -52,13 +57,30 @@ func (signingService) Reset(context.Context) error { return nil }
 func (signingService) ResetDone()                  {}
 func (signingService) Register(r emu.Router) error {
 	r.Mount("signer", nil, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("X-Goog-Signature") == "valid" {
+			emu.NotePrincipal(r.Context(), credsSA)
+			r = r.WithContext(emu.WithPrincipal(r.Context(), credsSA))
+		}
 		_, _ = w.Write([]byte(emu.PrincipalFrom(r.Context())))
+		if emu.NoCredentials(r.Context()) {
+			_, _ = w.Write([]byte(noCredsMark))
+		}
 	}))
 	return nil
 }
 func (signingService) ClaimsCredentials(r *http.Request) bool {
-	return strings.HasPrefix(r.URL.Path, "/xml/") && strings.HasPrefix(r.Header.Get("Authorization"), "GOOG4-")
+	if !strings.HasPrefix(r.URL.Path, "/xml/") {
+		return false
+	}
+	if a := r.Header.Get("Authorization"); a != "" {
+		return strings.HasPrefix(a, "GOOG4-")
+	}
+	return r.URL.Query().Has("X-Goog-Signature")
 }
+
+// noCredsMark follows the Principal in signingService's answer to a
+// Workload caller's request without credentials.
+const noCredsMark = " (no credentials)"
 
 // credsGateway is a gateway under IAM mode that knows credsTok and has
 // signingService registered, plus a plain handler at /v1/.
@@ -67,7 +89,7 @@ func credsGateway(t *testing.T, mode string) *Gateway {
 	log := slog.New(slog.DiscardHandler)
 	auth := emu.NewPolicyAuthorizer(mode, log)
 	auth.Install(tokenAuthn{}, nil)
-	g := New(&emu.Env{Config: &config.Config{DefaultPrincipal: credsDefault}, Auth: auth, Log: log}, nil)
+	g := New(&emu.Env{Config: &config.Config{DefaultPrincipal: credsDefault}, Auth: auth, Log: log}, reqlog.New(16, log))
 	if err := g.Register(signingService{}); err != nil {
 		t.Fatal(err)
 	}
@@ -296,6 +318,61 @@ func TestDelegatedClaimedCredentials(t *testing.T) {
 		g.ServeHTTP(w, r)
 		if w.Code != tc.code || claimed != tc.claimed {
 			t.Errorf("%s: %q = %d, claimed %v; want %d, claimed %v (%s)", tc.mode, tc.authz, w.Code, claimed, tc.code, tc.claimed, w.Body)
+		}
+	}
+}
+
+// A signed URL's query signature is Credentials (#1353): a Workload
+// caller that sends one where the owning Service claims it is not a
+// caller without credentials, locally or for a Delegated Project, under
+// enforce. Without one, or where the Service doesn't claim it, the
+// request still has no credentials (ADR 0092).
+func TestWorkloadCallerClaimedQuerySignature(t *testing.T) {
+	const sig = "?X-Goog-Algorithm=GOOG4-HMAC-SHA256&X-Goog-Signature=00"
+	serve := func(g *Gateway, target string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(http.MethodGet, target, nil)
+		r = r.WithContext(emu.WithWorkloadCaller(r.Context()))
+		w := httptest.NewRecorder()
+		g.ServeHTTP(w, r)
+		return w
+	}
+	g := credsGateway(t, config.IAMEnforce)
+	for target, want := range map[string]string{
+		"/signer/xml/obj" + sig:  credsDefault,
+		"/signer/xml/obj":        credsDefault + noCredsMark,
+		"/signer/json/obj" + sig: credsDefault + noCredsMark,
+	} {
+		if w := serve(g, target); w.Code != http.StatusOK || w.Body.String() != want {
+			t.Errorf("workload %s = %d %q, want 200 %q", target, w.Code, w.Body, want)
+		}
+	}
+
+	var claimed bool
+	g.SetLinks(claimLinks{fakeLinks{delegated: map[string]string{"team-shared": "office"}}, &claimed})
+	if w := serve(g, "/signer/xml/projects/team-shared/obj"+sig); w.Code != http.StatusOK || w.Header().Get("Forwarded-To") != "office" {
+		t.Errorf("workload signed URL for a Delegated Project = %d %s, want forwarded to the office", w.Code, w.Body)
+	}
+	if w := serve(g, "/signer/xml/projects/team-shared/obj"); w.Code != http.StatusUnauthorized || !strings.Contains(w.Body.String(), "CREDENTIALS_MISSING") {
+		t.Errorf("workload request without credentials for a Delegated Project = %d %s, want 401 CREDENTIALS_MISSING", w.Code, w.Body)
+	}
+}
+
+// The Request log names the Principal the Service resolved from Credentials
+// it claimed, such as a signed URL's signer, rather than the Default
+// principal the API gateway passed the request on as (#1353).
+func TestRequestLogNamesClaimedSigner(t *testing.T) {
+	g := credsGateway(t, config.IAMEnforce)
+	for target, want := range map[string]string{
+		"/signer/xml/obj?X-Goog-Signature=valid": credsSA,
+		"/signer/xml/obj?X-Goog-Signature=bad":   credsDefault,
+	} {
+		g.log.Clear()
+		if code, body := credsREST(g, target, ""); code != http.StatusOK {
+			t.Fatalf("%s = %d %s", target, code, body)
+		}
+		es := g.log.Entries("signer")
+		if len(es) != 1 || es[0].Principal != want {
+			t.Errorf("%s logged %+v, want one entry naming %s", target, es, want)
 		}
 	}
 }

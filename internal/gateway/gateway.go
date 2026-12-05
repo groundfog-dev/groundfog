@@ -271,12 +271,15 @@ func withCaller(ctx context.Context, p emu.Principal, missing bool) context.Cont
 // Auth.Check refuses under enforce (ADR 0092). Endpoints that check no
 // permission, such as token exchanges, still serve it.
 //
-// Any other Authorization header authz is Credentials (ADR 0093). A Bearer
-// token, its scheme matched in any case, is resolved here. Other
+// Any other Authorization header authz is Credentials (ADR 0093), and so
+// is a signature in the query string, such as a signed URL's (#1353). A
+// Bearer token, its scheme matched in any case, is resolved here. Other
 // Credentials go on as the Default principal's when the Service that owns
 // the route claims them, as claimed (nil for none) reports, for that
-// Service to resolve. Credentials that resolve to no Principal have failed:
-// refused under enforce, the Default principal's otherwise.
+// Service to resolve; a request without an Authorization header whose
+// Credentials are claimed is not missing them. Credentials that resolve to
+// no Principal have failed: refused under enforce, the Default principal's
+// otherwise.
 func (g *Gateway) principal(ctx context.Context, authz string, claimed func() bool) (p emu.Principal, missing bool, err error) {
 	def := emu.Principal(g.env.Config.DefaultPrincipal)
 	if _, p, ok := emu.AssertedBy(ctx); ok {
@@ -285,6 +288,10 @@ func (g *Gateway) principal(ctx context.Context, authz string, claimed func() bo
 	scheme, tok, _ := strings.Cut(authz, " ")
 	bearer := strings.EqualFold(scheme, "Bearer")
 	switch {
+	case authz == "" && claimed != nil && claimed():
+		// Credentials outside the Authorization header, such as a signed
+		// URL's query signature, that the Service resolves (#1353).
+		return def, false, nil
 	case authz == "", bearer && tok == "owner": // "owner" is the Pub/Sub emulator convention
 		return def, emu.WorkloadCaller(ctx), nil
 	case bearer && tok != "":
@@ -309,10 +316,11 @@ func (g *Gateway) principal(ctx context.Context, authz string, claimed func() bo
 }
 
 // Claimer is the optional hook by which a Service claims the Credentials
-// it verifies itself (ADR 0093), such as Cloud Storage's V4 header
-// signatures on its XML API. ClaimsCredentials reports whether the Service
-// verifies r's Authorization header, r being the request as its handler
-// sees it. Register discovers it.
+// it verifies itself (ADR 0093), such as Cloud Storage's V4 signatures on
+// its XML API. ClaimsCredentials reports whether the Service verifies r's
+// Credentials: its Authorization header when it has one, otherwise
+// Credentials elsewhere in r, such as a signed URL's query signature
+// (#1353); r is the request as its handler sees it. Register discovers it.
 type Claimer interface {
 	ClaimsCredentials(r *http.Request) bool
 }
@@ -583,7 +591,7 @@ func (g *Gateway) Middleware(service string, h http.Handler) http.Handler {
 		sw.answerCutOff()
 		g.log.Add(reqlog.Entry{
 			Time: start, Service: service, Protocol: "http",
-			Method: r.Method + " " + r.URL.Path, Resource: ci.Resource(), Principal: string(p),
+			Method: r.Method + " " + r.URL.Path, Resource: ci.Resource(), Principal: string(cmp.Or(ci.Principal(), p)),
 			Status: sw.status, LatencyMS: ms(timer.Elapsed()),
 			Bodies: &reqlog.Bodies{
 				Request:  reqBody.Body(r.Header.Get("Content-Type")),

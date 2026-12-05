@@ -355,7 +355,7 @@ A rule that makes matching requests fail, drop or slow down on purpose. Using th
 The identity a request is attributed to for IAM checks.
 
 **Credentials**:
-Any non-empty Authorization header, whatever its scheme. A request signature, such as Cloud Storage's `GOOG4-HMAC-SHA256`, is Credentials that the Service verifying it resolves, not the API gateway. Credentials that resolve to no Principal have *failed*. A request with failed credentials is refused when IAM enforces or on a LAN listener, and is otherwise the Default principal's.
+Any non-empty Authorization header, whatever its scheme, or a request signature in the query string (a signed URL). A request signature, such as Cloud Storage's `GOOG4-HMAC-SHA256` in either place, is Credentials that the Service verifying it resolves, not the API gateway. Credentials that resolve to no Principal have *failed*. A request with failed credentials is refused when IAM enforces or on a LAN listener, and is otherwise the Default principal's.
 _Avoid_: auth header, token (a Bearer token is one kind of Credentials)
 
 **Default principal**:

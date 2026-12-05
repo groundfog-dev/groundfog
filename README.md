@@ -1179,7 +1179,9 @@ Endpoint override. To opt a namespace or a pod out, label it `gcpemu.dev/inject=
 Under `--iam-mode enforce`, pods and Build steps must sign in, as on GCP: with Workload
 Identity, with a node or Build service account through the metadata server, or with a key. A
 pod's request without credentials, or with the `owner` token, is refused with 401
-`CREDENTIALS_MISSING` on the API gateway and a Bearer challenge on the registry. Under `audit`
+`CREDENTIALS_MISSING` on the API gateway and a Bearer challenge on the registry. A Cloud Storage
+V4 signed URL is credentials: the signature alone decides, by the signer's permissions, and the
+Request log names the signer. Under `audit`
 it is still the Default principal, and the Instance logs that `enforce` would refuse it. The
 Workload front-end relays and registry proxies of GKE nodes and the Build agent reach Service
 endpoints of their own, `frontend-workload` and `ar-workload`, which mark their requests as a

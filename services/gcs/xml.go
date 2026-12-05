@@ -102,6 +102,7 @@ func (s *Service) xmlAuth(r *http.Request, bucket, object string) (context.Conte
 	if err != nil {
 		return nil, err
 	}
+	emu.NotePrincipal(r.Context(), who) // for the Request log (#1353)
 	return emu.WithPrincipal(r.Context(), who), nil
 }
 
