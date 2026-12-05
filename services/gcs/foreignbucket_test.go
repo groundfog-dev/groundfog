@@ -69,6 +69,14 @@ func TestForeignBucketWorkloadCaller(t *testing.T) {
 	h.grant("held-public", binding("roles/storage.objectViewer", "allUsers", ""))
 
 	checkForeign(t, send, "enforce")
+	const foreignObject = "//storage.googleapis.com/projects/_/buckets/proxy-golang-org-prod/objects/obj"
+	logged := false
+	for _, e := range h.inst.Internal().Log.Entries("") {
+		logged = logged || e.Method == "GET /storage/v1/b/proxy-golang-org-prod/o/obj" && e.Resource == foreignObject
+	}
+	if !logged {
+		t.Errorf("the Request log does not name %s for a GET of it", foreignObject)
+	}
 	for _, path := range []string{"/held/src", "/held/missing", "/storage/v1/b/held/o/src?alt=media"} {
 		if code, b := send("GET", path); code != http.StatusUnauthorized {
 			t.Errorf("enforce: GET %s on a bucket the Instance holds = %d %s, want 401", path, code, b)

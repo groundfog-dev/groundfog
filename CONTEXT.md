@@ -199,7 +199,7 @@ A client on the host that reaches an Instance's Data plane at a loopback address
 _Avoid_: local client
 
 **Workload caller**:
-A caller running in a container the Instance runs on a user's behalf, such as a GKE pod or a Cloud Build step, whose request reaches the Google front end or the registry through a relay or proxy the Instance put there. Under `enforce`, it is never the Default principal: a request without credentials, or with the `owner` token, is refused. A request on a bucket the Instance doesn't have is answered 404, as on GCP, whatever its credentials. The host-mode container and the Registry relay carry Host clients' traffic, not Workload callers'.
+A caller running in a container the Instance runs on a user's behalf, such as a GKE pod or a Cloud Build step, whose request reaches the Google front end or the registry through a relay or proxy the Instance put there. Under `enforce`, it is never the Default principal: a request without credentials, or with the `owner` token, is refused. A request on a bucket the Instance doesn't have is answered 404, as on GCP, whatever its credentials, once any request signature Cloud Storage verifies has passed. The host-mode container and the Registry relay carry Host clients' traffic, not Workload callers'.
 _Avoid_: cluster traffic, in-cluster client, pod traffic
 
 **VM-side client**:

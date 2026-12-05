@@ -97,6 +97,7 @@ func (s *Service) check(ctx context.Context, permission, resource string) error 
 		return nil
 	}
 	if bucket, ok := resourceBucket(resource); ok && !s.bucketMayExist(bucket) {
+		emu.NoteResource(ctx, resource)
 		return errBucketNotFound()
 	}
 	return s.env.Auth.Check(ctx, permission, resource)
