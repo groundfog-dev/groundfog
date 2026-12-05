@@ -265,3 +265,61 @@ func TestDCOJob(t *testing.T) {
 		t.Errorf("ci-ok: its check does not name dco, so it would hold dco to the code paths filter")
 	}
 }
+
+// TestForkPRsUnprivileged: fork pull requests run every CI job on
+// GitHub-hosted runners with nothing from a maintainer but first-run
+// approval (#1299, #1313). So no workflow runs on pull_request_target,
+// which hands a fork's code a write token and the secrets, and a workflow
+// that runs on pull_request uses no secret, which a fork doesn't get.
+// ci.yml's header comment states the rule where a workflow author sees it.
+func TestForkPRsUnprivileged(t *testing.T) {
+	for _, file := range workflowFiles(t) {
+		src := readRepoFile(t, file)
+		var doc struct {
+			On any `yaml:"on"`
+		}
+		if err := yaml.Unmarshal([]byte(src), &doc); err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+		events := triggers(doc.On)
+		if slices.Contains(events, "pull_request_target") {
+			t.Errorf("%s: runs on pull_request_target, which gives a fork's code a write token and the secrets", file)
+		}
+		if slices.Contains(events, "pull_request") && secretRef.MatchString(src) {
+			t.Errorf("%s: runs on pull_request and uses a secret, which a fork pull request doesn't get", file)
+		}
+	}
+	var header []string
+	for _, line := range strings.Split(readRepoFile(t, ".github/workflows/ci.yml"), "\n") {
+		if !strings.HasPrefix(line, "#") {
+			break
+		}
+		header = append(header, line)
+	}
+	h := strings.Join(header, "\n")
+	for _, want := range []string{"pull_request_target", "secret", "first-time contributor"} {
+		if !strings.Contains(h, want) {
+			t.Errorf("ci.yml: header comment does not state the fork pull request rule: no %q", want)
+		}
+	}
+}
+
+// triggers are the events a workflow's on: names, which is one event, a
+// list of them, or a map from event to its filters.
+func triggers(on any) []string {
+	switch v := on.(type) {
+	case string:
+		return []string{v}
+	case []any:
+		var s []string
+		for _, e := range v {
+			if e, ok := e.(string); ok {
+				s = append(s, e)
+			}
+		}
+		return s
+	case map[string]any:
+		return slices.Sorted(maps.Keys(v))
+	}
+	return nil
+}
