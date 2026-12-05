@@ -1,0 +1,27 @@
+name: Feature or idea
+description: Suggest something new for gcpemu that isn't a gap in an existing Product.
+labels: [needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A new Product, an API surface or a behaviour change starts here. Wait until triage marks the issue `ready-for-human` before you write code for it.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What you'd like gcpemu to do.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Workarounds or other approaches you have considered.

@@ -1,3 +1,13 @@
+# Fork pull requests (#1299, #1313): every job here, e2e included, runs on
+# a fork's pull request on GitHub-hosted runners, so a contributor needs
+# nothing from a maintainer beyond the approval GitHub asks for on a
+# first-time contributor's first run. Keep it that way:
+#   - never trigger on pull_request_target, which runs with a write token
+#     and the repository's secrets beside the fork's code;
+#   - no secret in a job that runs on pull_request, since a fork doesn't
+#     get one: a job that needs a secret goes in a workflow that runs on
+#     push, a tag or a schedule.
+# TestForkPRsUnprivileged in internal/devtool checks this in every workflow.
 name: ci
 on:
   push:

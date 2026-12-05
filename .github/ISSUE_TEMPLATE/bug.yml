@@ -1,0 +1,80 @@
+name: Bug
+description: gcpemu crashes, errors or behaves differently from how it says it does.
+labels: [needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. If real Google Cloud does something gcpemu doesn't, use **Product coverage gap** instead.
+        Report a security problem privately through the Security tab, not here.
+  - type: input
+    id: version
+    attributes:
+      label: gcpemu version
+      description: The output of `gcpemu version`.
+    validations:
+      required: true
+  - type: input
+    id: os-arch
+    attributes:
+      label: OS and architecture
+      placeholder: macOS 26.2 arm64, Ubuntu 24.04 amd64, Windows 11 amd64
+    validations:
+      required: true
+  - type: input
+    id: product
+    attributes:
+      label: Product
+      description: The Google Cloud product involved, or `none` for gcpemu itself.
+      placeholder: Cloud SQL, Cloud Run, Secret Manager
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: Client tool
+      options:
+        - gcloud
+        - OpenTofu or Terraform
+        - Client library (SDK)
+        - kubectl
+        - Console
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: client-version
+    attributes:
+      label: Client tool version and language
+      description: The client tool's version and, for a client library, its language.
+      placeholder: gcloud 560.0.0, google-cloud-storage 3.4.0 for Python 3.13
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Commands or a minimal config, what you expected, and what happened instead.
+      value: |
+        1.
+        2.
+
+        Expected:
+
+        Actual:
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: gcpemu doctor output
+      description: The output of `gcpemu doctor`.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Any error output or relevant log lines.
+      render: text

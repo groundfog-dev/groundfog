@@ -1,0 +1,48 @@
+name: Product coverage gap
+description: Real Google Cloud does something gcpemu doesn't, or does it differently.
+labels: [needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A gap is a place where gcpemu differs from real Google Cloud: a missing API method or gcloud command, a field it ignores, or a different error.
+  - type: input
+    id: product
+    attributes:
+      label: Product
+      placeholder: Cloud SQL, Cloud Run, Secret Manager
+    validations:
+      required: true
+  - type: input
+    id: method
+    attributes:
+      label: API method or gcloud command
+      placeholder: sqladmin.instances.patch, gcloud run deploy --no-traffic
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What gcpemu does
+      description: The command or request and gcpemu's response.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What real Google Cloud does
+    validations:
+      required: true
+  - type: input
+    id: docs
+    attributes:
+      label: Google Cloud docs link
+      description: The page that documents the behaviour.
+      placeholder: https://cloud.google.com/...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: gcpemu version
+      description: The output of `gcpemu version`.
