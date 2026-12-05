@@ -1,0 +1,123 @@
+name: site
+# Deploys site/ to GitHub Pages on the apex groundfog.dev (#1302). The
+# root page and the 404 page carry the go-import tag that makes the Go
+# module path groundfog.dev resolve (#1298), so this must be live before
+# the first groundfog release (#1316). A release tag deploys, so the site
+# matches what releases/latest installs; a prerelease tag does not, as
+# releases/latest skips it. A manual run redeploys the latest release tag,
+# or the ref it is given, which the first deploy needs: no release tag
+# holds site/ yet. The verify job then checks what go get sees.
+#
+# docs/release.md lists the repository settings this needs: Pages from
+# GitHub Actions on groundfog.dev, and the github-pages environment
+# allowing release tags.
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to deploy; empty deploys the latest release tag.
+        type: string
+        default: ""
+
+# ADR 0096: no token scopes by default; each job grants what it needs.
+permissions: {}
+
+# One deploy at a time, and a running one finishes rather than leaving
+# Pages half-deployed.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # vX.Y.Z-rc.N is a prerelease (release.yml), which releases/latest skips.
+    if: github.event_name == 'workflow_dispatch' || !contains(github.ref_name, '-')
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    outputs:
+      ref: ${{ steps.ref.outputs.ref }}
+    steps:
+      - id: ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_REF: ${{ inputs.ref }}
+        run: |
+          ref="$INPUT_REF"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            ref="$GITHUB_REF_NAME"
+          elif [ -z "$ref" ]; then
+            ref="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
+          fi
+          echo "Deploying $ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.ref.outputs.ref }}
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-26.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  verify:
+    needs: [build, deploy]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      # go get fetches https://groundfog.dev/<path>?go-get=1 and reads the
+      # tag from the body, whatever the status: the root page answers for
+      # the module and the 404 page for every package under it. Pages'
+      # CDN can serve the old site for a few minutes, hence the retries.
+      - name: go-import tag on the root and 404 pages
+        run: |
+          want='<meta name="go-import" content="groundfog.dev git https://github.com/groundfog-dev/groundfog">'
+          for path in / /emutest; do
+            for _ in $(seq 1 20); do
+              # No -f: the 404 page's body is what go get reads for /emutest.
+              page="$(curl -sSL --max-time 30 "https://groundfog.dev${path}?go-get=1" || true)"
+              if grep -qF "$want" <<<"$page"; then
+                echo "ok: ${path}"
+                continue 2
+              fi
+              sleep 30
+            done
+            echo "::error::https://groundfog.dev${path}?go-get=1 does not serve the go-import tag"
+            exit 1
+          done
+      # Once the module is groundfog.dev (the rename PR), check what a user
+      # gets: go list resolves the vanity path through the tag to the
+      # repository and finds the release tag just deployed. Before the
+      # rename, go.mod declares the old path and there is nothing to list.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.ref }}
+      - id: module
+        run: echo "path=$(sed -n 's/^module //p' go.mod)" >> "$GITHUB_OUTPUT"
+      - if: steps.module.outputs.path == 'groundfog.dev'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - if: steps.module.outputs.path == 'groundfog.dev'
+        name: go list -m groundfog.dev@latest
+        working-directory: ${{ runner.temp }}
+        env:
+          GOPROXY: direct
+        run: go list -m groundfog.dev@latest
