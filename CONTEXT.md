@@ -859,7 +859,7 @@ A VM runtime the Pre-release host checks must pass on before a release is tagged
 A VM runtime the Pre-release host checks run on only when one is at hand; a release does not wait for it. OrbStack and Podman machine are best-effort.
 
 **Signed release**:
-A release whose `SHA256SUMS` comes with a Sigstore bundle proving it was produced by this repository's release workflow for that same tag. Releases from the first signed release onward are always signed; setup-gcpemu refuses one that isn't, and only warns for releases before it.
+A release whose `SHA256SUMS` comes with a Sigstore bundle proving it was produced by this repository's release workflow for that same tag, under either of its names (`linuxuser586/gcpemu`, or `groundfog-dev/groundfog` after the move). Releases from the first signed release onward are always signed; setup-gcpemu refuses one that isn't, and only warns for releases before it.
 _Avoid_: "verified release" (setup-gcpemu always hash-verifies the binary, signed or not)
 
 **Escape guard**:

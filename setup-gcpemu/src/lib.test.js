@@ -148,17 +148,27 @@ test('cacheableImages', () => {
 
 test('signerIdentity', () => {
   const { pattern, ...id } = signerIdentity('v0.10.0')
+  // A release is signed by the release workflow of either owner: the
+  // repository before its move to groundfog-dev/groundfog, or after it.
   assert.deepEqual(id, {
-    uri: 'https://github.com/linuxuser586/gcpemu/.github/workflows/release.yml@refs/tags/v0.10.0',
+    uris: [
+      'https://github.com/linuxuser586/gcpemu/.github/workflows/release.yml@refs/tags/v0.10.0',
+      'https://github.com/groundfog-dev/groundfog/.github/workflows/release.yml@refs/tags/v0.10.0',
+    ],
     issuer: 'https://token.actions.githubusercontent.com',
   })
   // sigstore-js tests the SAN as an unanchored regexp: the pattern matches
-  // only this tag's identity, not another tag's that contains it.
+  // only this tag's identity from either owner, not another tag's that
+  // contains it, nor a mix of the two owners' paths.
   const re = new RegExp(pattern)
-  assert.ok(re.test('https://github.com/linuxuser586/gcpemu/.github/workflows/release.yml@refs/tags/v0.10.0'))
+  for (const uri of id.uris) assert.ok(re.test(uri), uri)
   assert.ok(!re.test('https://github.com/linuxuser586/gcpemu/.github/workflows/release.yml@refs/tags/v0.10.0-rc.1'))
+  assert.ok(!re.test('https://github.com/groundfog-dev/groundfog/.github/workflows/release.yml@refs/tags/v0.10.0-rc.1'))
   assert.ok(!re.test('https://github.com/linuxuser586/gcpemu/.github/workflows/releaseXyml@refs/tags/v0.10.0'))
   assert.ok(!re.test('https://github.com/fork/x/https://github.com/linuxuser586/gcpemu/.github/workflows/release.yml@refs/tags/v0.10.0'))
+  assert.ok(!re.test('https://github.com/fork/x/https://github.com/groundfog-dev/groundfog/.github/workflows/release.yml@refs/tags/v0.10.0'))
+  assert.ok(!re.test('https://github.com/groundfog-dev/gcpemu/.github/workflows/release.yml@refs/tags/v0.10.0'))
+  assert.ok(!re.test('https://github.com/linuxuser586/groundfog/.github/workflows/release.yml@refs/tags/v0.10.0'))
 })
 
 test('compareTags', () => {

@@ -109,8 +109,8 @@ async function install({ os, arch, asset, temp, useCache }) {
   return { bin, digest }
 }
 
-// verifySums checks that the exact bytes of SHA256SUMS were signed by this
-// repository's release workflow for tag (a Signed release), with
+// verifySums checks that the exact bytes of SHA256SUMS were signed by the
+// release workflow of either signer repo for tag (a Signed release), with
 // Sigstore's trusted root fetched through TUF. A release before the first
 // Signed release may have no bundle; every other failure fails the step.
 async function verifySums({ base, tag, sumsFile }) {
@@ -133,17 +133,18 @@ async function verifySums({ base, tag, sumsFile }) {
   let signer
   try {
     // The identity is passed as an anchored pattern, since sigstore-js
-    // matches it as a regexp; the signer is then compared exactly.
+    // matches it as a regexp; the signer is then compared exactly with
+    // each repo's URI.
     signer = await sigstore.verify(JSON.parse(bundle), sumsFile, { certificateIdentityURI: id.pattern, certificateIssuer: id.issuer })
   } catch (e) {
     throw new Error(`signature of ${tag}'s SHA256SUMS does not verify: ${e.message} (${skipHint})`)
   }
   const san = signer.identity?.subjectAlternativeName
   const issuer = signer.identity?.extensions?.issuer
-  if (san !== id.uri || issuer !== id.issuer) {
-    throw new Error(`${tag}'s SHA256SUMS is signed by ${san} (issuer ${issuer}), not ${id.uri} (issuer ${id.issuer}) (${skipHint})`)
+  if (!id.uris.includes(san) || issuer !== id.issuer) {
+    throw new Error(`${tag}'s SHA256SUMS is signed by ${san} (issuer ${issuer}), not ${id.uris.join(' or ')} (issuer ${id.issuer}) (${skipHint})`)
   }
-  core.info(`${tag}'s SHA256SUMS is signed by ${id.uri}`)
+  core.info(`${tag}'s SHA256SUMS is signed by ${san}`)
 }
 
 async function resolveTag(version) {

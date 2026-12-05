@@ -184,16 +184,22 @@ export function cacheableImages(containerImages, localImages, before = []) {
   return [...set].sort()
 }
 
+// signerRepos are the repositories whose release workflow signs a Signed
+// release: this one before its move to groundfog-dev/groundfog, and after
+// it. Past releases stay signed by the first, so both are accepted.
+const signerRepos = ['linuxuser586/gcpemu', 'groundfog-dev/groundfog']
+
 // signerIdentity is the Sigstore certificate identity a Signed release's
-// SHA256SUMS bundle must carry (NFR-SEC-005): this repository's release
+// SHA256SUMS bundle must carry (NFR-SEC-005): either signer repo's release
 // workflow at that same tag, issued by GitHub Actions. sigstore-js tests
-// the identity as an unanchored regexp, so pattern is the URI escaped and
-// anchored.
+// the identity as an unanchored regexp, so pattern is the alternation of
+// the escaped URIs, anchored.
 export function signerIdentity(tag) {
-  const uri = `https://github.com/linuxuser586/gcpemu/.github/workflows/release.yml@refs/tags/${tag}`
+  const uris = signerRepos.map((repo) => `https://github.com/${repo}/.github/workflows/release.yml@refs/tags/${tag}`)
+  const escape = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
   return {
-    uri,
-    pattern: `^${uri.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}$`,
+    uris,
+    pattern: `^(?:${uris.map(escape).join('|')})$`,
     issuer: 'https://token.actions.githubusercontent.com',
   }
 }
