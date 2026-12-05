@@ -105,6 +105,17 @@ func bucketResource(bucket string) string {
 	return "//storage.googleapis.com/projects/_/buckets/" + bucket
 }
 
+// resourceBucket returns the bucket that the IAM full resource name
+// resource is, or is in (bucketResource).
+func resourceBucket(resource string) (string, bool) {
+	rest, ok := strings.CutPrefix(resource, bucketResource(""))
+	if !ok {
+		return "", false
+	}
+	bucket, _, _ := strings.Cut(rest, "/")
+	return bucket, bucket != ""
+}
+
 // objectResource is the IAM full resource name of an object.
 func objectResource(bucket, name string) string {
 	return bucketResource(bucket) + "/objects/" + name
