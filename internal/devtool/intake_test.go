@@ -49,7 +49,7 @@ func TestIssueForms(t *testing.T) {
 	}
 
 	required := map[string][]string{
-		"bug.yml":          {"version", "os-arch", "product", "client", "steps", "doctor"},
+		"bug.yml":          {"version", "os-arch", "product", "client", "client-version", "steps", "doctor"},
 		"product-gap.yml":  {"product", "method", "actual", "expected", "docs"},
 		"feature-idea.yml": {"problem", "proposal"},
 	}

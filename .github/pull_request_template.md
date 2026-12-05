@@ -12,4 +12,4 @@ Closes #
 
 ---
 
-Sign off every commit with `git commit -s`. The `Signed-off-by` line certifies the [Developer Certificate of Origin](https://developercertificate.org/), and the `dco` check fails without it. To sign off commits you already made: `git rebase --signoff main`.
+Sign off every commit with `git commit -s`. The `Signed-off-by` line certifies the [Developer Certificate of Origin](https://developercertificate.org/), and the `dco` check fails without it.

@@ -25,7 +25,7 @@ body:
     id: product
     attributes:
       label: Product
-      description: The Google Cloud product involved, if any.
+      description: The Google Cloud product involved, or `none` for gcpemu itself.
       placeholder: Cloud SQL, Cloud Run, Secret Manager
     validations:
       required: true
@@ -46,8 +46,10 @@ body:
     id: client-version
     attributes:
       label: Client tool version and language
-      description: For a client library, its language and version.
+      description: The client tool's version and, for a client library, its language.
       placeholder: gcloud 560.0.0, google-cloud-storage 3.4.0 for Python 3.13
+    validations:
+      required: true
   - type: textarea
     id: steps
     attributes:
