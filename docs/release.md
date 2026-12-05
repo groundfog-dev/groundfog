@@ -89,8 +89,26 @@ gh attestation verify gcpemu-linux-amd64 --repo linuxuser586/gcpemu
 gh attestation verify gcpemu-linux-amd64 --repo linuxuser586/gcpemu --predicate-type https://spdx.dev/Document/v2.3
 ```
 
-The last command checks the SBOM attestation rather than the provenance. For the image (replace
-`X.Y.Z` with the version):
+The last command checks the SBOM attestation rather than the provenance. The release also
+attaches the provenance as `gcpemu.intoto.jsonl` (#1318), so it verifies without looking the
+attestation up, with the identity it was made under whatever happens to the repository. As
+online, a release made after the move takes `--repo groundfog-dev/groundfog`:
+
+```sh
+gh attestation verify gcpemu-linux-amd64 --bundle gcpemu.intoto.jsonl --repo linuxuser586/gcpemu
+```
+
+That still downloads Sigstore's trusted root. To verify on a machine with no network, save it
+beforehand with `gh attestation trusted-root > trusted_root.jsonl` and add
+`--custom-trusted-root trusted_root.jsonl`.
+
+Releases before v0.10.0-rc.2 predate signing and attestations: they have only `SHA256SUMS`, with
+no `SHA256SUMS.sigstore.json`, SBOM, provenance or `gcpemu.intoto.jsonl`. The releases from
+v0.10.0-rc.2 to v0.18.0 were published before the workflow attached the file, so they got it
+afterwards from their attestations, with
+`go run ./internal/devtool provenance-bundle <tag> gcpemu.intoto.jsonl` and `gh release upload`.
+
+For the image (replace `X.Y.Z` with the version):
 
 ```sh
 cosign verify \
