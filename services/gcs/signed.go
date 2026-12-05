@@ -231,11 +231,12 @@ func listenerHosts(r *http.Request) []string {
 
 // bucketMayExist reports whether bucket name exists, or can't be ruled out.
 func (s *Service) bucketMayExist(name string) bool {
+	found := false
 	err := s.env.Store.View(func(tx store.Tx) error {
-		var rec bucketRec
-		return store.GetJSON(tx, nsBuckets, name, &rec)
+		found = store.Exists(tx, nsBuckets, name)
+		return nil
 	})
-	return err != store.ErrNotFound
+	return found || err != nil
 }
 
 // canonicalRequests returns the candidate canonical requests for each of

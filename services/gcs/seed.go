@@ -87,10 +87,18 @@ func isSystem(ctx context.Context) bool {
 	return v
 }
 
-// check authorizes the caller unless the context is a system context.
+// check authorizes the caller unless the context is a system context. A
+// resource in a bucket the Instance doesn't have is not found, for every
+// caller under every IAM mode, before any permission is checked: as on
+// GCP, and with no bucket policy to refuse a Workload caller without
+// credentials by (#1354).
 func (s *Service) check(ctx context.Context, permission, resource string) error {
 	if isSystem(ctx) {
 		return nil
+	}
+	if bucket, ok := resourceBucket(resource); ok && !s.bucketMayExist(bucket) {
+		emu.NoteResource(ctx, resource)
+		return errBucketNotFound()
 	}
 	return s.env.Auth.Check(ctx, permission, resource)
 }
