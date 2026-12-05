@@ -73,8 +73,8 @@ jobs:
         with:
           subject-path: dist/gcpemu-*
       # #1318: the provenance also ships as a release asset, one compact
-      # bundle a line, so it verifies offline with --bundle. Its name keeps
-      # it out of the dist/gcpemu-* globs.
+      # bundle a line, so it verifies with --bundle and no attestation
+      # lookup. Its name keeps it out of the dist/gcpemu-* globs.
       - name: Provenance bundle
         env:
           BUNDLE: ${{ steps.provenance.outputs.bundle-path }}

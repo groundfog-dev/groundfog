@@ -61,7 +61,7 @@ func runProvenanceBundle(args []string) error {
 			bundlesByDigest[digest] = append(bundlesByDigest[digest], a.Bundle)
 		}
 	}
-	jsonl, err := provenanceBundles(sums, bundlesByDigest)
+	jsonl, err := provenanceBundles(files, bundlesByDigest)
 	if err != nil {
 		return fmt.Errorf("%s: %w", tag, err)
 	}
@@ -87,12 +87,8 @@ const slsaProvenance = "https://slsa.dev/provenance/v1"
 // provenanceBundles picks a release's SLSA provenance out of the Sigstore
 // bundles found for its binaries, keyed by sha256 digest, and returns it
 // as .intoto.jsonl: one compact bundle a line, each once. Every binary in
-// SHA256SUMS must be a subject of the provenance.
-func provenanceBundles(sums []byte, bundlesByDigest map[string][]json.RawMessage) ([]byte, error) {
-	files, err := parseSums(sums)
-	if err != nil {
-		return nil, err
-	}
+// SHA256SUMS, as parseSums reads it, must be a subject of the provenance.
+func provenanceBundles(files []summedFile, bundlesByDigest map[string][]json.RawMessage) ([]byte, error) {
 	var out bytes.Buffer
 	seen := map[string]bool{}
 	for _, f := range files {

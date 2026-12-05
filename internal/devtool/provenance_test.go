@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -16,6 +17,9 @@ const (
 
 // twoSums is a release's SHA256SUMS with two binaries.
 const twoSums = digestA + "  gcpemu-linux-amd64\n" + digestB + "  gcpemu-windows-amd64.exe\n"
+
+// twoFiles is twoSums, parsed.
+var twoFiles = []summedFile{{digest: digestA, name: "gcpemu-linux-amd64"}, {digest: digestB, name: "gcpemu-windows-amd64.exe"}}
 
 // sigstoreBundle is a Sigstore bundle whose DSSE envelope holds an in-toto
 // statement of predicateType over subjects, each "name=digest". Its
@@ -46,7 +50,7 @@ func TestProvenanceBundlesKeepsOnlyTheProvenance(t *testing.T) {
 		digestA: {sigstoreBundle(spdx, "gcpemu-linux-amd64="+digestA), prov},
 		digestB: {prov, sigstoreBundle(spdx, "gcpemu-windows-amd64.exe="+digestB)},
 	}
-	got, err := provenanceBundles([]byte(twoSums), found)
+	got, err := provenanceBundles(twoFiles, found)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,9 +87,36 @@ func TestProvenanceBundlesRefusesAnUncoveredBinary(t *testing.T) {
 	}
 	for name, found := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, err := provenanceBundles([]byte(twoSums), found)
+			_, err := provenanceBundles(twoFiles, found)
 			if err == nil || !strings.Contains(err.Error(), "gcpemu-windows-amd64.exe") {
 				t.Errorf("err = %v, want one naming gcpemu-windows-amd64.exe", err)
+			}
+		})
+	}
+}
+
+func TestParseSums(t *testing.T) {
+	files, err := parseSums([]byte(twoSums))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(files, twoFiles) {
+		t.Errorf("got %v, want %v", files, twoFiles)
+	}
+}
+
+// A line parseSums can't read would leave a binary unchecked, so it is
+// refused rather than skipped.
+func TestParseSumsRefusesAnUnreadableLine(t *testing.T) {
+	for name, line := range map[string]string{
+		"one space":    digestA + " gcpemu-linux-amd64",
+		"short digest": "abc123  gcpemu-linux-amd64",
+		"no name":      digestA + "  ",
+		"blank line":   "",
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := parseSums([]byte(twoSums + line + "\n")); err == nil {
+				t.Errorf("parseSums accepted %q", line)
 			}
 		})
 	}
