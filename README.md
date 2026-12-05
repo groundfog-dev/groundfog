@@ -1662,6 +1662,17 @@ The identity accepts both `linuxuser586/gcpemu` and `groundfog-dev/groundfog`, t
 after its move, since past releases keep their original signer. Attestations belong to the repository that made them: for a release made after the move, pass
 `--repo groundfog-dev/groundfog` to `gh attestation verify`.
 
+From v0.10.0 on, each release also carries its provenance as `gcpemu.intoto.jsonl`, which
+verifies without looking the attestation up, so it keeps working whatever happens to the
+repository:
+
+```sh
+gh attestation verify gcpemu-linux-amd64 --bundle gcpemu.intoto.jsonl --repo linuxuser586/gcpemu
+```
+
+Releases before v0.10.0 are signed and checksummed only: they have no SBOM, provenance or
+attestations.
+
 The image is signed by digest in both registries (replace `X.Y.Z` with the version):
 
 ```sh
