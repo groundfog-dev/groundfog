@@ -1664,13 +1664,13 @@ after its move, since past releases keep their original signer. Attestations bel
 
 From v0.10.0 on, each release also carries its provenance as `gcpemu.intoto.jsonl`, which
 verifies without looking the attestation up, so it keeps working whatever happens to the
-repository:
+repository. Pass the repository that made the release, as above:
 
 ```sh
 gh attestation verify gcpemu-linux-amd64 --bundle gcpemu.intoto.jsonl --repo linuxuser586/gcpemu
 ```
 
-Releases before v0.10.0 are signed and checksummed only: they have no SBOM, provenance or
+Releases before v0.10.0 have only `SHA256SUMS`: no signature, SBOM, provenance or
 attestations.
 
 The image is signed by digest in both registries (replace `X.Y.Z` with the version):

@@ -36,7 +36,7 @@ func sigstoreBundle(predicateType string, subjects ...string) json.RawMessage {
 }
 
 const (
-	slsa = "https://slsa.dev/provenance/v1"
+	slsa = slsaProvenance
 	spdx = "https://spdx.dev/Document/v2.3"
 )
 

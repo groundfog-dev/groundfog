@@ -34,9 +34,13 @@ func runProvenanceBundle(args []string) error {
 	if err != nil {
 		return err
 	}
-	found := map[string][]json.RawMessage{}
-	for _, line := range strings.Split(strings.TrimSpace(string(sums)), "\n") {
-		digest, _, _ := strings.Cut(line, "  ")
+	files, err := parseSums(sums)
+	if err != nil {
+		return fmt.Errorf("%s: %w", tag, err)
+	}
+	bundlesByDigest := map[string][]json.RawMessage{}
+	for _, f := range files {
+		digest := f.digest
 		body, err := gh("api", fmt.Sprintf("repos/%s/attestations/sha256:%s?per_page=100", provenanceRepo, digest))
 		if err != nil && strings.Contains(err.Error(), "HTTP 404") {
 			// None: provenanceBundles names the binary.
@@ -54,10 +58,10 @@ func runProvenanceBundle(args []string) error {
 			return fmt.Errorf("attestations for sha256:%s: %w", digest, err)
 		}
 		for _, a := range page.Attestations {
-			found[digest] = append(found[digest], a.Bundle)
+			bundlesByDigest[digest] = append(bundlesByDigest[digest], a.Bundle)
 		}
 	}
-	jsonl, err := provenanceBundles(sums, found)
+	jsonl, err := provenanceBundles(sums, bundlesByDigest)
 	if err != nil {
 		return fmt.Errorf("%s: %w", tag, err)
 	}
@@ -81,19 +85,20 @@ func gh(args ...string) ([]byte, error) {
 const slsaProvenance = "https://slsa.dev/provenance/v1"
 
 // provenanceBundles picks a release's SLSA provenance out of the Sigstore
-// bundles found for its binaries, found keyed by sha256 digest, and
-// returns it as .intoto.jsonl: one compact bundle a line, each once.
-func provenanceBundles(sums []byte, found map[string][]json.RawMessage) ([]byte, error) {
+// bundles found for its binaries, keyed by sha256 digest, and returns it
+// as .intoto.jsonl: one compact bundle a line, each once. Every binary in
+// SHA256SUMS must be a subject of the provenance.
+func provenanceBundles(sums []byte, bundlesByDigest map[string][]json.RawMessage) ([]byte, error) {
+	files, err := parseSums(sums)
+	if err != nil {
+		return nil, err
+	}
 	var out bytes.Buffer
 	seen := map[string]bool{}
-	sc := bufio.NewScanner(bytes.NewReader(sums))
-	for sc.Scan() {
-		digest, name, ok := strings.Cut(sc.Text(), "  ")
-		if !ok {
-			continue
-		}
+	for _, f := range files {
+		digest := f.digest
 		covered := false
-		for _, b := range found[digest] {
+		for _, b := range bundlesByDigest[digest] {
 			st, err := bundleStatement(b)
 			if err != nil {
 				return nil, err
@@ -114,10 +119,27 @@ func provenanceBundles(sums []byte, found map[string][]json.RawMessage) ([]byte,
 			out.WriteByte('\n')
 		}
 		if !covered {
-			return nil, fmt.Errorf("%s (sha256:%s) has no SLSA provenance", name, digest)
+			return nil, fmt.Errorf("%s (sha256:%s) has no SLSA provenance", f.name, digest)
 		}
 	}
-	return out.Bytes(), sc.Err()
+	return out.Bytes(), nil
+}
+
+// summedFile is one line of SHA256SUMS.
+type summedFile struct{ digest, name string }
+
+// parseSums reads sha256sum's output, refusing a line it can't read.
+func parseSums(sums []byte) ([]summedFile, error) {
+	var files []summedFile
+	sc := bufio.NewScanner(bytes.NewReader(sums))
+	for sc.Scan() {
+		digest, name, ok := strings.Cut(sc.Text(), "  ")
+		if !ok || len(digest) != 64 || name == "" {
+			return nil, fmt.Errorf("SHA256SUMS: unreadable line %q", sc.Text())
+		}
+		files = append(files, summedFile{digest: digest, name: name})
+	}
+	return files, sc.Err()
 }
 
 // statement is the part of an in-toto statement provenanceBundles reads.
