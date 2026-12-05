@@ -206,3 +206,62 @@ func (n *needs) UnmarshalYAML(v *yaml.Node) error {
 
 // secretRef is a reference to a repository secret, as secrets.X or secrets['X'].
 var secretRef = regexp.MustCompile(`secrets\s*[.\[]`)
+
+// TestDCOJob: ci.yml's dco job checks every pull request's commits for a
+// sign-off (#1312), docs-only ones included, so it has no paths filter and
+// ci-ok fails when it does. It runs on pull requests alone: main's history
+// is not rewritten, and the squash merge GitHub makes is not checked.
+func TestDCOJob(t *testing.T) {
+	const file = ".github/workflows/ci.yml"
+	var ci struct {
+		Jobs map[string]struct {
+			If          string            `yaml:"if"`
+			Needs       needs             `yaml:"needs"`
+			Permissions map[string]string `yaml:"permissions"`
+			Steps       []struct {
+				Run string `yaml:"run"`
+			} `yaml:"steps"`
+		} `yaml:"jobs"`
+	}
+	if err := yaml.Unmarshal([]byte(readRepoFile(t, file)), &ci); err != nil {
+		t.Fatalf("%s: %v", file, err)
+	}
+	dco, ok := ci.Jobs["dco"]
+	if !ok {
+		t.Fatalf("%s: no dco job", file)
+	}
+	if want := "github.event_name == 'pull_request'"; dco.If != want {
+		t.Errorf("dco: if: %q, want %q, with no paths filter", dco.If, want)
+	}
+	if len(dco.Needs) != 0 {
+		t.Errorf("dco: needs %v, want nothing, so docs-only pull requests are checked too", dco.Needs)
+	}
+	if dco.Permissions["pull-requests"] != "read" {
+		t.Errorf("dco: permissions %v, want pull-requests: read to list the commits", dco.Permissions)
+	}
+	var runs bool
+	for _, s := range dco.Steps {
+		runs = runs || strings.HasPrefix(s.Run, "just dco ")
+	}
+	if !runs {
+		t.Errorf("dco: no step runs just dco")
+	}
+	var raw struct {
+		Jobs map[string]any `yaml:"jobs"`
+	}
+	if err := yaml.Unmarshal([]byte(readRepoFile(t, file)), &raw); err != nil {
+		t.Fatalf("%s: %v", file, err)
+	}
+	if job, err := yaml.Marshal(raw.Jobs["dco"]); err != nil {
+		t.Fatal(err)
+	} else if secretRef.Match(job) {
+		t.Errorf("dco: uses a secret, which a fork pull request doesn't get")
+	}
+	ciOK := ci.Jobs["ci-ok"]
+	if !slices.Contains(ciOK.Needs, "dco") {
+		t.Errorf("ci-ok: needs %v, want dco among them", ciOK.Needs)
+	}
+	if len(ciOK.Steps) == 0 || !strings.Contains(ciOK.Steps[0].Run, ".dco.result") {
+		t.Errorf("ci-ok: its check does not name dco, so it would hold dco to the code paths filter")
+	}
+}
