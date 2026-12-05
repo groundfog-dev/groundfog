@@ -104,6 +104,30 @@ cosign verify \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com docker.io/linuxuser586/gcpemu-echo:X.Y.Z
 ```
 
+## Site and the groundfog.dev module path
+
+`groundfog.dev` is the Go module path, so `go get groundfog.dev/...` works only while the
+site's root page and 404 page serve its `go-import` tag (#1298). The `site` workflow
+(`.github/workflows/site.yml`) deploys `site/` to GitHub Pages at each release tag that is not a
+prerelease, then checks `groundfog.dev/?go-get=1` and a missing page for the tag.
+
+Set up once, before the first groundfog release:
+
+1. DNS for the apex `groundfog.dev`: `A` records to `185.199.108.153`, `185.199.109.153`,
+   `185.199.110.153` and `185.199.111.153`, and `AAAA` records to `2606:50c0:8000::153`,
+   `2606:50c0:8001::153`, `2606:50c0:8002::153` and `2606:50c0:8003::153`.
+2. Settings → Pages: source **GitHub Actions**, custom domain `groundfog.dev`, then **Enforce
+   HTTPS** once the certificate is issued. Verify the domain for the owner (account or
+   organization settings → Pages) so no other repository can claim it.
+3. Settings → Environments → `github-pages` → Deployment branches and tags: add the tag rule
+   `v*.*.*`. Pages allows only the default branch, so without it a tag's deploy is refused.
+4. Run the `site` workflow by hand with `ref` set to `main`, since no release tag holds `site/`
+   yet, and wait for its verify job to pass. A tag's site deploy runs beside its release, so
+   the tag must already be served when the first groundfog release goes out.
+
+After that, a manual run with `ref` empty redeploys the latest release tag. Once `go.mod` declares
+`module groundfog.dev`, the verify job also runs `go list -m groundfog.dev@latest`.
+
 ## Pre-release host checks
 
 Run `just prerelease` on macOS (Apple Silicon) and on Windows from a clean checkout of the commit
