@@ -1271,7 +1271,7 @@ func (s *Service) nodeAgentConfig(ctx context.Context, d *deps, key string, rec 
 }
 
 // agentArgs returns the k3s agent command line for node at ip, its
-// kubelet's eviction thresholds sized from the image-GC floor floor
+// kubelet's eviction thresholds sized from floor, the image-GC floor
 // (config.GKEEvictionArgs). They stay in the node container's command, so
 // a node keeps them until it is recreated and doctor can compare them with
 // the current floor (ADR 0073).

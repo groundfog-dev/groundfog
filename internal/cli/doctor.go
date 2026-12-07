@@ -947,7 +947,8 @@ func checkEviction(ctx context.Context, out io.Writer, cl *emuruntime.Client, cf
 	}
 	floor, err := (&config.Config{GKEImageGCFreeSpace: setting}).GKEImageGCFreeSpaceBytes()
 	if err != nil {
-		return // the floor check reports it
+		fmt.Fprintf(out, "[--  ] GKE nodes' eviction thresholds: unchecked: %v\n", err)
+		return
 	}
 	dir, err := filepath.Abs(cfg.InstanceDir())
 	if err != nil {
@@ -983,7 +984,7 @@ func reportEviction(out io.Writer, floor int64, nodes []emuruntime.Container) {
 		}
 		fmt.Fprintf(out, "[WARN] GKE node %s of cluster %s has kubelet eviction thresholds other than the image-GC floor's: it may evict pods before the floor frees images\n",
 			ct.Labels["gcpemu.gke.node"], ct.Labels[emuruntime.LabelResource])
-		fmt.Fprintln(out, "       fix: recreate the node to pick up the thresholds: upgrade its node pool, even to the version it runs; an Autopilot node is replaced once it is removed as empty")
+		fmt.Fprintln(out, "       fix: recreate the node to pick up the thresholds: upgrade its node pool, even to the version it runs; on Autopilot, where a cluster's last node is never removed, create the cluster again")
 	}
 }
 

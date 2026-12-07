@@ -196,7 +196,7 @@ func (c *Config) GKEImageGCFreeSpaceBytes() (int64, error) {
 }
 
 // GKEEvictionArgs returns the k3s agent arguments that set a GKE node's
-// kubelet eviction thresholds for the image-GC floor floor (bytes, 0 off):
+// kubelet eviction thresholds from floor, the image-GC floor in bytes (0 off):
 // nodefs and imagefs evict below half the floor, 5 GiB when it is off, and
 // release DiskPressure 1 GiB past that. They are sizes, not percentages:
 // every node measures the whole Runtime disk, so the floor frees images

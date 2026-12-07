@@ -174,6 +174,13 @@ func (e *env) checkEvictionConfigz(t *testing.T, node string) {
 			break
 		}
 	}
+	for _, m := range []map[string]string{kc.EvictionHard, kc.EvictionMinimumReclaim} {
+		for k, v := range m {
+			if strings.HasSuffix(v, "%") {
+				t.Errorf("node %s: %s is a percentage of the Runtime disk, %s", node, k, v)
+			}
+		}
+	}
 }
 
 func eventually(t *testing.T, timeout time.Duration, what string, cond func() bool) {
