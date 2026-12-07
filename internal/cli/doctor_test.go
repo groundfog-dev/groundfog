@@ -111,6 +111,35 @@ func TestReportVMRuntime(t *testing.T) {
 	}
 }
 
+// A GKE node whose kubelet eviction thresholds differ from the ones the
+// current image-GC floor gives is flagged, including a node from before
+// they were set: it keeps them until it is recreated (#1379, ADR 0073).
+func TestReportEviction(t *testing.T) {
+	node := func(name string, extra ...string) emuruntime.Container {
+		return emuruntime.Container{
+			Labels: map[string]string{emuruntime.LabelResource: "projects/p/locations/l/clusters/c", "gcpemu.gke.node": name},
+			Cmd:    append([]string{"agent", "--node-name", name, "--kubelet-arg=max-pods=110"}, extra...),
+		}
+	}
+	current := node("gke-c-np-current", "--kubelet-arg=eviction-minimum-reclaim=nodefs.available=1Gi,imagefs.available=1Gi",
+		"--kubelet-arg=eviction-hard=memory.available<100Mi,nodefs.available<5Gi,imagefs.available<5Gi")
+	old := node("gke-c-np-old")
+	other := node("gke-c-np-other", config.GKEEvictionArgs(4<<30)...)
+
+	var out strings.Builder
+	reportEviction(&out, 10<<30, []emuruntime.Container{current, old, other})
+	got := out.String()
+	if strings.Count(got, "[WARN]") != 2 || !strings.Contains(got, "gke-c-np-old") || !strings.Contains(got, "gke-c-np-other") ||
+		strings.Contains(got, "gke-c-np-current") || !strings.Contains(got, "recreate") {
+		t.Errorf("mixed nodes:\n%s", got)
+	}
+	out.Reset()
+	reportEviction(&out, 10<<30, []emuruntime.Container{current})
+	if got := out.String(); got != "" {
+		t.Errorf("current node:\n%s", got)
+	}
+}
+
 // A cluster whose servicelb setting does not match the VM-runtime decision
 // is flagged: it was last started under another decision.
 func TestReportServiceLB(t *testing.T) {

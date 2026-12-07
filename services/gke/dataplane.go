@@ -27,6 +27,7 @@ import (
 
 	"github.com/linuxuser586/gcpemu/internal/agent"
 	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"github.com/linuxuser586/gcpemu/internal/config"
 	"github.com/linuxuser586/gcpemu/internal/emu"
 	"github.com/linuxuser586/gcpemu/internal/frontend"
 	"github.com/linuxuser586/gcpemu/internal/loopback"
@@ -1122,7 +1123,9 @@ func (s *Service) startNode(ctx context.Context, d *deps, key string, sn emu.Sub
 			nets = append(nets, runtime.Attachment{Network: ext.Name})
 		}
 		cfgJSON, _ := json.Marshal(cfg)
-		args := agentArgs(c, np, node, ip)
+		// Validate refused an unusable floor, so an error here is not seen.
+		floor, _ := s.env.Config.GKEImageGCFreeSpaceBytes()
+		args := agentArgs(c, np, node, ip, floor)
 		id, err := d.rt.CreateContainer(ctx, runtime.ContainerSpec{
 			Name:       name,
 			Image:      ver.Image,
@@ -1267,7 +1270,11 @@ func (s *Service) nodeAgentConfig(ctx context.Context, d *deps, key string, rec 
 	return cfg, nil
 }
 
-// agentArgs returns the k3s agent command line for node at ip.
+// agentArgs returns the k3s agent command line for node at ip, its
+// kubelet's eviction thresholds sized from the image-GC floor floor
+// (config.GKEEvictionArgs). They stay in the node container's command, so
+// a node keeps them until it is recreated and doctor can compare them with
+// the current floor (ADR 0073).
 //
 // The node never falls back from its registry proxy to the upstream
 // registry (--disable-default-registry-endpoint), public or private: that
@@ -1277,10 +1284,11 @@ func (s *Service) nodeAgentConfig(ctx context.Context, d *deps, key string, rec 
 // node would then pull with the Default principal's rights whenever its
 // service account is refused (FR-INT-006). Private nodes have no egress
 // anyway (FR-GKE-007).
-func agentArgs(c *containerpb.Cluster, np *containerpb.NodePool, node nodeRecord, ip string) []string {
+func agentArgs(c *containerpb.Cluster, np *containerpb.NodePool, node nodeRecord, ip string, floor int64) []string {
 	args := []string{"agent", "--node-name", node.Name, "--node-ip", ip,
 		"--resolv-conf", nodeResolvConf, "--kubelet-arg=max-pods=" + strconv.FormatInt(maxPods(c, np), 10),
 		"--disable-default-registry-endpoint"}
+	args = append(args, config.GKEEvictionArgs(floor)...)
 	for _, l := range nodeLabels(c, np, node) {
 		args = append(args, "--node-label", l)
 	}

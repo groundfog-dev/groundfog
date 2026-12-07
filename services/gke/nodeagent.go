@@ -464,9 +464,9 @@ func googleAPIsDNS(cloud, cluster, network string) mdns.Handler {
 
 // reserveArgs returns the k3s agent arguments that leave alloc allocatable
 // on this host: the kubelet reserves the rest of the CPU and memory the
-// kubelet sees, and evicts at 100 MiB of memory left as on GKE (k3s sets
-// no memory threshold). A host smaller than alloc reserves nothing, so
-// its node advertises less (ADR 0031).
+// kubelet sees, less the 100 MiB memory eviction threshold that the
+// node's command line sets (agentArgs). A host smaller than alloc reserves
+// nothing, so its node advertises less (ADR 0031).
 func reserveArgs(alloc nodeAllocatable) ([]string, error) {
 	cpus, err := onlineCPUs()
 	if err != nil {
@@ -483,7 +483,6 @@ func reserveArgs(alloc nodeAllocatable) ([]string, error) {
 	}
 	return []string{
 		fmt.Sprintf("--kubelet-arg=kube-reserved=cpu=%dm,memory=%dKi", cpu, mem),
-		"--kubelet-arg=eviction-hard=memory.available<100Mi,nodefs.available<5%,imagefs.available<5%",
 	}, nil
 }
 

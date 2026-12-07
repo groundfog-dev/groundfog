@@ -37,6 +37,16 @@ What a pass freed on the Runtime disk is credited to the Backing volume until it
 
 The warning names the short disk, the Runtime disk or the Backing volume, and gives both free figures. When the Backing volume is short, it adds that other files on the host count too, and that capping the runtime's disk size keeps the VM filling before the host does. When a credit expired with the Backing volume still short, it also says the runtime is not giving freed space back.
 
+## The kubelet's eviction thresholds
+
+The kubelet also evicts pods when its file systems run short, and those are on the Runtime disk too. k3s set `nodefs.available` and `imagefs.available` to 5% and the minimum reclaim to 10%, Autopilot nodes kept the 5%, and Standard nodes ran k3s's defaults. On one host's 913 GiB Runtime disk a node went into DiskPressure under about 46 GiB free, far above the 10 GiB floor, so the kubelet evicted pods before the floor removed any image. The 10% minimum reclaim then held DiskPressure until 15% was free, about 137 GiB. The node evicted every pod it could, and a StatefulSet pod whose `local-path` PersistentVolume was pinned to it stayed Pending for about 7 hours (#1379).
+
+Only the oldest of the cluster's four nodes went into pressure, though all of them measured the same disk and reported the same figures. The disk crossed 95% only briefly. The oldest node's 10-second eviction check fell inside that dip and the others' checks fell outside it, and the minimum reclaim then kept the oldest node in pressure while free space stayed between 5% and 15%. It needs no fix of its own.
+
+So every node's kubelet, Standard and Autopilot, now evicts at sizes tied to the floor: `nodefs.available` and `imagefs.available` below half of `gkeImageGcFreeSpace` (5 GiB with the 10 GiB default, and 5 GiB when the floor is `0`), with a minimum reclaim of 1 GiB for each, and `memory.available` below 100 MiB, as on GKE. The floor removes images until the floor plus 5 GiB is free, so it always acts first, and the kubelet evicts only when the floor has nothing left to remove. The sizes are exact quantities, never percentages, so a node's thresholds don't depend on how big the Runtime disk is.
+
+The flags are on the k3s agent command line that the emulator builds for the node, so they are in the node container's command. A node keeps the thresholds it was created with, including one created by an older emulator with none, and a node survives an emulator restart unchanged. A changed floor reaches a node only when the node is next recreated. `gcpemu doctor` warns about each node whose flags differ from what the current floor gives.
+
 ## Considered options
 
 - **Set the kubelet's thresholds from the pool.** The kubelet measures the Runtime disk, so the thresholds would still be percentages of that whole disk.
@@ -47,6 +57,8 @@ The warning names the short disk, the Runtime disk or the Backing volume, and gi
 - **A floor as a percentage of the Runtime disk,** as the kubelet's `imagefs.available` eviction signal is. On a large disk mostly full of other files, a percentage is breached by files GC cannot remove, so it would remove every unused image on every pass while freeing little.
 - **Free each node's share of the shortfall.** It removes images still in use elsewhere before older ones, where the issue asks for the oldest-used first across every node.
 - **Free space as the smaller of both disks, read again after each removal.** The Backing volume shows freed space late, so every unused image would go before its reading rose.
+- **GKE's eviction thresholds, as percentages of the pool's `diskSizeGb`:** 10% for `nodefs.available` and 15% for `imagefs.available`. At the 100 GB default that is 10 and 15 GiB of free space, at or above the 10 GiB floor, so the kubelet would still evict before the floor frees images.
+- **Fixed eviction sizes not tied to the floor.** They would drift from the floor whenever it is changed, and a floor set below them would let the kubelet evict first again.
 - **Search the host for disk images.** Slow, and it can find stale images of runtimes no longer in use.
 - **Mount the host's file systems into a Containerized Instance.** It widens what the container sees for one reading.
 
@@ -60,4 +72,6 @@ The warning names the short disk, the Runtime disk or the Backing volume, and gi
 - In a Deterministic Instance, free space is read from the real disk, not the Emulator clock, so the Runtime disk can fill between clock advances.
 - The floor can remove a node's images while that node's boot disk is far from its high threshold, which GKE's kubelet would not do.
 - A host kept under the floor by other files costs up to one shortfall's worth of unused images every 10 minutes, as each credit expires.
+- A node keeps the eviction thresholds it was created with until it is recreated: a node from before #1379 keeps 5% of the Runtime disk, and a changed floor doesn't reach running nodes. Nothing recreates them on its own; `gcpemu doctor` lists them.
+- The kubelet's own image GC, at 85% of the whole Runtime disk, is still on, as above.
 - A runtime that moves its disk, or one not in the list, falls back to reading only the Runtime disk until `gkeImageGcBackingPath` is given.

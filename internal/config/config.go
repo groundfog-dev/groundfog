@@ -195,6 +195,39 @@ func (c *Config) GKEImageGCFreeSpaceBytes() (int64, error) {
 	return n, nil
 }
 
+// GKEEvictionArgs returns the k3s agent arguments that set a GKE node's
+// kubelet eviction thresholds for the image-GC floor floor (bytes, 0 off):
+// nodefs and imagefs evict below half the floor, 5 GiB when it is off, and
+// release DiskPressure 1 GiB past that. They are sizes, not percentages:
+// every node measures the whole Runtime disk, so the floor frees images
+// before the kubelet evicts pods (ADR 0073, #1379). Memory evicts at
+// 100 MiB, as on GKE.
+func GKEEvictionArgs(floor int64) []string {
+	t := floor / 2
+	if floor <= 0 {
+		t = 5 << 30
+	}
+	q := kubeQuantity(t)
+	return []string{
+		"--kubelet-arg=eviction-hard=memory.available<100Mi,nodefs.available<" + q + ",imagefs.available<" + q,
+		"--kubelet-arg=eviction-minimum-reclaim=nodefs.available=1Gi,imagefs.available=1Gi",
+	}
+}
+
+// kubeQuantity writes n bytes as an exact Kubernetes quantity: in the
+// largest of Gi, Mi and Ki that divides it, else in bytes.
+func kubeQuantity(n int64) string {
+	for _, u := range []struct {
+		shift  uint
+		suffix string
+	}{{30, "Gi"}, {20, "Mi"}, {10, "Ki"}} {
+		if n > 0 && n%(1<<u.shift) == 0 {
+			return strconv.FormatInt(n>>u.shift, 10) + u.suffix
+		}
+	}
+	return strconv.FormatInt(n, 10)
+}
+
 // MinAdminTokenLen is the shortest AdminToken accepted.
 const MinAdminTokenLen = 32
 
