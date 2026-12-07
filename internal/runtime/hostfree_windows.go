@@ -4,8 +4,8 @@ package runtime
 
 import "golang.org/x/sys/windows"
 
-// HostFreeBytes is the space available to the emulator on the host volume
-// that holds path.
+// HostFreeBytes is the space available to the emulator on the host file
+// system that holds path.
 func HostFreeBytes(path string) (int64, error) {
 	p, err := windows.UTF16PtrFromString(path)
 	if err != nil {

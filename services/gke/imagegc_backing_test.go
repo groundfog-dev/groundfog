@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/linuxuser586/gcpemu/internal/clock"
+	"github.com/linuxuser586/gcpemu/internal/runtime"
 )
 
 // backingNode is one node on disk with n unused 2 GiB images, i0 to i{n-1},
@@ -35,7 +36,7 @@ func TestImageGCFloorBackingVolumeShortfall(t *testing.T) {
 	disk := &fakeDisk{free: 50 * gib}
 	nodes, st := backingNode(t, disk, 10)
 	credit := &backingCredit{}
-	res, err := floorPass(context.Background(), nodes, 10*gib, &floorBacking{free: 8 * gib, credit: credit}, gcT0.Add(10*time.Minute))
+	res, err := floorPass(context.Background(), nodes, 10*gib, &backingReading{free: 8 * gib, credit: credit}, gcT0.Add(10*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +64,7 @@ func TestImageGCFloorBackingVolumeCreditExpires(t *testing.T) {
 	credit := &backingCredit{}
 	pass := func(at time.Duration) floorResult {
 		t.Helper()
-		res, err := floorPass(context.Background(), nodes, 10*gib, &floorBacking{free: 8 * gib, credit: credit}, gcT0.Add(at))
+		res, err := floorPass(context.Background(), nodes, 10*gib, &backingReading{free: 8 * gib, credit: credit}, gcT0.Add(at))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -94,7 +95,7 @@ func TestImageGCFloorBackingVolumeCreditShrinks(t *testing.T) {
 	credit := &backingCredit{}
 	pass := func(backing int64, at time.Duration) {
 		t.Helper()
-		if _, err := floorPass(context.Background(), nodes, 10*gib, &floorBacking{free: backing, credit: credit}, gcT0.Add(at)); err != nil {
+		if _, err := floorPass(context.Background(), nodes, 10*gib, &backingReading{free: backing, credit: credit}, gcT0.Add(at)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -129,7 +130,7 @@ func TestImageGCFloorNoBackingVolumeDoesNotTrim(t *testing.T) {
 func TestImageGCFloorTrimFailureKeepsThePass(t *testing.T) {
 	nodes, st := backingNode(t, &fakeDisk{free: 50 * gib}, 10)
 	st.failTrim = true
-	res, err := floorPass(context.Background(), nodes, 10*gib, &floorBacking{free: 8 * gib, credit: &backingCredit{}}, gcT0.Add(10*time.Minute))
+	res, err := floorPass(context.Background(), nodes, 10*gib, &backingReading{free: 8 * gib, credit: &backingCredit{}}, gcT0.Add(10*time.Minute))
 	if err == nil {
 		t.Error("a failed trim is not reported")
 	}
@@ -152,7 +153,7 @@ func backingService(t *testing.T, n int, runtimeFree int64, backingFree *int64) 
 	path := t.TempDir()
 	s.env.Config.GKEImageGCBackingPath = path
 	reads := new(int)
-	s.testStatfs = func(p string) (int64, error) {
+	s.testHostFree = func(p string) (int64, error) {
 		if p != path {
 			t.Errorf("read the Backing volume at %q, want %q", p, path)
 		}
@@ -168,6 +169,8 @@ func backingService(t *testing.T, n int, runtimeFree int64, backingFree *int64) 
 	return s, st, &logs, reads
 }
 
+// advanceFloor advances s's Emulator clock by d, which runs image GC and
+// its free-space floor.
 func advanceFloor(t *testing.T, s *Service, d time.Duration) {
 	t.Helper()
 	s.env.Clock.(*clock.Offset).Advance(d)
@@ -179,7 +182,7 @@ func advanceFloor(t *testing.T, s *Service, d time.Duration) {
 // With the setting naming a path on the Backing volume, the floor reads
 // it on each pass. A pass that ends with the Backing volume still short
 // warns once, naming the Backing volume and both disks' free space, and
-// saying what else uses the host and how to cap the runtime's disk. Once a
+// saying what else uses the host and how to cap the Runtime disk. Once a
 // credit expired with it still short, the next warning says the runtime is
 // not giving freed space back.
 func TestImageGCFloorBackingVolumeWarning(t *testing.T) {
@@ -200,7 +203,7 @@ func TestImageGCFloorBackingVolumeWarning(t *testing.T) {
 	if len(w) != 1 {
 		t.Fatalf("%d warnings with the Backing volume short and nothing removable, want 1:\n%s", len(w), logs)
 	}
-	for _, want := range []string{"Backing volume", "free=53687091200", "backingFree=8589934592", "floor=10737418240", "other files on the host", "cap"} {
+	for _, want := range []string{"the Backing volume is still below", "free=53687091200", "backingFree=8589934592", "floor=10737418240", "other files on the host", "cap"} {
 		if !strings.Contains(w[0], want) {
 			t.Errorf("warning does not say %q: %s", want, w[0])
 		}
@@ -220,6 +223,54 @@ func TestImageGCFloorBackingVolumeWarning(t *testing.T) {
 	w = warnings()
 	if len(w) != 2 || !strings.Contains(w[1], "not giving freed space back") {
 		t.Errorf("after the credit expired with the Backing volume short, warnings:\n%s", strings.Join(w, "\n"))
+	}
+}
+
+// The setting comes before the runtime's own Backing volume: the runtime
+// is never asked, and the setting's path is the one read.
+func TestImageGCFloorBackingPathSettingFirst(t *testing.T) {
+	backing := 100 * gib
+	s, _, _, reads := backingService(t, 1, 50*gib, &backing)
+	s.testBackingLookup = func(context.Context) (runtime.Backing, error) {
+		t.Error("looked the Backing volume up with the setting given")
+		return runtime.Backing{Runtime: "Docker Desktop", Path: t.TempDir()}, nil
+	}
+	advanceFloor(t, s, 0)
+	if *reads != 1 {
+		t.Errorf("read the setting's Backing volume %d times, want 1", *reads)
+	}
+}
+
+// Without the setting, the runtime's Backing volume is read; a VM runtime
+// whose known places are all missing gets one info line naming it and the
+// setting, and the floor reads only the Runtime disk.
+func TestImageGCFloorBackingVolumeLookup(t *testing.T) {
+	backing := 100 * gib
+	s, _, logs, reads := backingService(t, 1, 50*gib, &backing)
+	path := s.env.Config.GKEImageGCBackingPath
+	s.env.Config.GKEImageGCBackingPath = ""
+	lookups := 0
+	s.testBackingLookup = func(context.Context) (runtime.Backing, error) {
+		lookups++
+		return runtime.Backing{Runtime: "Docker Desktop", Path: path}, nil
+	}
+	advanceFloor(t, s, 0)
+	advanceFloor(t, s, time.Minute)
+	if lookups != 1 || *reads != 2 {
+		t.Errorf("%d lookups, %d reads over two passes; want 1 lookup, 2 reads", lookups, *reads)
+	}
+
+	s, _, logs, reads = backingService(t, 1, 50*gib, &backing)
+	s.env.Config.GKEImageGCBackingPath = ""
+	s.testBackingLookup = func(context.Context) (runtime.Backing, error) { return runtime.Backing{Runtime: "Podman machine"}, nil }
+	advanceFloor(t, s, 0)
+	advanceFloor(t, s, time.Minute)
+	if *reads != 0 {
+		t.Errorf("read a Backing volume %d times with none found", *reads)
+	}
+	if n := strings.Count(logs.String(), "found no Backing volume"); n != 1 || !strings.Contains(logs.String(), "runtime=\"Podman machine\"") ||
+		!strings.Contains(logs.String(), "--gke-image-gc-backing-path") {
+		t.Errorf("%d info lines about no Backing volume, want 1 naming the runtime and the setting:\n%s", n, logs)
 	}
 }
 

@@ -12,7 +12,7 @@ import (
 // The Backing volume (#1376): the host file system that holds a VM
 // runtime's Runtime disk as a file, such as Docker Desktop's Docker.raw.
 // The file grows as the VM writes and gives space back only later, so the
-// host can fill while the VM's own disk shows plenty free. GKE node image
+// host can fill while the Runtime disk shows plenty free. GKE node image
 // GC's free-space floor reads it too, from the host.
 
 // BackingHost is what the Backing volume lookup reads from the host; tests
@@ -46,7 +46,7 @@ func BackingVolume(info Info, h BackingHost) Backing {
 	var cands []string
 	osName, kernel := strings.ToLower(info.OS), strings.ToLower(info.Kernel)
 	switch {
-	case strings.Contains(osName, "docker desktop"):
+	case strings.Contains(osName, "docker desktop"), strings.Contains(kernel, "linuxkit"):
 		b.Runtime, cands = "Docker Desktop", h.dockerDesktop()
 	case strings.Contains(osName, "orbstack"), strings.Contains(kernel, "orbstack"):
 		b.Runtime = "OrbStack"
@@ -54,6 +54,11 @@ func BackingVolume(info Info, h BackingHost) Backing {
 	case info.Name == "podman" && h.GOOS != "linux":
 		b.Runtime, cands = "Podman machine", h.podmanMachine()
 	case info.Name == "docker" && h.GOOS == "darwin":
+		// Colima is the runtime left on macOS, unless DOCKER_HOST names
+		// another: a remote host's volume is not on this one.
+		if dh := h.Getenv("DOCKER_HOST"); dh != "" && !strings.Contains(dh, ".colima") {
+			return Backing{}
+		}
 		b.Runtime = "Colima"
 		if d := h.Getenv("LIMA_HOME"); d != "" {
 			cands = []string{d}
@@ -83,12 +88,14 @@ func (h BackingHost) dockerDesktop() []string {
 	case "darwin":
 		store = filepath.Join(h.Home, "Library", "Group Containers", "group.com.docker", "settings-store.json")
 	case "windows":
-		store = filepath.Join(h.Getenv("APPDATA"), "Docker", "settings-store.json")
+		if d := h.Getenv("APPDATA"); d != "" {
+			store = filepath.Join(d, "Docker", "settings-store.json")
+		}
 	default:
 		store = filepath.Join(h.Home, ".docker", "desktop", "settings-store.json")
 	}
 	var cands []string
-	if b, err := os.ReadFile(store); err == nil {
+	if b, err := os.ReadFile(store); store != "" && err == nil {
 		var s struct{ DataFolder string }
 		if json.Unmarshal(b, &s) == nil && s.DataFolder != "" {
 			cands = append(cands, s.DataFolder)

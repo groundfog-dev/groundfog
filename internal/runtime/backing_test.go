@@ -22,6 +22,7 @@ func mkdir(t *testing.T, path string) string {
 	return path
 }
 
+// writeFile writes content to path, making its directories.
 func writeFile(t *testing.T, path, content string) {
 	t.Helper()
 	mkdir(t, filepath.Dir(path))
@@ -48,6 +49,9 @@ func TestBackingVolumeDockerDesktop(t *testing.T) {
 	if got := BackingVolume(dockerDesktop, h); got.Path != def {
 		t.Errorf("default directory: %q, want %q", got.Path, def)
 	}
+	if got := BackingVolume(Info{Name: "docker", Kernel: "6.10.14-linuxkit"}, h); got.Path != def {
+		t.Errorf("linuxkit kernel: %+v, want Docker Desktop at %q", got, def)
+	}
 	moved := mkdir(t, filepath.Join(t.TempDir(), "elsewhere"))
 	writeFile(t, filepath.Join(h.Home, "Library", "Group Containers", "group.com.docker", "settings-store.json"),
 		`{"AutoStart": true, "DataFolder": "`+moved+`"}`)
@@ -66,6 +70,13 @@ func TestBackingVolumeDockerDesktop(t *testing.T) {
 	wdef := mkdir(t, filepath.Join(data, "DockerDesktop", "vm-data"))
 	if got := BackingVolume(dockerDesktop, wh); got.Path != wdef {
 		t.Errorf("Windows Hyper-V directory: %q, want %q", got.Path, wdef)
+	}
+	// %APPDATA% unset: no settings-store.json path relative to the
+	// working directory.
+	t.Chdir(t.TempDir())
+	writeFile(t, filepath.Join("Docker", "settings-store.json"), `{"DataFolder": "`+filepath.ToSlash(t.TempDir())+`"}`)
+	if got := BackingVolume(dockerDesktop, wh); got.Path != wdef {
+		t.Errorf("Windows with %%APPDATA%% unset: %q, want %q", got.Path, wdef)
 	}
 	wsl := mkdir(t, filepath.Join(local, "Docker", "wsl", "disk"))
 	if got := BackingVolume(dockerDesktop, wh); got.Path != wsl {
@@ -101,6 +112,17 @@ func TestBackingVolumeColima(t *testing.T) {
 	h.Getenv = func(k string) string { return map[string]string{"LIMA_HOME": home}[k] }
 	if got := BackingVolume(colima, h); got.Path != home {
 		t.Errorf("$LIMA_HOME: %q, want %q", got.Path, home)
+	}
+	// A DOCKER_HOST elsewhere is not Colima, whatever ~/.colima holds.
+	h.Getenv = func(k string) string { return map[string]string{"DOCKER_HOST": "tcp://build-box:2376"}[k] }
+	if got := BackingVolume(colima, h); got != (Backing{}) {
+		t.Errorf("remote DOCKER_HOST: %+v, want none", got)
+	}
+	h.Getenv = func(k string) string {
+		return map[string]string{"DOCKER_HOST": "unix://" + filepath.Join(h.Home, ".colima", "default", "docker.sock")}[k]
+	}
+	if got := BackingVolume(colima, h); got.Path != lima {
+		t.Errorf("DOCKER_HOST at Colima's socket: %q, want %q", got.Path, lima)
 	}
 }
 
