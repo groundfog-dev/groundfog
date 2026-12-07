@@ -788,7 +788,10 @@ it off). Below it, unused node images are removed across every node of every clu
 first, until 5 GiB more than that is free; images in use, pinned, preloaded or newer than the pool's
 `imageMinimumGcAge` stay, and a warning is logged when that is not enough. A boot disk's
 `diskSizeGb` only caps its own node, and every node keeps its own copy of the same images on that
-one disk (ADR 0073).
+one disk (ADR 0073). Each node's kubelet evicts pods only below half the floor (5 GiB when it is
+off), so the floor frees images first. A node takes those thresholds from the floor when it is
+created and keeps them: a changed floor, or a newer emulator, reaches a node only when the node is
+recreated, and `gcpemu doctor` lists the nodes that differ.
 On a VM runtime the floor also keeps that much free on the Backing volume, the host file system that
 holds the Runtime disk as a file, which can fill while the Runtime disk shows plenty free. The
 emulator finds it for Docker Desktop, Podman machine, Colima and OrbStack;

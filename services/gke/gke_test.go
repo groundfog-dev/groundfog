@@ -146,6 +146,43 @@ func (e *env) mustKube(method, path string, body any, out any) {
 	}
 }
 
+// checkEvictionConfigz checks that node's kubelet runs with the eviction
+// thresholds the default 10 GiB image-GC floor gives: sizes, not
+// percentages of the Runtime disk, so nothing depends on that disk's size
+// (#1379, ADR 0073).
+func (e *env) checkEvictionConfigz(t *testing.T, node string) {
+	t.Helper()
+	var cz struct {
+		KubeletConfig struct {
+			EvictionHard           map[string]string `json:"evictionHard"`
+			EvictionMinimumReclaim map[string]string `json:"evictionMinimumReclaim"`
+		} `json:"kubeletconfig"`
+	}
+	e.mustKube("GET", "/api/v1/nodes/"+node+"/proxy/configz", nil, &cz)
+	kc := cz.KubeletConfig
+	wantHard := map[string]string{"memory.available": "100Mi", "nodefs.available": "5Gi", "imagefs.available": "5Gi"}
+	wantReclaim := map[string]string{"nodefs.available": "1Gi", "imagefs.available": "1Gi"}
+	for k, v := range wantHard {
+		if kc.EvictionHard[k] != v {
+			t.Errorf("node %s evictionHard = %v; want %v", node, kc.EvictionHard, wantHard)
+			break
+		}
+	}
+	for k, v := range wantReclaim {
+		if kc.EvictionMinimumReclaim[k] != v {
+			t.Errorf("node %s evictionMinimumReclaim = %v; want %v", node, kc.EvictionMinimumReclaim, wantReclaim)
+			break
+		}
+	}
+	for _, m := range []map[string]string{kc.EvictionHard, kc.EvictionMinimumReclaim} {
+		for k, v := range m {
+			if strings.HasSuffix(v, "%") {
+				t.Errorf("node %s: %s is a percentage of the Runtime disk, %s", node, k, v)
+			}
+		}
+	}
+}
+
 func eventually(t *testing.T, timeout time.Duration, what string, cond func() bool) {
 	t.Helper()
 	hosttest.Eventually(t, timeout, what, cond, nil)
@@ -315,13 +352,18 @@ func TestGKE(t *testing.T) {
 		}
 		var nodes struct {
 			Items []struct {
-				Metadata struct{ Labels map[string]string }
+				Metadata struct {
+					Name   string
+					Labels map[string]string
+				}
 			}
 		}
 		e.mustKube("GET", "/api/v1/nodes", nil, &nodes)
 		if len(nodes.Items) != 1 || nodes.Items[0].Metadata.Labels["cloud.google.com/gke-nodepool"] != "pool-a" ||
 			nodes.Items[0].Metadata.Labels["team"] != "web" || nodes.Items[0].Metadata.Labels["topology.kubernetes.io/zone"] != zone {
 			t.Errorf("nodes = %+v", nodes)
+		} else {
+			e.checkEvictionConfigz(t, nodes.Items[0].Metadata.Name)
 		}
 	})
 

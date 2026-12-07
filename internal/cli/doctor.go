@@ -90,6 +90,7 @@ func (o *rootOpts) doctorCmd() *cobra.Command {
 				}
 				found, err := findAbandoned(cmd.Context(), cl)
 				checkAbandoned(out, found, err)
+				checkEviction(cmd.Context(), out, cl, cfg)
 			}
 
 			live := checkLive(cfg)
@@ -926,6 +927,64 @@ func reportServiceLB(out io.Writer, vm bool, servers []emuruntime.Container) {
 			continue
 		}
 		fmt.Fprintln(out, "       fix: restart the emulator with the "+emuruntime.VMRuntimeEnv+" setting you want; it recreates the cluster's server")
+	}
+}
+
+// checkEviction flags the GKE node containers of this Instance whose
+// kubelet eviction thresholds differ from the ones the image-GC floor
+// gives (reportEviction). A Containerized Instance may have had the floor
+// as a flag to start, which wins over doctor's own settings.
+func checkEviction(ctx context.Context, out io.Writer, cl *emuruntime.Client, cfg *config.Config) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	setting := cfg.GKEImageGCFreeSpace
+	if cl.Self() != "" {
+		if self, err := cl.InspectContainer(ctx, cl.Self()); err == nil {
+			if v := startFlag(self.Cmd, "gke-image-gc-free-space"); v != "" {
+				setting = v
+			}
+		}
+	}
+	floor, err := (&config.Config{GKEImageGCFreeSpace: setting}).GKEImageGCFreeSpaceBytes()
+	if err != nil {
+		fmt.Fprintf(out, "[--  ] GKE nodes' eviction thresholds: unchecked: %v\n", err)
+		return
+	}
+	dir, err := filepath.Abs(cfg.InstanceDir())
+	if err != nil {
+		return
+	}
+	nodes, err := cl.ListContainers(ctx, map[string]string{
+		emuruntime.LabelService: "gke", emuruntime.LabelRole: "node", emuruntime.LabelDir: dir,
+	})
+	if err != nil {
+		fmt.Fprintf(out, "[--  ] GKE nodes: cannot list them: %v\n", err)
+		return
+	}
+	reportEviction(out, floor, nodes)
+}
+
+// reportEviction flags the GKE nodes (node containers) whose kubelet
+// eviction thresholds, in their command, are not the ones floor gives
+// (config.GKEEvictionArgs): they were created by an older emulator or
+// under another floor, and keep theirs until recreated (ADR 0073).
+func reportEviction(out io.Writer, floor int64, nodes []emuruntime.Container) {
+	want := config.GKEEvictionArgs(floor)
+	slices.Sort(want)
+	for _, ct := range nodes {
+		var got []string
+		for _, a := range ct.Cmd {
+			if strings.HasPrefix(a, "--kubelet-arg=eviction-") {
+				got = append(got, a)
+			}
+		}
+		slices.Sort(got)
+		if slices.Equal(got, want) {
+			continue
+		}
+		fmt.Fprintf(out, "[WARN] GKE node %s of cluster %s has kubelet eviction thresholds other than the image-GC floor's: it may evict pods before the floor frees images\n",
+			ct.Labels["gcpemu.gke.node"], ct.Labels[emuruntime.LabelResource])
+		fmt.Fprintln(out, "       fix: recreate the node to pick up the thresholds: upgrade its node pool, even to the version it runs; on Autopilot, where a cluster's last node is never removed, create the cluster again")
 	}
 }
 

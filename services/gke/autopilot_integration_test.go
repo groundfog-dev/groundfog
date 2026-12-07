@@ -113,6 +113,7 @@ func TestAutopilotNodeProvisioning(t *testing.T) {
 		t.Errorf("instance type %q; want ek-standard-2", it)
 	}
 	firstZone := nodes[0].Metadata.Labels["topology.kubernetes.io/zone"]
+	e.checkEvictionConfigz(t, nodes[0].Metadata.Name)
 
 	// Four 600m pods need more than one node's 1930m.
 	start := time.Now()
