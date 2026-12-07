@@ -31,6 +31,17 @@ type fakeImageStore struct {
 	// disk is the Runtime disk the node's volume is on; nil means one
 	// with ample room.
 	disk *fakeDisk
+	// trims counts trims; failTrim makes every trim fail.
+	trims    int
+	failTrim bool
+}
+
+func (f *fakeImageStore) trim(context.Context) error {
+	if f.failTrim {
+		return errors.New("fstrim failed")
+	}
+	f.trims++
+	return nil
 }
 
 // fakeDisk is a Runtime disk that nodes share: removing an image frees its
@@ -322,7 +333,7 @@ func TestImageGCFloorFreesOldestUsedAcrossNodes(t *testing.T) {
 	for _, n := range []struct{ cluster, node string }{{"c1", "a1"}, {"c1", "a2"}, {"c2", "b1"}} {
 		nodes = append(nodes, floorNode{cluster: n.cluster, node: n.node, st: stores[n.node], gc: gcs[n.node], minAge: 2 * time.Minute})
 	}
-	res, err := floorPass(context.Background(), nodes, 10*gib, gcT0.Add(10*time.Minute))
+	res, err := floorPass(context.Background(), nodes, 10*gib, nil, gcT0.Add(10*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -347,7 +358,7 @@ func TestImageGCFloorFreesOldestUsedAcrossNodes(t *testing.T) {
 // Above the floor, a floor pass removes nothing and lists no images.
 func TestImageGCFloorAboveFloorRemovesNothing(t *testing.T) {
 	st := &fakeImageStore{disk: &fakeDisk{free: 11 * gib}, imgs: []criImage{{ID: "old", Size: gib}}}
-	res, err := floorPass(context.Background(), []floorNode{{cluster: "c", node: "n", st: st, gc: &imageGC{}}}, 10*gib, gcT0.Add(time.Hour))
+	res, err := floorPass(context.Background(), []floorNode{{cluster: "c", node: "n", st: st, gc: &imageGC{}}}, 10*gib, nil, gcT0.Add(time.Hour))
 	if err != nil || len(res.removed) > 0 || res.breached || res.free != 11*gib {
 		t.Errorf("floorPass = %+v, %v; want nothing removed, 11 GiB free", res, err)
 	}
@@ -375,7 +386,7 @@ func TestImageGCFloorKeepsProtectedImages(t *testing.T) {
 	observe(t, g, st, st.used, gcT0)
 	// young is first seen by the floor pass itself, within the minimum age.
 	st.imgs = append(st.imgs, criImage{ID: "young", Size: gib})
-	res, err := floorPass(context.Background(), []floorNode{{cluster: "c", node: "n", st: st, gc: g, minAge: 2 * time.Minute}}, 10*gib, gcT0.Add(10*time.Minute))
+	res, err := floorPass(context.Background(), []floorNode{{cluster: "c", node: "n", st: st, gc: g, minAge: 2 * time.Minute}}, 10*gib, nil, gcT0.Add(10*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -498,7 +509,7 @@ func TestImageGCFloorRemovesOneCopyOfAnImage(t *testing.T) {
 	for _, n := range []string{"n1", "n2"} {
 		nodes = append(nodes, floorNode{cluster: "c", node: n, st: stores[n], gc: gcs[n], minAge: 2 * time.Minute})
 	}
-	res, err := floorPass(context.Background(), nodes, 10*gib, gcT0.Add(10*time.Minute))
+	res, err := floorPass(context.Background(), nodes, 10*gib, nil, gcT0.Add(10*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}

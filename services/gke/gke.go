@@ -147,6 +147,12 @@ type Service struct {
 	// Runtime disk's free space ended below the floor, and was warned of.
 	floorMu     sync.Mutex
 	floorWarned bool
+	// floorBacking is the Backing volume the floor reads, once found, and
+	// its credit (imagegc.go); floorMu guards it.
+	floorBacking backingState
+	// testStatfs, set by tests, replaces reading the Backing volume's
+	// free space on the host.
+	testStatfs func(path string) (int64, error)
 	// bundleNow, set by tests, replaces the real time the CA injector's
 	// bundle cache expires by (cainject.go).
 	bundleNow func() time.Time

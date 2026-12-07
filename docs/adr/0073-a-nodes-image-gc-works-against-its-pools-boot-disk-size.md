@@ -18,6 +18,25 @@ So GC also has a floor of free space on the Runtime disk: the Instance setting `
 
 A pass that ends still under the floor logs one warning, naming the free space, the floor and each node's image storage, and logs it again only after a pass has found free space back at or above the floor. An Instance's floor touches only its own nodes: two Instances on one Runtime disk each run their own. The floor runs with boot-disk GC: once a minute after a cluster's pass, and on a clock advance after every cluster's, so in a Deterministic Instance only then.
 
+### The Backing volume
+
+On a VM runtime the Runtime disk is a file on the host, on the Backing volume, and `df` in a node reads only the Runtime disk. Under Docker Desktop on macOS, `Docker.raw` is a sparse file as big as the host's disk, and space freed in the VM goes back to the host only later. On one laptop the host was down to 487 MiB free while the VM showed about 100 GiB free. The floor never fired, every Managed container exited 255 together, and the warning never fired either (#1376). Pruning afterwards cut node volumes from 72 GiB to 43 GiB, so the floor would have had plenty to remove.
+
+So the floor reads the Backing volume too. The emulator finds it once, at the first floor pass. The Instance setting `gkeImageGcBackingPath` (`--gke-image-gc-backing-path`, `GCPEMU_GKE_IMAGE_GC_BACKING_PATH`) names any path on it and comes first; a path that does not exist stops `gcpemu start`. Otherwise the runtime that the Engine API's `/info` identifies decides where to look:
+
+- **Docker Desktop:** `DataFolder` in `settings-store.json`, else the OS's default disk directory (`~/Library/Containers/com.docker.docker/Data/vms/0/data` on macOS, `~/.docker/desktop/vms/0/data` on Linux, and on Windows `%LOCALAPPDATA%\Docker\wsl\disk`, `%ProgramData%\DockerDesktop\vm-data` or `%LOCALAPPDATA%\Docker\vm-data`).
+- **Podman machine:** `ImagePath.Path` in the machine's config under `~/.config/containers/podman/machine/<provider>/`, the default machine's first. `podman machine inspect` doesn't show it.
+- **Colima:** `$LIMA_HOME`, else `~/.colima/_lima`.
+- **OrbStack:** `~/Library/Group Containers/HUAQ24HBR6.dev.orbstack/data`.
+
+A place counts only if it exists; the emulator never searches for disk images. When none does, the floor reads only the Runtime disk, as before, and logs one info line naming the runtime. Docker Engine and Podman on Linux run containers on the host, so they have no Backing volume. Nor has a Containerized Instance, which can't see the host's file systems: it logs one info line saying so.
+
+At the start of a pass the emulator reads the Backing volume's free space on the host (`statfs`, or `GetDiskFreeSpaceEx` on Windows), alongside the Runtime disk's. When the Backing volume is short of the floor plus 5 GiB by *d*, images go until the Runtime disk's free space has risen by *d*, or has reached the floor plus 5 GiB, whichever is more. Ranking and the images kept are as above. Only the Runtime disk is read again after each removal: the Backing volume shows freed space late, and read again it would have every unused image removed. A pass that removed images then runs `fstrim` on the k3s data directory in one node, so the runtime can give the space back; a failed trim is only logged at debug level.
+
+What a pass freed on the Runtime disk is credited to the Backing volume until it shows up there. Later passes count the credit as free on the Backing volume. It shrinks as the Backing volume's free space rises, and expires 10 minutes after the pass that freed it. Without it, a runtime that never gives space back, such as a Podman machine on QEMU, would lose its whole image cache within minutes, one pass a minute.
+
+The warning names the short disk, the Runtime disk or the Backing volume, and gives both free figures. When the Backing volume is short, it adds that other files on the host count too, and that capping the runtime's disk size keeps the VM filling before the host does. When a credit expired with the Backing volume still short, it also says the runtime is not giving freed space back.
+
 ## Considered options
 
 - **Set the kubelet's thresholds from the pool.** The kubelet measures the Runtime disk, so the thresholds would still be percentages of that whole disk.
@@ -27,6 +46,9 @@ A pass that ends still under the floor logs one warning, naming the free space, 
 - **One image store shared by every node.** An image would be stored once rather than once per node. Each k3s node runs its own containerd, and containerd locks its metadata database to one daemon, so nodes cannot share its content store. The registry's pull-through cache already saves pulling an image again, but every node still unpacks its own copy.
 - **A floor as a percentage of the Runtime disk,** as the kubelet's `imagefs.available` eviction signal is. On a large disk mostly full of other files, a percentage is breached by files GC cannot remove, so it would remove every unused image on every pass while freeing little.
 - **Free each node's share of the shortfall.** It removes images still in use elsewhere before older ones, where the issue asks for the oldest-used first across every node.
+- **Free space as the smaller of both disks, read again after each removal.** The Backing volume shows freed space late, so every unused image would go before its reading rose.
+- **Search the host for disk images.** Slow, and it can find stale images of runtimes no longer in use.
+- **Mount the host's file systems into a Containerized Instance.** It widens what the container sees for one reading.
 
 ## Consequences
 
@@ -37,3 +59,5 @@ A pass that ends still under the floor logs one warning, naming the free space, 
 - The floor removes only images. Node volumes, local-path PersistentVolumes, Cloud SQL data and its WAL archive, and other Managed containers' data take space on the same disk, and when they hold it under the floor, the warning says so.
 - In a Deterministic Instance, free space is read from the real disk, not the Emulator clock, so the Runtime disk can fill between clock advances.
 - The floor can remove a node's images while that node's boot disk is far from its high threshold, which GKE's kubelet would not do.
+- A host kept under the floor by other files costs up to one shortfall's worth of unused images every 10 minutes, as each credit expires.
+- A runtime that moves its disk, or one not in the list, falls back to reading only the Runtime disk until `gkeImageGcBackingPath` is given.

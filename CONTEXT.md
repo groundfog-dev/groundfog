@@ -217,6 +217,10 @@ _Avoid_: host (when a VM is meant), Docker Desktop VM (unqualified)
 The disk on the Runtime machine where the container runtime keeps its volumes and images: the host's disk for Docker or Podman on Linux, the virtual machine's disk under Docker Desktop or Podman machine. Every GKE node's images, every node volume and every other Managed container's data share it, so it fills as their sum grows, whatever size each node pool's boot disk claims.
 _Avoid_: host disk, runtime's disk
 
+**Backing volume**:
+The host file system that holds a VM runtime's Runtime disk as a file, such as Docker Desktop's `Docker.raw`. The file grows as the virtual machine writes and gives space back to the host only later, so the Backing volume can fill while the Runtime disk still shows plenty free. A runtime whose Runtime machine is the host has none: its Runtime disk is already on the host.
+_Avoid_: host disk, host volume, VM disk image (for the file system rather than the file)
+
 **VM relay**:
 The Managed container through which an Instance on a VM runtime reaches its other Managed containers, and they reach it.
 _Avoid_: bridge container, tunnel

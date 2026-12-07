@@ -44,3 +44,24 @@ func TestStartRefusesUnusableGKEImageGCFreeSpace(t *testing.T) {
 		}
 	}
 }
+
+// A Backing volume path that does not exist stops `gcpemu start` with an
+// error naming the setting, rather than leaving the floor blind to the
+// host (#1376).
+func TestStartRefusesMissingGKEImageGCBackingPath(t *testing.T) {
+	t.Setenv("GCPEMU_GKE_IMAGE_GC_BACKING_PATH", "")
+	dir := t.TempDir()
+	missing := filepath.Join(dir, "no-such-dir")
+	root := New(nil)
+	root.SetArgs([]string{"start", "--config", filepath.Join(dir, "none.yaml"), "--data-dir", dir, "--services", "gke", "--gke-image-gc-backing-path", missing})
+	root.SilenceUsage = true
+	err := root.Execute()
+	if err == nil {
+		t.Fatal("start succeeded")
+	}
+	for _, w := range []string{"--gke-image-gc-backing-path", "GCPEMU_GKE_IMAGE_GC_BACKING_PATH", "gkeImageGcBackingPath", missing} {
+		if !strings.Contains(err.Error(), w) {
+			t.Errorf("error %q does not mention %q", err, w)
+		}
+	}
+}

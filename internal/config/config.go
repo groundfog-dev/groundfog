@@ -89,6 +89,11 @@ type Config struct {
 	// unused node images are removed. A size such as "10GiB" or a byte
 	// count; empty means DefaultGKEImageGCFreeSpace and "0" turns it off.
 	GKEImageGCFreeSpace string `yaml:"gkeImageGcFreeSpace" env:"GKE_IMAGE_GC_FREE_SPACE"`
+	// GKEImageGCBackingPath is any path on the Backing volume, the host
+	// file system that holds a VM runtime's disk image (#1376): the
+	// free-space floor reads it too. Empty looks the Backing volume up by
+	// runtime. It must exist.
+	GKEImageGCBackingPath string `yaml:"gkeImageGcBackingPath" env:"GKE_IMAGE_GC_BACKING_PATH"`
 	// ARBind lists extra addresses on which the Artifact Registry registry
 	// is also served, over TLS from the instance CA and only to
 	// authenticated callers, whatever the IAM enforcement level.
@@ -169,6 +174,10 @@ const GKEMaxNodesSetting = "--gke-max-nodes (GCPEMU_GKE_MAX_NODES, gkeMaxNodes)"
 // GKEImageGCFreeSpaceSetting names the flag, variable and gcpemu.yaml key
 // that set GKEImageGCFreeSpace.
 const GKEImageGCFreeSpaceSetting = "--gke-image-gc-free-space (GCPEMU_GKE_IMAGE_GC_FREE_SPACE, gkeImageGcFreeSpace)"
+
+// GKEImageGCBackingPathSetting names the flag, variable and gcpemu.yaml
+// key that set GKEImageGCBackingPath.
+const GKEImageGCBackingPathSetting = "--gke-image-gc-backing-path (GCPEMU_GKE_IMAGE_GC_BACKING_PATH, gkeImageGcBackingPath)"
 
 // DefaultGKEImageGCFreeSpace is GKEImageGCFreeSpace when it is not set.
 const DefaultGKEImageGCFreeSpace = 10 << 30
@@ -614,6 +623,11 @@ func (c *Config) Validate() error {
 	}
 	if _, err := c.GKEImageGCFreeSpaceBytes(); err != nil {
 		return err
+	}
+	if p := c.GKEImageGCBackingPath; p != "" {
+		if _, err := os.Stat(p); err != nil {
+			return fmt.Errorf("invalid %s %q: %w", GKEImageGCBackingPathSetting, p, err)
+		}
 	}
 	if c.AdminToken != "" && len(c.AdminToken) < MinAdminTokenLen {
 		return fmt.Errorf("GCPEMU_ADMIN_TOKEN is %d characters; use at least %d", len(c.AdminToken), MinAdminTokenLen)

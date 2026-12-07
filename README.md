@@ -789,6 +789,11 @@ first, until 5 GiB more than that is free; images in use, pinned, preloaded or n
 `imageMinimumGcAge` stay, and a warning is logged when that is not enough. A boot disk's
 `diskSizeGb` only caps its own node, and every node keeps its own copy of the same images on that
 one disk (ADR 0073).
+On a VM runtime the floor also keeps that much free on the Backing volume, the host file system that
+holds the runtime's disk image, which can fill while the VM's own disk shows plenty free. The
+emulator finds it for Docker Desktop, Podman machine, Colima and OrbStack;
+`--gke-image-gc-backing-path` (`GCPEMU_GKE_IMAGE_GC_BACKING_PATH`, `gkeImageGcBackingPath` in
+`gcpemu.yaml`) names any path on it instead, and must exist. A Containerized Instance can't read it.
 [GKE sizing](#gke-sizing) gives the memory and CPUs the Runtime machine needs for them.
 An Autopilot cluster starts with one node and adds one when a pod is Pending for lack of room,
 removing a node once it has been empty for 30 s, never the last (FR-GKE-015). Each node
