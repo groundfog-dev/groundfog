@@ -190,7 +190,7 @@ importers:
         version: 6.0.2(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
       '@tanstack/react-query':
         specifier: ^5.105.0
-        version: 5.108.5(@types/react@19.3.3)(react@19.3.1)
+        version: 5.108.6(@types/react@19.3.3)(react@19.3.1)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -239,7 +239,7 @@ importers:
         version: 4.3.5(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0))
       '@tanstack/eslint-plugin-query':
         specifier: ^5.105.0
-        version: 5.108.5(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
+        version: 5.108.6(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
       '@testing-library/dom':
         specifier: ^10.4.2
         version: 10.4.2
@@ -1585,8 +1585,8 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
-  '@tanstack/eslint-plugin-query@5.108.5':
-    resolution: {integrity: sha512-2qQlr4UrJYRvK7/0x2LQ6wbezfAlNlE3+Q/YZtJFkQCYk+YdyzIOduCO8SaHH1WSU841xx0UlVa4aCzkKOggVQ==}
+  '@tanstack/eslint-plugin-query@5.108.6':
+    resolution: {integrity: sha512-7G//liMHEEtdb/asZwmx0AUkHQCJrpMgE4mE900ozFxwlW3PEGXzoocqnusnzp/hxNC9L18wpEK+ym9S178Nyg==}
     peerDependencies:
       eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
       typescript: ^5.6.0 || ^6.0.0 || ^7.0.0
@@ -1594,11 +1594,11 @@ packages:
       typescript:
         optional: true
 
-  '@tanstack/query-core@5.108.5':
-    resolution: {integrity: sha512-jdRxvdXnM+BnmwRtKUjeSeML/Tqi/Nwe4tzMe9OtnQAZNGDe3fi2W2OeC3Tj1v77o5BtOEJQgjMKXVz+OOxKFQ==}
+  '@tanstack/query-core@5.108.6':
+    resolution: {integrity: sha512-HvF8gQzWHTd3rSQcY/0wa11qeeCXSd5AOiqzJGiE6tSnA81Y61/aEgt9j94FcBPscMNof+ViDnWPBCOOrxW2fw==}
 
-  '@tanstack/react-query@5.108.5':
-    resolution: {integrity: sha512-LdEDnALG7eaWKJ0qkkdU9RsT7DCsy4p4yepOsGbXETfiwI/mXQej3kwuFBQNDN5iJSC8gpmJB+JBI7nhCPooeg==}
+  '@tanstack/react-query@5.108.6':
+    resolution: {integrity: sha512-kPEd8Vx2KoF80G7PhIdTJ3FHGGLtg9lUgIH4E92HlxCCIit8sa3GuKejEo4V2jezU7ebv3rmRuKMinAYXz+jPA==}
     peerDependencies:
       '@types/react': ^18 || ^19
       react: ^18 || ^19
@@ -4624,7 +4624,7 @@ snapshots:
       tailwindcss: 4.3.5
       vite: 8.4.1(@types/node@26.6.11)(jiti@2.7.0)
 
-  '@tanstack/eslint-plugin-query@5.108.5(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)':
+  '@tanstack/eslint-plugin-query@5.108.6(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)':
     dependencies:
       '@typescript-eslint/utils': 8.74.0(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
       eslint: 10.16.0(jiti@2.7.0)(supports-color@10.2.2)
@@ -4634,11 +4634,11 @@ snapshots:
       - '@typescript/native'
       - supports-color
 
-  '@tanstack/query-core@5.108.5': {}
+  '@tanstack/query-core@5.108.6': {}
 
-  '@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@19.3.1)':
+  '@tanstack/react-query@5.108.6(@types/react@19.3.3)(react@19.3.1)':
     dependencies:
-      '@tanstack/query-core': 5.108.5
+      '@tanstack/query-core': 5.108.6
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.3
