@@ -1,6 +1,7 @@
 package runtime
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -20,6 +21,17 @@ func mkdir(t *testing.T, path string) string {
 		t.Fatal(err)
 	}
 	return path
+}
+
+// jsonOf is v as JSON, so Windows paths' backslashes are escaped as the
+// runtimes' own files escape them.
+func jsonOf(t *testing.T, v any) string {
+	t.Helper()
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
 }
 
 // writeFile writes content to path, making its directories.
@@ -54,7 +66,7 @@ func TestBackingVolumeDockerDesktop(t *testing.T) {
 	}
 	moved := mkdir(t, filepath.Join(t.TempDir(), "elsewhere"))
 	writeFile(t, filepath.Join(h.Home, "Library", "Group Containers", "group.com.docker", "settings-store.json"),
-		`{"AutoStart": true, "DataFolder": "`+moved+`"}`)
+		jsonOf(t, map[string]any{"AutoStart": true, "DataFolder": moved}))
 	if got := BackingVolume(dockerDesktop, h); got.Path != moved {
 		t.Errorf("DataFolder: %q, want %q", got.Path, moved)
 	}
@@ -74,7 +86,7 @@ func TestBackingVolumeDockerDesktop(t *testing.T) {
 	// %APPDATA% unset: no settings-store.json path relative to the
 	// working directory.
 	t.Chdir(t.TempDir())
-	writeFile(t, filepath.Join("Docker", "settings-store.json"), `{"DataFolder": "`+filepath.ToSlash(t.TempDir())+`"}`)
+	writeFile(t, filepath.Join("Docker", "settings-store.json"), jsonOf(t, map[string]any{"DataFolder": t.TempDir()}))
 	if got := BackingVolume(dockerDesktop, wh); got.Path != wdef {
 		t.Errorf("Windows with %%APPDATA%% unset: %q, want %q", got.Path, wdef)
 	}
@@ -91,7 +103,7 @@ func TestBackingVolumePodmanMachine(t *testing.T) {
 	img := filepath.Join(t.TempDir(), "podman-machine-default-arm64.raw")
 	writeFile(t, img, "")
 	writeFile(t, filepath.Join(h.Home, ".config", "containers", "podman", "machine", "applehv", "podman-machine-default.json"),
-		`{"ImagePath": {"Path": "`+img+`"}, "Name": "podman-machine-default"}`)
+		jsonOf(t, map[string]any{"ImagePath": map[string]string{"Path": img}, "Name": "podman-machine-default"}))
 	if got := BackingVolume(podmanMachine, h); got.Runtime != "Podman machine" || got.Path != img {
 		t.Errorf("%+v, want Podman machine at %q", got, img)
 	}
