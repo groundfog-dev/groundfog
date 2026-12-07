@@ -38,6 +38,7 @@ var flagFields = map[string]string{
 	"gke-bind":                      "GKEBind",
 	"gke-max-nodes":                 "GKEMaxNodes",
 	"gke-image-gc-free-space":       "GKEImageGCFreeSpace",
+	"gke-image-gc-backing-path":     "GKEImageGCBackingPath",
 	"ar-bind":                       "ARBind",
 	"gfe-bind":                      "GFEBind",
 	"sql-bind":                      "SQLBind",
@@ -186,6 +187,7 @@ func (o *rootOpts) instanceFlags(f *pflag.FlagSet) {
 	f.StringSliceVar(&o.flags.GKEBind, "gke-bind", nil, "also serve every GKE cluster's Kubernetes API on this address (repeatable), e.g. a LAN IP; it then accepts only real credentials")
 	f.IntVar(&o.flags.GKEMaxNodes, "gke-max-nodes", 5, "the Node limit: the most GKE nodes this Instance runs, across all clusters, Standard and Autopilot alike")
 	f.StringVar(&o.flags.GKEImageGCFreeSpace, "gke-image-gc-free-space", "", "keep this much free on the Runtime disk, where the container runtime keeps its volumes and images (default 10GiB): below it, remove unused GKE node images across every node, oldest-used first; 0 turns it off")
+	f.StringVar(&o.flags.GKEImageGCBackingPath, "gke-image-gc-backing-path", "", "a path on the host file system that holds a VM runtime's Runtime disk as a file (the Backing volume), whose free space the GKE node image GC floor also keeps (default: looked up for Docker Desktop, Podman machine, Colima and OrbStack)")
 	f.StringSliceVar(&o.flags.ARBind, "ar-bind", nil, "also serve the Artifact Registry registry on this address (repeatable), e.g. a LAN IP, over TLS and to authenticated callers only")
 	f.StringSliceVar(&o.flags.GFEBind, "gfe-bind", nil, "also serve the Google front end (storage.googleapis.com, oauth2.googleapis.com, LOCATION-docker.pkg.dev, ...) on port 443 of this address (repeatable), e.g. a LAN IP, to authenticated callers only")
 	f.StringSliceVar(&o.flags.SQLBind, "sql-bind", nil, "also serve every Cloud SQL instance with a public IP on this address (repeatable), e.g. a LAN IP; Postgres password and IAM authentication apply")

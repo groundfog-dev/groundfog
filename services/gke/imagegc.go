@@ -14,6 +14,7 @@ import (
 	"cloud.google.com/go/container/apiv1/containerpb"
 
 	"github.com/linuxuser586/gcpemu/internal/config"
+	"github.com/linuxuser586/gcpemu/internal/runtime"
 	"github.com/linuxuser586/gcpemu/internal/store"
 )
 
@@ -57,6 +58,9 @@ type nodeImageStore interface {
 	// freeBytes is the free space of the Runtime disk, which holds the
 	// node's volume.
 	freeBytes(ctx context.Context) (int64, error)
+	// trim discards the Runtime disk's unused blocks, so a VM runtime can
+	// give them back to the Backing volume.
+	trim(ctx context.Context) error
 }
 
 // imagePolicy is a node's image GC configuration.
@@ -195,15 +199,98 @@ type floorRemoval struct {
 
 // floorResult is what a floor pass did: whether it knows the Runtime
 // disk's free space at its end (it could read it, and every removal it
-// tried worked), the images it removed, that free space, and whether that
-// is still under the floor. When it is, storage is each
-// node's image storage (content and snapshots), in nodes' order.
+// tried worked), the images it removed, that free space, and whether a
+// disk is still under the floor. When one is, storage is each node's image
+// storage (content and snapshots), in nodes' order.
 type floorResult struct {
 	measured bool
 	removed  []floorRemoval
 	free     int64
-	breached bool
-	storage  []int64
+	// breached is runtimeShort or backingShort: the Runtime disk is under
+	// the floor, or the Backing volume is, counting its credit.
+	breached, runtimeShort, backingShort bool
+	storage                              []int64
+	// hasBacking says the pass had a Backing volume, whose free space at
+	// its start was backingFree.
+	hasBacking  bool
+	backingFree int64
+	// notReturning says a credit expired while the Backing volume was
+	// still under the floor: the runtime is not giving freed space back.
+	notReturning bool
+}
+
+// creditTTL is how long a floor pass's credit lasts (#1376).
+const creditTTL = 10 * time.Minute
+
+// backingCredit is space floor passes freed on the Runtime disk that has
+// not yet shown up on the Backing volume, which a VM runtime gives back to
+// the host only later (#1376). Later passes count it as free there, so
+// they do not remove images again for space already freed. It shrinks as
+// the Backing volume's free space rises and expires creditTTL after the
+// pass that freed it, so a runtime that never gives space back loses at
+// most one shortfall's worth of images every creditTTL.
+type backingCredit struct {
+	entries []creditEntry // oldest first
+	// lastFree is the Backing volume's free space at the last pass, if
+	// seen.
+	lastFree int64
+	seen     bool
+	// expiredShort says an entry expired while the Backing volume was
+	// under the floor, and it has not been back above it since.
+	expiredShort bool
+}
+
+// creditEntry is what one pass freed, and when.
+type creditEntry struct {
+	bytes int64
+	at    time.Time
+}
+
+// settle brings c up to a pass at now that reads free on the Backing
+// volume: a rise since the last pass pays off entries oldest first, and
+// entries creditTTL old expire. It returns the credit left.
+func (c *backingCredit) settle(free, floor int64, now time.Time) int64 {
+	if rise := free - c.lastFree; c.seen && rise > 0 {
+		for i := range c.entries {
+			paid := min(rise, c.entries[i].bytes)
+			c.entries[i].bytes -= paid
+			rise -= paid
+		}
+	}
+	c.lastFree, c.seen = free, true
+	if free >= floor {
+		c.expiredShort = false
+	}
+	c.entries = slices.DeleteFunc(c.entries, func(e creditEntry) bool {
+		if e.bytes > 0 && now.Sub(e.at) >= creditTTL && free < floor {
+			c.expiredShort = true
+		}
+		return e.bytes <= 0 || now.Sub(e.at) >= creditTTL
+	})
+	return c.total()
+}
+
+// add credits what a pass at now freed.
+func (c *backingCredit) add(freed int64, now time.Time) {
+	if freed > 0 {
+		c.entries = append(c.entries, creditEntry{freed, now})
+	}
+}
+
+// total is the credit left.
+func (c *backingCredit) total() int64 {
+	var n int64
+	for _, e := range c.entries {
+		n += e.bytes
+	}
+	return n
+}
+
+// backingReading is a floor pass's Backing volume: its free space, read once
+// at the pass's start, and the credit floor passes carry.
+type backingReading struct {
+	free   int64
+	credit *backingCredit
 }
 
 // floorPass runs GC's free-space floor at now (#1227, ADR 0073). Every
@@ -211,7 +298,16 @@ type floorResult struct {
 // one of them. Below floor, the unused images of all nodes are ranked
 // together, as each node's GC ranks its own, and removed until free space,
 // read again after each removal, reaches floor plus floorMargin.
-func floorPass(ctx context.Context, nodes []floorNode, floor int64, now time.Time) (floorResult, error) {
+//
+// backing, when not nil, is the Backing volume (#1376). When it is under
+// floor, counting its credit, by d to floor plus floorMargin, images go
+// until the Runtime disk's free space has risen by d, or reached floor
+// plus floorMargin, whichever is more. Only the Runtime disk is read again
+// as images go: the Backing volume shows freed space late, and read again
+// it would have every unused image removed. What the pass frees is
+// credited to the Backing volume, and the Runtime disk is trimmed so the
+// runtime can give it back.
+func floorPass(ctx context.Context, nodes []floorNode, floor int64, backing *backingReading, now time.Time) (floorResult, error) {
 	if len(nodes) == 0 {
 		return floorResult{}, nil
 	}
@@ -220,7 +316,29 @@ func floorPass(ctx context.Context, nodes []floorNode, floor int64, now time.Tim
 		return floorResult{}, err
 	}
 	res := floorResult{measured: true, free: free}
-	if free >= floor {
+	target := int64(0) // the Runtime disk's free space to reach; 0: none
+	if free < floor {
+		target = floor + floorMargin
+	}
+	if backing != nil {
+		res.hasBacking, res.backingFree = true, backing.free
+		credit := backing.credit.settle(backing.free, floor, now)
+		res.notReturning = backing.credit.expiredShort
+		if have := backing.free + credit; have < floor {
+			target = max(floor+floorMargin, free+floor+floorMargin-have)
+		}
+	}
+	// end credits what the pass freed and says which disk is still short.
+	end := func() {
+		res.runtimeShort = res.free < floor
+		if backing != nil {
+			backing.credit.add(res.free-free, now)
+			res.backingShort = backing.free+backing.credit.total() < floor
+		}
+		res.breached = res.runtimeShort || res.backingShort
+	}
+	if target == 0 {
+		end()
 		return res, nil
 	}
 	type cand struct {
@@ -253,7 +371,7 @@ func floorPass(ctx context.Context, nodes []floorNode, floor int64, now time.Tim
 			cmp.Compare(a.n.cluster, b.n.cluster), cmp.Compare(a.n.node, b.n.node), cmp.Compare(a.img.ID, b.img.ID))
 	})
 	for _, c := range cands {
-		if res.free >= floor+floorMargin {
+		if res.free >= target {
 			break
 		}
 		if err := c.n.st.remove(ctx, c.img.ID); err != nil {
@@ -271,7 +389,12 @@ func floorPass(ctx context.Context, nodes []floorNode, floor int64, now time.Tim
 		}
 		res.free = free
 	}
-	res.breached = res.free < floor
+	if backing != nil && len(res.removed) > 0 {
+		if err := trimRuntimeDisk(ctx, nodes); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	end()
 	if res.breached {
 		res.storage = make([]int64, len(nodes))
 		for i, n := range nodes {
@@ -305,6 +428,20 @@ func runtimeDiskFree(ctx context.Context, nodes []floorNode) (int64, error) {
 		errs = append(errs, fmt.Errorf("node %s/%s: %w", n.cluster, n.node, err))
 	}
 	return 0, errors.Join(errs...)
+}
+
+// trimRuntimeDisk trims the Runtime disk in the first of nodes that
+// manages it: every node's volume is on it.
+func trimRuntimeDisk(ctx context.Context, nodes []floorNode) error {
+	var errs []error
+	for _, n := range nodes {
+		err := n.st.trim(ctx)
+		if err == nil {
+			return nil
+		}
+		errs = append(errs, fmt.Errorf("node %s/%s: trimming the Runtime disk: %w", n.cluster, n.node, err))
+	}
+	return errors.Join(errs...)
 }
 
 // preloadedRefs are the system images nodes import at start (versions'
@@ -427,6 +564,14 @@ func (c crictlStore) remove(ctx context.Context, id string) error {
 	return err
 }
 
+// trim runs the k3s image's busybox fstrim: the image has no fstrim of
+// its own. Not every Runtime disk supports it (FITRIM), which is only
+// logged.
+func (c crictlStore) trim(ctx context.Context) error {
+	_, err := c.exec(ctx, []string{"busybox", "fstrim", k3sDataDir})
+	return err
+}
+
 func (c crictlStore) freeBytes(ctx context.Context) (int64, error) {
 	out, err := c.exec(ctx, []string{"df", "-B1", "-P", k3sDataDir})
 	if err != nil {
@@ -539,8 +684,82 @@ func (s *Service) imageGCFloor(ctx context.Context) {
 			nodes = append(nodes, floorNode{cluster: key, node: n.name, st: n.st, gc: n.gc, minAge: n.policy.minAge})
 		}
 	}
-	res, err := floorPass(ctx, nodes, floor, s.env.Clock.Now())
+	var backing *backingReading
+	if len(nodes) > 0 {
+		backing = s.readBacking(ctx)
+	}
+	res, err := floorPass(ctx, nodes, floor, backing, s.env.Clock.Now())
 	s.logFloor(ctx, nodes, floor, res, err)
+}
+
+// backingState is the Backing volume image GC's floor reads (#1376):
+// whether it has been looked for, the path found ("" for none), and the
+// credit floor passes carry.
+type backingState struct {
+	resolved bool
+	path     string
+	credit   backingCredit
+}
+
+// lookupBacking looks the Backing volume up from the runtime's /info.
+func (s *Service) lookupBacking(ctx context.Context) (runtime.Backing, error) {
+	if s.testBackingLookup != nil {
+		return s.testBackingLookup(ctx)
+	}
+	if s.env.Containers == nil {
+		return runtime.Backing{}, errors.New("no container runtime")
+	}
+	m, err := s.env.Containers.Runtime(ctx)
+	if err != nil {
+		return runtime.Backing{}, err
+	}
+	return runtime.BackingVolume(m.Info, runtime.HostBacking()), nil
+}
+
+// readBacking returns the Backing volume for a floor pass, read now, or
+// nil when there is none or it can't be read. It is looked for once: a
+// Containerized Instance can't see the host's file systems; otherwise
+// gkeImageGcBackingPath names it, or the runtime's known places do. A
+// runtime not yet reachable is asked again on the next pass. Callers hold
+// floorMu.
+func (s *Service) readBacking(ctx context.Context) *backingReading {
+	b := &s.backing
+	if !b.resolved {
+		switch {
+		case s.env.Containerized(ctx):
+			b.resolved = true
+			s.env.Log.Info("gke: a Containerized Instance can't see the host's file systems, so node image GC's free-space floor reads only the Runtime disk, " +
+				"not the Backing volume that may hold it on the host")
+		case s.env.Config.GKEImageGCBackingPath != "":
+			b.resolved, b.path = true, s.env.Config.GKEImageGCBackingPath
+		default:
+			found, err := s.lookupBacking(ctx)
+			if err != nil {
+				return nil
+			}
+			b.resolved, b.path = true, found.Path
+			if found.Runtime != "" && found.Path == "" {
+				s.env.Log.Info("gke: found no Backing volume, the host file system that holds "+found.Runtime+"'s disk image, "+
+					"so node image GC's free-space floor reads only the Runtime disk; set "+config.GKEImageGCBackingPathSetting+" to a path on it", "runtime", found.Runtime)
+			}
+		}
+		if b.path != "" {
+			s.env.Log.Info("gke: node image GC's free-space floor also reads the Backing volume", "path", b.path)
+		}
+	}
+	if b.path == "" {
+		return nil
+	}
+	hostFree := runtime.HostFreeBytes
+	if s.testHostFree != nil {
+		hostFree = s.testHostFree
+	}
+	free, err := hostFree(b.path)
+	if err != nil {
+		s.env.Log.Debug("gke: node image GC free-space floor: reading the Backing volume", "path", b.path, "err", err)
+		return nil
+	}
+	return &backingReading{free: free, credit: &b.credit}
 }
 
 // logFloor logs what a floor pass over nodes did: its removals by node, an
@@ -566,15 +785,45 @@ func (s *Service) logFloor(ctx context.Context, nodes []floorNode, floor int64, 
 	case !res.measured:
 	case res.breached && !s.floorWarned:
 		s.floorWarned = true
-		args := []any{"free", res.free, "floor", floor}
+		args := []any{"free", res.free}
+		if res.hasBacking {
+			args = append(args, "backingFree", res.backingFree)
+		}
+		args = append(args, "floor", floor)
 		for i, n := range nodes {
 			args = append(args, n.cluster+"/"+n.node, res.storage[i])
 		}
-		s.env.Log.Warn("gke: the Runtime disk is still below node image GC's free-space floor after removing every unused node image it could; "+
-			"free space on it, or lower "+config.GKEImageGCFreeSpaceSetting+"; each node's image storage follows", args...)
+		s.env.Log.Warn(floorWarning(res), args...)
 	case !res.breached:
 		s.floorWarned = false
 	}
+}
+
+// floorWarning is the warning of a floor pass that ended below the floor:
+// it names the disk that is short, and for the Backing volume says what
+// else fills it and, after a credit expired, that the runtime is not
+// giving freed space back.
+func floorWarning(res floorResult) string {
+	short := "the Runtime disk is"
+	switch {
+	case res.runtimeShort && res.backingShort:
+		short = "the Runtime disk and the Backing volume are"
+	case res.backingShort:
+		short = "the Backing volume is"
+	}
+	msg := "gke: " + short + " still below node image GC's free-space floor after removing every unused node image it could; " +
+		"free space on it, or lower " + config.GKEImageGCFreeSpaceSetting
+	if res.backingShort {
+		msg += "; the Backing volume is the host file system that holds the Runtime disk as a file, and other files on the host count too; " +
+			"capping the Runtime disk's size in the runtime's settings keeps it filling before the host does"
+		if res.notReturning {
+			msg += "; space freed on the Runtime disk more than " + strconv.Itoa(int(creditTTL.Minutes())) + " minutes ago has not shown up on the host: the runtime is not giving freed space back"
+		}
+	}
+	if res.hasBacking {
+		msg += "; free is the Runtime disk's free space, backingFree the Backing volume's"
+	}
+	return msg + "; each node's image storage follows"
 }
 
 // imageGCPass runs image GC on each node of cluster key, if it is running.

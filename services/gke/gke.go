@@ -81,6 +81,7 @@ import (
 	"cloud.google.com/go/container/apiv1/containerpb"
 
 	"github.com/linuxuser586/gcpemu/internal/emu"
+	"github.com/linuxuser586/gcpemu/internal/runtime"
 	"github.com/linuxuser586/gcpemu/internal/store"
 )
 
@@ -147,6 +148,15 @@ type Service struct {
 	// Runtime disk's free space ended below the floor, and was warned of.
 	floorMu     sync.Mutex
 	floorWarned bool
+	// backing is the Backing volume the floor reads, once found, and its
+	// credit (imagegc.go); floorMu guards it.
+	backing backingState
+	// testHostFree, set by tests, replaces reading the Backing volume's
+	// free space on the host (runtime.HostFreeBytes).
+	testHostFree func(path string) (int64, error)
+	// testBackingLookup, set by tests, replaces looking the Backing volume
+	// up from the runtime (runtime.BackingVolume).
+	testBackingLookup func(ctx context.Context) (runtime.Backing, error)
 	// bundleNow, set by tests, replaces the real time the CA injector's
 	// bundle cache expires by (cainject.go).
 	bundleNow func() time.Time
