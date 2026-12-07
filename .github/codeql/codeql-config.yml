@@ -1,7 +1,10 @@
 # #1310: what CodeQL analyses. Committed bundles and generated code would
-# report findings in code nobody edits by hand.
+# report findings in code nobody edits by hand, and the e2e harnesses are
+# test code that never ships: an e2e app that fetches any URL is the test.
 paths-ignore:
   - setup-gcpemu/dist
   - console/dist
   - "**/node_modules"
   - "**/*.gen.ts"
+  - e2e
+  - console/e2e
