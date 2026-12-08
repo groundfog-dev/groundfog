@@ -266,17 +266,18 @@ func TestCustomErrorResponseRules(t *testing.T) {
 		}
 	}
 
-	// The fetch has no query string, Range or conditional headers; client
-	// headers otherwise pass on.
+	// The fetch has no query string, Range or If-Range; client headers,
+	// conditionals included, otherwise pass on (ADR 0103).
 	for len(pages) > 0 {
 		<-pages
 	}
-	code, body, _ := fetch(t, "GET", base+"/status/404?q=1", map[string]string{"Range": "bytes=0-1", "If-None-Match": `"x"`, "X-Client": "c"})
+	code, body, _ := fetch(t, "GET", base+"/status/404?q=1", map[string]string{"Range": "bytes=0-1", "If-Range": `"x"`, "If-None-Match": `"x"`, "X-Client": "c"})
 	if code != 200 || body != "page /404.html" {
 		t.Fatalf("Range request: %d %q, want the whole page", code, body)
 	}
 	pr := <-pages
-	if pr.URL.RawQuery != "" || pr.Method != "GET" || pr.Header.Get("Range") != "" || pr.Header.Get("If-None-Match") != "" || pr.Header.Get("X-Client") != "c" ||
+	if pr.URL.RawQuery != "" || pr.Method != "GET" || pr.Header.Get("Range") != "" || pr.Header.Get("If-Range") != "" ||
+		pr.Header.Get("If-None-Match") != `"x"` || pr.Header.Get("X-Client") != "c" ||
 		pr.Header.Get("X-Route-Request") != "" {
 		t.Errorf("error page fetch: %s %s %v", pr.Method, pr.URL, pr.Header)
 	}
@@ -440,6 +441,18 @@ func TestCustomErrorResponseCDN(t *testing.T) {
 		e.putObject(sc, "index.html", object{body: "<h1>app v2</h1>", contentType: "text/html"})
 		expect(t, base, "/settings", 200, "<h1>app v2</h1>", "miss")
 	})
+	t.Run("revalidation blanks the page", func(t *testing.T) {
+		// The cache revalidates its stale copy of /settings with the error
+		// page's validators; the error object answers 304, which the
+		// override turns into an empty 200 that replaces the page, as in
+		// GCP (ADR 0103).
+		_, base := setup(t, &computev1.BackendBucketCdnPolicy{CacheMode: "USE_ORIGIN_HEADERS"}, spa, static("no-cache"))
+		expect(t, base, "/settings", 200, "<h1>app</h1>", "miss")
+		code, body, h := fetch(t, "GET", base+"/settings", nil)
+		if code != 200 || body != "" || h.Get("Content-Length") != "0" {
+			t.Errorf("revalidated GET /settings: %d %q %v, want an empty 200", code, body, h)
+		}
+	})
 	t.Run("log", func(t *testing.T) {
 		e, base := setup(t, &computev1.BackendBucketCdnPolicy{CacheMode: "FORCE_CACHE_ALL", DefaultTtl: 60}, spa, static(""))
 		expect(t, base, "/settings", 200, "<h1>app</h1>", "miss", "hit")
@@ -448,4 +461,107 @@ func TestCustomErrorResponseCDN(t *testing.T) {
 			t.Errorf("overrideResponseCodeServed: miss %v, hit %v", l[0].JSONPayload["overrideResponseCodeServed"], l[1].JSONPayload["overrideResponseCodeServed"])
 		}
 	})
+}
+
+// TestCustomErrorResponseConditional checks that a request's conditional
+// headers reach the error page fetch, and that a 304 becomes an empty
+// response under the override code, as in GCP (ADR 0103).
+func TestCustomErrorResponseConditional(t *testing.T) {
+	e := start(t)
+	e.spaBucket(nil, spaObjects)
+	base := e.errLB(&computev1.UrlMap{DefaultService: "global/backendBuckets/spa",
+		HostRules: []*computev1.HostRule{{Hosts: []string{"*"}, PathMatcher: "pm"}},
+		PathMatchers: []*computev1.PathMatcher{{Name: "pm", DefaultService: "global/backendBuckets/spa",
+			DefaultCustomErrorResponsePolicy: errPolicy("global/backendBuckets/spa", errRule("/index.html", 200, "404")),
+			PathRules: []*computev1.PathRule{{Paths: []string{"/raw/*"}, Service: "global/backendBuckets/spa",
+				CustomErrorResponsePolicy: errPolicy("global/backendBuckets/spa", errRule("/index.html", 0, "404"))}}}}}, "EXTERNAL_MANAGED", "")
+	_, _, ih := fetch(t, "GET", base+"/index.html", nil)
+	etag, lm := ih.Get("Etag"), ih.Get("Last-Modified")
+	if etag == "" || lm == "" {
+		t.Fatalf("index.html has no validators: %v", ih)
+	}
+	for _, tc := range []struct {
+		name, method, path string
+		hdr                map[string]string
+		code               int
+		body               string
+	}{
+		{"unconditional", "GET", "/settings", nil, 200, "<h1>app</h1>"},
+		{"If-None-Match", "GET", "/settings", map[string]string{"If-None-Match": etag}, 200, ""},
+		{"If-Modified-Since", "GET", "/settings", map[string]string{"If-Modified-Since": lm}, 200, ""},
+		{"If-None-Match other", "GET", "/settings", map[string]string{"If-None-Match": `"other"`}, 200, "<h1>app</h1>"},
+		{"HEAD If-None-Match", "HEAD", "/settings", map[string]string{"If-None-Match": etag}, 200, ""},
+		{"no override", "GET", "/raw/x", map[string]string{"If-None-Match": etag}, 304, ""},
+	} {
+		code, body, h := fetch(t, tc.method, base+tc.path, tc.hdr)
+		if code != tc.code || body != tc.body {
+			t.Errorf("%s: %d %q, want %d %q", tc.name, code, body, tc.code, tc.body)
+		}
+		if tc.code == 304 && h.Get("Etag") != etag {
+			t.Errorf("%s: 304 ETag %q, want %s", tc.name, h.Get("Etag"), etag)
+		}
+		if tc.body == "" && tc.code == 200 {
+			if h.Get("Content-Length") != "0" || h.Get("Etag") != etag {
+				t.Errorf("%s: Content-Length %q ETag %q, want 0 and %s", tc.name, h.Get("Content-Length"), h.Get("Etag"), etag)
+			}
+		}
+	}
+}
+
+// TestCustomErrorResponseConditionalService checks conditional fetches
+// from a backend service: a 304 is served, a 412 is a failed fetch.
+func TestCustomErrorResponseConditionalService(t *testing.T) {
+	e := start(t)
+	e.do(e.c.Networks.Insert(proj, &computev1.Network{Name: "vpc", AutoCreateSubnetworks: false, ForceSendFields: []string{"AutoCreateSubnetworks"}}).Do())
+	e.backendService("app", named(t, "app", statusOrigin), "EXTERNAL_MANAGED")
+	e.backendService("errors", named(t, "errors", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Etag", `"p"`)
+		w.Header().Set("Cache-Control", "no-cache")
+		switch {
+		case r.Header.Get("If-Match") != "" && r.Header.Get("If-Match") != `"p"`:
+			w.WriteHeader(http.StatusPreconditionFailed)
+		case r.Header.Get("If-None-Match") == `"p"`:
+			w.WriteHeader(http.StatusNotModified)
+		default:
+			w.Header().Set("Content-Type", "text/html")
+			_, _ = io.WriteString(w, "page")
+		}
+	}), "EXTERNAL_MANAGED")
+	base := e.errLB(&computev1.UrlMap{DefaultService: "global/backendServices/app",
+		DefaultCustomErrorResponsePolicy: errPolicy("global/backendServices/errors", errRule("/404.html", 200, "404"))}, "EXTERNAL_MANAGED", "")
+	for _, tc := range []struct {
+		path string
+		hdr  map[string]string
+		code int
+		body string
+	}{
+		{"/a/404", map[string]string{"If-None-Match": `"p"`}, 200, ""},
+		{"/b/404", map[string]string{"If-Match": `"p"`}, 200, "page"},
+		{"/c/404", map[string]string{"If-Match": `"q"`}, 404, "404 Not Found\n"},
+	} {
+		code, body, h := fetch(t, "GET", base+tc.path, tc.hdr)
+		if code != tc.code || body != tc.body {
+			t.Errorf("GET %s %v: %d %q, want %d %q", tc.path, tc.hdr, code, body, tc.code, tc.body)
+		}
+		if tc.body == "" && (h.Get("Content-Length") != "0" || h.Get("Etag") != `"p"` || h.Get("Cache-Control") != "no-cache" || h.Get("Content-Type") != "") {
+			t.Errorf("GET %s: empty page headers %v", tc.path, h)
+		}
+	}
+	logs := map[string]logLine{}
+	for _, l := range accessLog(t, e, 3) {
+		logs[fmt.Sprint(l.HTTPRequest["requestUrl"])] = l
+	}
+	for path, want := range map[string]struct {
+		status   float64
+		override any
+		details  string
+	}{
+		"/a/404": {200, float64(200), "response_sent_by_backend"},
+		"/c/404": {404, nil, "custom_error_response_fetch_failed"},
+	} {
+		l := logs[base+path]
+		if l.HTTPRequest["status"] != want.status || l.JSONPayload["overrideResponseCodeServed"] != want.override || l.JSONPayload["statusDetails"] != want.details {
+			t.Errorf("log for %s: status %v override %v details %v, want %+v", path, l.HTTPRequest["status"], l.JSONPayload["overrideResponseCodeServed"], l.JSONPayload["statusDetails"], want)
+		}
+	}
 }
