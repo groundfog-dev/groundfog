@@ -152,8 +152,9 @@ public class Probe {
     }
   }
 
-  // The canaries. Without setHost, Storage sends its request to Google:
-  // the library ignores GOOGLE_CLOUD_UNIVERSE_DOMAIN.
+  // The canaries. Without setHost, Storage sends its request to
+  // storage.<universe>: from google-cloud-storage 2.80.0 the library builds
+  // its default host from GOOGLE_CLOUD_UNIVERSE_DOMAIN.
   static Object storageNoOverride(String project, String name) {
     Storage s = StorageOptions.newBuilder()
         .setProjectId(project)

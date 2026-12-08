@@ -76,13 +76,14 @@ func testJava(t *testing.T, e *emulator) {
 
 	// The canary: without the overrides, each library's request reaches
 	// the guard. Without it, a JVM that ignored JAVA_TOOL_OPTIONS would
-	// pass every step. The Storage library ignores the universe and goes
-	// to Google; Pub/Sub's gRPC channel goes to the Invalid universe.
+	// pass every step. From google-cloud-storage 2.80.0 the Storage
+	// library builds its default host from the universe, as Pub/Sub's gRPC
+	// channel does, so both go to the Invalid universe.
 	t.Run("escape-guard", func(t *testing.T) {
 		got, escaped := probeResults(t, e, env, java, "-cp", cp, "Probe", project, "1", "canary")
 		expectProbe(t, got, "storage-no-override", "Proxy returns \"HTTP/1.1 403 Forbidden\"")
 		expectProbe(t, got, "pubsub-no-override", "HttpProxyHandler")
-		if want := []string{"storage.googleapis.com", "pubsub.gcpemu.invalid"}; !slices.Equal(escaped, want) {
+		if want := []string{"storage.gcpemu.invalid", "pubsub.gcpemu.invalid"}; !slices.Equal(escaped, want) {
 			t.Errorf("the Escape guard refused %v, want %v", escaped, want)
 		}
 	})
