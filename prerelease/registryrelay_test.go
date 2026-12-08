@@ -33,6 +33,10 @@ func registryRelay(t *testing.T, ctx context.Context, rt string) {
 	}
 	c.run(t, ctx, "gcloud", "artifacts", "repositories", "create", "relay", "--repository-format=docker", "--location=us-central1")
 	waitRegistryRelay(t, ctx, h)
+	// The Registry relay is reached through the VM relay, whose inward
+	// path doctor probes end to end (#1381).
+	out, _ := h.gcpemu(ctx, "doctor")
+	requireDoctor(t, out, "[ok  ] VM relay: inward path round-trips in")
 
 	pushPull(t, ctx, c, rt, reg+"/us-central1-docker.pkg.dev/"+project+"/relay/busybox:prerelease")
 }

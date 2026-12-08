@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/http"
 	"net/url"
 	"os"
 	"os/exec"
@@ -132,6 +133,7 @@ func (o *rootOpts) doctorCmd() *cobra.Command {
 				checkUnpublished(out, cfg)
 				checkBuildDaemon(report, cfg)
 				checkRegistryRelay(out, report, cfg)
+				checkVMRelayProbe(report, cfg)
 				checkLinks(out, report, cfg)
 				checkExternal(report, cfg)
 				checkDNSForwarding(out, cfg)
@@ -578,6 +580,95 @@ func reportRegistryRelay(out io.Writer, report func(bool, string, string), body 
 	if v.Podman != "" && (v.State == instance.RegistryRelayRunning || v.State == instance.RegistryRelayOff) {
 		fmt.Fprintf(out, "[WARN] Podman pushes to the registry over HTTPS by default\n       fix: %s\n", v.Podman)
 	}
+}
+
+// checkVMRelayProbe has a running Instance that uses the VM relay probe
+// its inward path, the way a VPC workload's connection to an Offered port
+// takes it, and reports the Control session (#1381). The probe runs inside
+// the Instance: doctor never dials the relay's control port, since the
+// relay keeps only the newest Control session and would drop the
+// Instance's. An Instance without a VM relay, or older than the probe,
+// reports nothing; one that does not answer the probe fails.
+func checkVMRelayProbe(report func(bool, string, string), cfg *config.Config) {
+	c, err := clientFor(cfg)
+	if err != nil {
+		return
+	}
+	code, b, err := c.do(http.MethodPost, "/_emu/v1/vm-relay/probe")
+	reportVMRelayProbe(report, code, b, err)
+}
+
+// reportVMRelayProbe reports the probe's answer: code and body, or err
+// when there was none.
+func reportVMRelayProbe(report func(bool, string, string), code int, body []byte, err error) {
+	const unanswered = "VM relay: the Instance did not answer doctor's probe: "
+	switch {
+	case err != nil:
+		report(false, unanswered+err.Error(), "see the Instance's log; restart it if this persists")
+		return
+	case code == http.StatusNotFound:
+		return
+	case code != http.StatusOK:
+		report(false, fmt.Sprintf("%s%d %s", unanswered, code, strings.TrimSpace(string(body))), "see the Instance's log; restart it if this persists")
+		return
+	}
+	var v instance.VMRelayProbeStatus
+	if json.Unmarshal(body, &v) != nil || !v.Relay {
+		return
+	}
+	const again = "; if it happens again, report it with this output and the Instance's log"
+	s := v.Session
+	var what, fix string
+	switch v.Hop {
+	case vmrelay.HopNone:
+		if s.Live {
+			report(true, fmt.Sprintf("VM relay: inward path round-trips in %s; %s", shortDuration(v.RoundTrip), describeSession(s)), "")
+			return
+		}
+		report(false, fmt.Sprintf("VM relay: the Control session was down for %s when doctor ran, and is back now (inward path round-trips in %s)",
+			shortDuration(s.DownFor), shortDuration(v.RoundTrip)),
+			"VPC workloads couldn't reach the host through the VM relay until doctor ran: a stall after start that the relay's reconnect loop should recover (ADR 0050); report it with this output and the Instance's log")
+		return
+	case vmrelay.HopSession:
+		what = "no Control session, and connecting failed"
+		fix = "VPC workloads reach nothing on the host through the VM relay: restart the Instance" + again
+	case vmrelay.HopStream:
+		what = "a stream on the Control session did not open in time"
+		fix = "the Control session carries nothing, as when the runtime's port forward to its VM stalls: restart the Instance" + again
+	case vmrelay.HopHostDial:
+		what = "the relay handed the connection in, but the host's dial failed"
+		fix = "something on the host refuses connections to 127.0.0.1, such as a firewall or endpoint security tool; allow gcpemu, then report it if that is not the cause"
+	default:
+		what = "the connection was handed in, but no bytes came back"
+		fix = "restart the Instance; report it with this output and the Instance's log"
+	}
+	if v.Error != "" {
+		what += ": " + v.Error
+	}
+	report(false, "VM relay: inward path fails: "+what+" ("+describeSession(s)+")", fix)
+}
+
+// describeSession says how long the Control session has been up, or
+// down, and how often it has reconnected.
+func describeSession(s vmrelay.SessionState) string {
+	if s.Live {
+		return fmt.Sprintf("Control session up %s (reconnected %d times)", shortDuration(s.Up), s.Reconnects)
+	}
+	return fmt.Sprintf("Control session down for %s (reconnected %d times)", shortDuration(s.DownFor), s.Reconnects)
+}
+
+// shortDuration prints d to the millisecond under a second, to the second
+// under an hour, and to the minute above.
+func shortDuration(d time.Duration) string {
+	switch {
+	case d < time.Millisecond:
+		return d.Round(time.Microsecond).String()
+	case d < time.Second:
+		return d.Round(time.Millisecond).String()
+	case d < time.Hour:
+		return d.Round(time.Second).String()
+	}
+	return strings.TrimSuffix(d.Truncate(time.Minute).String(), "0s")
 }
 
 // relayHolder is a Registry relay that listens on the registry's port in

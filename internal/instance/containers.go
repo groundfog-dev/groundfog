@@ -250,6 +250,14 @@ func (c *containers) Netplane(ctx context.Context) (*netplane.Plane, error) {
 	return c.plane, nil
 }
 
+// current is the netplane, or nil before anything needed one: unlike
+// Netplane it connects to no runtime.
+func (c *containers) current() *netplane.Plane {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.plane
+}
+
 // DialContext implements emu.Containers.
 func (c *containers) DialContext(ctx context.Context, network, addr string) (net.Conn, error) {
 	c.mu.Lock()

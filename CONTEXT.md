@@ -225,6 +225,10 @@ _Avoid_: host disk, host volume, VM disk image (for the file system rather than 
 The Managed container through which an Instance on a VM runtime reaches its other Managed containers, and they reach it.
 _Avoid_: bridge container, tunnel
 
+**Control session**:
+The one connection between an Instance and its VM relay that carries every connection and datagram between them, in both directions. The relay keeps only the newest; when it drops, the Instance reconnects. While there is none, VPC workloads reach nothing on the host through the relay.
+_Avoid_: control connection, tunnel
+
 **Registry relay**:
 The Managed container that gives VM-side clients the registry of an Instance on the host at the registry's own loopback address inside a VM runtime's VM, so they push and pull with the same image references as Host clients. A Containerized Instance needs none: its Published registry port already reaches them.
 _Avoid_: registry proxy, registry forwarder

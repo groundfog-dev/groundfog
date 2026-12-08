@@ -6,12 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/linuxuser586/gcpemu/internal/config"
 	"github.com/linuxuser586/gcpemu/internal/lanbind"
@@ -1078,5 +1080,85 @@ func TestReportDNSForwarding(t *testing.T) {
 				t.Errorf("%s: %q lacks %q", tc.name, got, s)
 			}
 		}
+	}
+}
+
+// doctor reports the VM relay probe of a running Instance (#1381):
+// passing with the round trip and the Control session's uptime, failing
+// with the hop's advice when the round trip fails, and failing with a
+// request for a report when the probe's connection had to bring the
+// session back, or when the probe itself did not answer. An Instance
+// without a VM relay, or older than the probe, reports nothing.
+func TestReportVMRelayProbe(t *testing.T) {
+	const ms, s = int64(time.Millisecond), int64(time.Second)
+	for _, tc := range []struct {
+		name string
+		body string
+		ok   []bool
+		what string
+		fix  string
+	}{
+		{"healthy", fmt.Sprintf(`{"relay":true,"session":{"live":true,"up":%d,"reconnects":0},"roundTrip":%d}`, (2*3600+13*60+7)*s, 4*ms),
+			[]bool{true}, "VM relay: inward path round-trips in 4ms; Control session up 2h13m (reconnected 0 times)", ""},
+		{"reconnected before", fmt.Sprintf(`{"relay":true,"session":{"live":true,"up":%d,"reconnects":2},"roundTrip":%d}`, 90*s, 3*ms),
+			[]bool{true}, "Control session up 1m30s (reconnected 2 times)", ""},
+		{"brought back", fmt.Sprintf(`{"relay":true,"session":{"live":false,"downFor":%d,"reconnecting":true,"reconnectingFor":%d,"reconnects":1},"roundTrip":%d}`, 125*s, 125*s, 9*ms),
+			[]bool{false}, "Control session was down for 2m5s when doctor ran", "report"},
+		{"no session", `{"relay":true,"session":{"live":false,"downFor":3000000000,"reconnecting":true},"hop":"session","error":"offer the probe's port: no Control session: dial tcp 127.0.0.1:7171: connection refused"}`,
+			[]bool{false}, "no Control session, and connecting failed: offer the probe's port: no Control session: dial tcp", "restart the Instance"},
+		{"stream", `{"relay":true,"session":{"live":true,"up":1000000000},"hop":"stream","error":"i/o timeout"}`,
+			[]bool{false}, "a stream on the Control session did not open in time: i/o timeout", "restart the Instance"},
+		{"host dial", `{"relay":true,"session":{"live":true,"up":1000000000},"hop":"host-dial","error":"connection refused"}`,
+			[]bool{false}, "the host's dial failed: connection refused", "firewall"},
+		{"echo", `{"relay":true,"session":{"live":true,"up":1000000000},"hop":"echo","error":"timed out: context deadline exceeded"}`,
+			[]bool{false}, "no bytes came back: timed out", "report"},
+		{"no relay", `{"relay":false,"reason":"no VM relay running"}`, nil, "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var oks []bool
+			var whats, fixes []string
+			reportVMRelayProbe(func(ok bool, what, fix string) {
+				oks, whats, fixes = append(oks, ok), append(whats, what), append(fixes, fix)
+			}, http.StatusOK, []byte(tc.body), nil)
+			if len(oks) != len(tc.ok) || (len(oks) == 1 && (oks[0] != tc.ok[0] || !strings.Contains(whats[0], tc.what) || !strings.Contains(fixes[0], tc.fix))) {
+				t.Errorf("reported %v %q fix %q", oks, whats, fixes)
+			}
+			if len(oks) == 1 && !oks[0] && fixes[0] == "" {
+				t.Error("a failure with no fix")
+			}
+		})
+	}
+}
+
+// doctor fails when the Instance does not answer its VM relay probe, and
+// says nothing to an Instance older than the probe, which has no such
+// endpoint.
+func TestReportVMRelayProbeUnanswered(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		code int
+		body string
+		err  error
+		want string // "" for no report
+	}{
+		{"older Instance", http.StatusNotFound, "404 page not found", nil, ""},
+		{"hangs", 0, "", errors.New("context deadline exceeded (Client.Timeout exceeded while awaiting headers)"), "VM relay: the Instance did not answer doctor's probe: context deadline exceeded"},
+		{"fails", http.StatusInternalServerError, "boom", nil, "VM relay: the Instance did not answer doctor's probe: 500 boom"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var got []string
+			reportVMRelayProbe(func(ok bool, what, fix string) {
+				if ok || fix == "" {
+					t.Errorf("reported ok=%v fix %q", ok, fix)
+				}
+				got = append(got, what)
+			}, tc.code, []byte(tc.body), tc.err)
+			switch {
+			case tc.want == "" && len(got) != 0:
+				t.Errorf("reported %q", got)
+			case tc.want != "" && (len(got) != 1 || !strings.Contains(got[0], tc.want)):
+				t.Errorf("reported %q; want %q", got, tc.want)
+			}
+		})
 	}
 }

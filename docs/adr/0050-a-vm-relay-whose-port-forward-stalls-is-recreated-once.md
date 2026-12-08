@@ -11,4 +11,4 @@ On Podman machine (libkrun, macOS), the host's port forward to the VM relay's pu
 ## Consequences
 
 - A start that stalls and then recovers takes the 60 s wait, up to 30 s of probe, and the second start: about two minutes instead of failing.
-- Only the start is covered. A forward that stalls after the relay has answered is left to the reconnect loop, which already finds the control port again; no such stall has been seen.
+- Only the start is covered. A forward that stalls after the relay has answered is left to the reconnect loop, which already finds the control port again; no such stall has been seen. `gcpemu doctor`'s inward probe (#1381) reports such a stall: it says when the Control session was down, or when the round trip through the relay fails, and at which hop.

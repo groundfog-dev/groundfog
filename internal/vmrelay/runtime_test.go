@@ -138,3 +138,51 @@ func TestRelayWhenNetworkTakesDefaultRoute(t *testing.T) {
 		t.Fatalf("container → gateway: %v %+v stderr=%s", err, res, res.Stderr)
 	}
 }
+
+// TestProbeThroughRunningRelay: a running relay's inward probe round-trips
+// through the agent's own offer inside the relay container (#1381).
+func TestProbeThroughRunningRelay(t *testing.T) {
+	emutest.RequireRuntime(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	cl, err := runtime.Detect()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cl.Self() != "" {
+		t.Skip("the emulator runs in a container: no VM relay")
+	}
+	m := &runtime.Manager{Client: cl, InstanceID: "vmrelayprobe", Ephemeral: true, Log: slog.Default()}
+	t.Cleanup(func() { _ = m.Cleanup(context.Background(), true) })
+	var nets []string
+	for _, n := range []struct {
+		suffix   string
+		internal bool
+	}{{"svc", true}, {"ext", false}} {
+		name := m.Name(n.suffix)
+		if _, err := m.CreateNetwork(ctx, runtime.NetworkSpec{Name: name, Internal: n.internal, Labels: m.Labels("test", n.suffix, "network")}); err != nil {
+			t.Fatal(err)
+		}
+		nets = append(nets, name)
+	}
+	r, err := vmrelay.Start(ctx, m, vmrelay.Options{
+		Services: nets[0], External: nets[1], Log: slog.Default(),
+		Target: func(name string) string {
+			if port, ok := strings.CutPrefix(name, "probe:"); ok {
+				return net.JoinHostPort("127.0.0.1", port)
+			}
+			return ""
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close(context.Background())
+	pctx, pcancel := context.WithTimeout(ctx, 5*time.Second)
+	defer pcancel()
+	res := r.Probe(pctx, func(_ string, port int) string { return "probe:" + strconv.Itoa(port) })
+	if res.Hop != vmrelay.HopNone || !res.Before.Live {
+		t.Fatalf("hop %q: %v (session %+v)", res.Hop, res.Err, res.Before)
+	}
+	t.Logf("round trip %v, session %+v", res.RoundTrip, res.Before)
+}
