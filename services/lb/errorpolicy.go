@@ -25,7 +25,13 @@ const detailsByBackend = "response_sent_by_backend"
 const detailsFetchFailed = "custom_error_response_fetch_failed"
 
 // errorFetchDrop are the client headers an error page fetch leaves out.
-var errorFetchDrop = []string{"Range", "If-None-Match", "If-Modified-Since", "If-Match", "If-Unmodified-Since", "If-Range"}
+var errorFetchDrop = []string{"Range", "If-Range"}
+
+// errorFetchConditionals are the headers an error page fetch takes from
+// the request that reaches the error policy (ADR 0103): the client's own
+// without Cloud CDN, the cache's origin fetch, which revalidates a stale
+// entry, with it.
+var errorFetchConditionals = []string{"If-None-Match", "If-Modified-Since", "If-Match", "If-Unmodified-Since"}
 
 // errorPageHeaders are the error page's headers the client gets; the
 // backend's own headers are discarded.
@@ -152,16 +158,28 @@ func (d *dataplane) serveErrorPage(w http.ResponseWriter, cfg *config, rs *reqSt
 			h[k] = v
 		}
 	}
-	if r.Method == http.MethodHead {
-		if v := page.header.Get("Content-Length"); v != "" {
-			h.Set("Content-Length", v)
-		}
-	} else {
-		h.Set("Content-Length", strconv.Itoa(len(page.body)))
-	}
 	if c := int(rule.OverrideResponseCode); c != 0 {
 		status = c
 		rs.override = c
+	}
+	switch {
+	case page.status == http.StatusNotModified && rs.override == 0:
+		// The fetch's conditionals matched (ADR 0103): without an
+		// override code the client gets the 304 as it is.
+		h.Del("Content-Length")
+		w.WriteHeader(http.StatusNotModified)
+		return
+	case page.status == http.StatusNotModified:
+		// With one, the override code with no page, as in GCP.
+		h.Set("Content-Length", "0")
+		w.WriteHeader(status)
+		return
+	case r.Method == http.MethodHead:
+		if v := page.header.Get("Content-Length"); v != "" {
+			h.Set("Content-Length", v)
+		}
+	default:
+		h.Set("Content-Length", strconv.Itoa(len(page.body)))
 	}
 	w.WriteHeader(status)
 	if r.Method != http.MethodHead {
@@ -171,9 +189,9 @@ func (d *dataplane) serveErrorPage(w http.ResponseWriter, cfg *config, rs *reqSt
 
 // fetchErrorPage gets path from errorService, a backend bucket or backend
 // service, straight from its origin (never its Cloud CDN cache). The fetch
-// is a GET (HEAD for HEAD) without query, body, Range or conditional
-// headers, carrying the client's other headers. It returns nil unless the
-// service answers 2xx.
+// is a GET (HEAD for HEAD) without query, body or Range, carrying the
+// client's headers but r's conditionals. It returns nil unless the service
+// answers 2xx or 304.
 func (d *dataplane) fetchErrorPage(cfg *config, rs *reqState, r *http.Request, path, errorService string) *pageRecorder {
 	// The fetch has its own request state so that it doesn't overwrite
 	// the matched backend's in the access log.
@@ -207,12 +225,18 @@ func (d *dataplane) fetchErrorPage(cfg *config, rs *reqState, r *http.Request, p
 	for _, k := range errorFetchDrop {
 		fr.Header.Del(k)
 	}
+	for _, k := range errorFetchConditionals {
+		fr.Header.Del(k)
+		if v := r.Header.Values(k); len(v) > 0 {
+			fr.Header[k] = v
+		}
+	}
 	rec := &pageRecorder{header: http.Header{}}
 	origin.ServeHTTP(rec, fr)
 	if rec.status == 0 {
 		rec.status = http.StatusOK
 	}
-	if rec.status < 200 || rec.status > 299 {
+	if rec.status != http.StatusNotModified && (rec.status < 200 || rec.status > 299) {
 		return nil
 	}
 	return rec
