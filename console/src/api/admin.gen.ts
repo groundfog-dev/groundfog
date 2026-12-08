@@ -202,6 +202,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/_emu/v1/vm-relay/probe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Probe the VM relay's inward path (ADR 0050,
+         * @description When the Instance runs a VM relay, it records the Control session's state, then has the relay offer a host port of its own at its address on the services network and dials it through the relay, so the connection comes back in over the Control session to the host, and checks that bytes written come back. Within 5 seconds, cleanup included; it starts no relay and dials no control port of its own.
+         */
+        post: operations["vmRelayProbe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/_emu/v1/hostmode": {
         parameters: {
             query?: never;
@@ -2216,6 +2236,54 @@ export interface operations {
                         fix?: string;
                         /** @description The step Podman machine users take */
                         podman?: string;
+                    };
+                };
+            };
+        };
+    };
+    vmRelayProbe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The Control session and the probe's outcome. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The Instance runs a VM relay and the probe ran. */
+                        relay: boolean;
+                        /** @description Why no probe ran. */
+                        reason?: string;
+                        /** @description The Control session before the probe opened anything. Durations are in nanoseconds. */
+                        session: {
+                            live?: boolean;
+                            /** Format: int64 */
+                            up?: number;
+                            /** Format: int64 */
+                            downFor?: number;
+                            reconnecting?: boolean;
+                            /** Format: int64 */
+                            reconnectingFor?: number;
+                            reconnects?: number;
+                        };
+                        /**
+                         * @description Where the round trip failed; absent when it did not.
+                         * @enum {string}
+                         */
+                        hop?: "session" | "stream" | "host-dial" | "echo";
+                        error?: string;
+                        /**
+                         * Format: int64
+                         * @description The round trip in nanoseconds.
+                         */
+                        roundTrip?: number;
                     };
                 };
             };
