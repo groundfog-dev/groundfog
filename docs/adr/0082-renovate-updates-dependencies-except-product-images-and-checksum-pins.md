@@ -31,4 +31,4 @@ Until #896 no bot updated any dependency, so pins drifted until someone updated 
 - setup-gcpemu's `runs.using: node24` isn't something Renovate manages. The #904 hold keeps CI's Node 24, which tests the action on that runtime, from moving.
 - Renovate can't run the repository's build steps. A setup-gcpemu bump changes the bundle the runner executes, so someone pushes the `dist/` that `just action` builds onto its PR (#1213). A Go modules bump that moves a proto past the googleapis pin needs `just generate <sha>`, pinned to a commit the new modules match, pushed with it (#1217).
 - The validator's Renovate version is pinned in CI by hand; Renovate doesn't update it.
-- Pins nothing manages stay manual: the OpenTofu provider ranges in `e2e/`, Istio, the compat SDK pins (`pythonPins`, `nodePins`), `hashicorp/tls`, and the googleapis commit `just generate` reads.
+- Pins nothing manages stay manual: the OpenTofu provider ranges in `e2e/`, Istio, the compat SDK pins (`pythonPins`, `nodePins`, and the `pinDate` that pins the rest of their trees), `hashicorp/tls`, and the googleapis commit `just generate` reads.
