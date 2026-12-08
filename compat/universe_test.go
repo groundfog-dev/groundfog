@@ -22,7 +22,12 @@ import (
 )
 
 // SDK library versions the universe probes and the flows install into the
-// compat cache.
+// compat cache. pinDate pins the rest of each dependency tree: pip and npm
+// install only releases published before it, so a new release of a library
+// the pins depend on (google-gax 6.18.0 changed Node's universe check)
+// waits for someone to move the date. Move it with the pins.
+const pinDate = "2026-12-08T12:00:00Z"
+
 var (
 	pythonPins = []string{"google-auth==2.62.0", "google-cloud-storage==3.17.1", "google-cloud-pubsub==2.43.0"}
 	nodePins   = []string{"@google-cloud/pubsub@6.3.2", "@google-cloud/storage@8.4.0"}
@@ -47,7 +52,7 @@ func pythonLibs(t *testing.T) string {
 	// The venv links to py, so a cache restored where another interpreter
 	// runs (a newer setup-python patch) needs a venv of its own.
 	ver, _ := exec.Command(py, "--version").CombinedOutput()
-	dir := pinDir(t, "python", append([]string{py, string(ver)}, pythonPins...))
+	dir := pinDir(t, "python", append([]string{py, string(ver), pinDate}, pythonPins...))
 	bin = filepath.Join(dir, bin)
 	if _, err := os.Stat(filepath.Join(dir, ".done")); err == nil {
 		return bin
@@ -56,7 +61,7 @@ func pythonLibs(t *testing.T) string {
 	if out, err := exec.Command(py, "-m", "venv", dir).CombinedOutput(); err != nil {
 		missing(t, "python3 -m venv: %v\n%s", err, out)
 	}
-	if out, err := exec.Command(bin, append([]string{"-m", "pip", "install", "-q"}, pythonPins...)...).CombinedOutput(); err != nil {
+	if out, err := exec.Command(bin, append([]string{"-m", "pip", "install", "-q", "--uploaded-prior-to=" + pinDate}, pythonPins...)...).CombinedOutput(); err != nil {
 		missing(t, "pip install: %v\n%s", err, out)
 	}
 	_ = os.WriteFile(filepath.Join(dir, ".done"), nil, 0o644)
@@ -69,13 +74,13 @@ func nodeLibs(t *testing.T) (node, modules string) {
 	t.Helper()
 	node, npm := onPath(t, "node"), onPath(t, "npm")
 	logVersion(t, node, "--version")
-	dir := pinDir(t, "node", nodePins)
+	dir := pinDir(t, "node", append([]string{pinDate}, nodePins...))
 	modules = filepath.Join(dir, "node_modules")
 	if _, err := os.Stat(filepath.Join(dir, ".done")); err == nil {
 		return node, modules
 	}
 	_ = os.RemoveAll(dir)
-	if out, err := exec.Command(npm, append([]string{"install", "--silent", "--prefix", dir}, nodePins...)...).CombinedOutput(); err != nil {
+	if out, err := exec.Command(npm, append([]string{"install", "--silent", "--before=" + pinDate, "--prefix", dir}, nodePins...)...).CombinedOutput(); err != nil {
 		missing(t, "npm install: %v\n%s", err, out)
 	}
 	_ = os.WriteFile(filepath.Join(dir, ".done"), nil, 0o644)
@@ -222,8 +227,12 @@ func testUniverse(t *testing.T, e *emulator) {
 		key := emulatorKey(t, e, "universe-node")
 		env := withEnv(e.env, map[string]string{"GOOGLE_APPLICATION_CREDENTIALS": key, "NODE_PATH": modules})
 		got, _ := probeResults(t, e, env, node, "sdk/universe.js", project, "1")
-		expectProbe(t, got, "pubsub-emulator", mismatch)
+		// From google-gax 6.18.0 the key's universe is compared with
+		// GOOGLE_CLOUD_UNIVERSE_DOMAIN, and not at all on the emulator's
+		// insecure channel, so emulator mode needs no universeDomain.
+		expectProbe(t, got, "pubsub-emulator", "OK")
 		expectProbe(t, got, "pubsub-emulator-universe", "OK")
+		expectProbe(t, got, "pubsub-emulator-no-env", "OK")
 		expectProbe(t, got, "pubsub-no-override", noOverride)
 	})
 

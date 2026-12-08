@@ -1948,8 +1948,10 @@ clients compare the key with Google's universe whatever the variable says:
 
 - Python Cloud Storage with credentials passed explicitly: pass
   `client_options={"universe_domain": "gcpemu.invalid"}`.
-- Node Pub/Sub, including with `PUBSUB_EMULATOR_HOST`: pass `universeDomain: 'gcpemu.invalid'`
-  with `emulatorMode: true`, since any `universeDomain` otherwise turns emulator mode off.
+- Node Pub/Sub before google-gax 6.18.0, including with `PUBSUB_EMULATOR_HOST`: pass
+  `universeDomain: 'gcpemu.invalid'` with `emulatorMode: true`, since any `universeDomain`
+  otherwise turns emulator mode off. From 6.18.0 it compares the key with
+  `GOOGLE_CLOUD_UNIVERSE_DOMAIN`, and with `PUBSUB_EMULATOR_HOST` not at all, so it needs no change.
 - Java Pub/Sub on the plaintext `PUBSUB_EMULATOR_HOST` channel the emulator docs describe:
   grpc-java sends no credentials over plaintext, and gax compares `NoCredentialsProvider` with
   Google's universe. Next to `setCredentialsProvider(NoCredentialsProvider.create())`, call
