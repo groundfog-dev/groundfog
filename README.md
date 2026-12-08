@@ -1925,8 +1925,10 @@ and Node Cloud Storage clients ignore the variable, so they need the Cloud Stora
   the client is made. The Node client sends JSON API calls to the variable as it is, without
   `/storage/v1`, so no value of it works.
 
-The Java Cloud Storage client ignores both the variable and `STORAGE_EMULATOR_HOST`, and goes to
-`storage.googleapis.com`, so pass the emulator host yourself:
+The Java Cloud Storage client ignores `STORAGE_EMULATOR_HOST`. From google-cloud-storage 2.80.0
+(`libraries-bom` 26.95.0) it follows the variable and goes to the unresolvable
+`storage.gcpemu.invalid`; before that it ignores the variable too and goes to
+`storage.googleapis.com`. Either way, pass the emulator host yourself:
 `StorageOptions.newBuilder().setHost("http://" + System.getenv("STORAGE_EMULATOR_HOST"))`. Its ADC
 (the metadata server, or the key `gcpemu env` names) is in the Invalid universe, so it needs no
 other change.
