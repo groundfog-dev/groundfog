@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+
+	"github.com/linuxuser586/gcpemu/internal/vmrelay"
 )
 
 // The inward half of the Host attachment (ADR 0014): VPC workloads reach
@@ -58,6 +60,26 @@ func offerTarget(name string) string {
 		return ""
 	}
 	return net.JoinHostPort("127.0.0.1", port)
+}
+
+// ProbeRelay has the VM relay probe the inward path an Offered port
+// takes (vmrelay.Relay.Probe), under an endpoint name of its own: ok is
+// false when the Instance has no VM relay running.
+func (p *Plane) ProbeRelay(ctx context.Context) (res vmrelay.ProbeResult, ok bool) {
+	r := p.Relay()
+	if r == nil {
+		return res, false
+	}
+	return r.Probe(ctx, probeName), true
+}
+
+// probeName is the relay endpoint name of the probe's offer of port at
+// ip: offerTarget resolves it as it does an Offered port's, but it is no
+// Offered port's, so a probe that happens on a port a real offer holds
+// is refused rather than taking the offer over, and withdraws nothing of
+// it.
+func probeName(ip string, port int) string {
+	return offerKey{addr: ip, port: port}.relayName() + "-probe"
 }
 
 // HostAddress returns the Host address of the container network n: the

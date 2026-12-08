@@ -262,6 +262,42 @@ paths:
                   listen: { type: string, description: The address it listens on inside the runtime's VM. }
                   fix: { type: string, description: What to do when it is skipped. }
                   podman: { type: string, description: The step Podman machine users take, as Podman sends localhost registries HTTPS. }
+  /_emu/v1/vm-relay/probe:
+    post:
+      summary: Probe the VM relay's inward path (ADR 0050, #1381; gcpemu doctor).
+      operationId: vmRelayProbe
+      description: >-
+        When the Instance runs a VM relay, it records the Control session's
+        state, then has the relay offer a host port of its own at its
+        address on the services network and dials it through the relay,
+        so the connection comes back in over the Control session to the
+        host, and checks that bytes written come back. Within 5 seconds,
+        cleanup included; it starts no relay and dials no control port
+        of its own.
+      responses:
+        "200":
+          description: The Control session and the probe's outcome.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [relay, session]
+                properties:
+                  relay: { type: boolean, description: The Instance runs a VM relay and the probe ran. }
+                  reason: { type: string, description: Why no probe ran. }
+                  session:
+                    type: object
+                    description: The Control session before the probe opened anything. Durations are in nanoseconds.
+                    properties:
+                      live: { type: boolean }
+                      up: { type: integer, format: int64 }
+                      downFor: { type: integer, format: int64 }
+                      reconnecting: { type: boolean }
+                      reconnectingFor: { type: integer, format: int64 }
+                      reconnects: { type: integer }
+                  hop: { type: string, enum: [session, stream, host-dial, echo], description: Where the round trip failed; absent when it did not. }
+                  error: { type: string }
+                  roundTrip: { type: integer, format: int64, description: The round trip in nanoseconds. }
   /_emu/v1/hostmode:
     get:
       summary: Host mode state (FR-CORE-043).

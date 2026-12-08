@@ -207,8 +207,20 @@ type Relay struct {
 	// ready is set once Start has reached the agent; only then do
 	// dropped sessions reconnect.
 	ready bool
-	// reconnecting is set while a reconnect loop runs.
-	reconnecting bool
+	// reconnecting is set while a reconnect loop runs, which began at
+	// reconnectSince.
+	reconnecting   bool
+	reconnectSince time.Time
+	// connected is when the Control session last connected, and
+	// reconnects how many sessions connected once the relay was ready.
+	// downSince is when the last session ended, zero while one is up.
+	connected  time.Time
+	reconnects int
+	downSince  time.Time
+	// watch has the host's dial of a named endpoint reported to a probe
+	// (Probe); leftover names the probe offers a withdraw failed for.
+	watch    map[string]chan error
+	leftover []string
 }
 
 // readyTimeout bounds how long Start waits for the agent to answer on the
@@ -594,7 +606,7 @@ func (r *Relay) open(ctx context.Context, req ...string) (*replyConn, error) {
 	ok, arg, _ := strings.Cut(line, " ")
 	if line != "OK" && ok != "OK" {
 		c.Close()
-		return nil, errors.New(strings.TrimPrefix(line, "ERR "))
+		return nil, refusal(strings.TrimPrefix(line, "ERR "))
 	}
 	if !stop() {
 		return nil, ctx.Err()
@@ -608,7 +620,7 @@ func (r *Relay) session(ctx context.Context) (*yamux.Session, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closed {
-		return nil, errors.New("VM relay closed")
+		return nil, fmt.Errorf("%w: VM relay closed", errNoSession)
 	}
 	if r.sess != nil && !r.sess.IsClosed() {
 		return r.sess, nil
@@ -616,14 +628,18 @@ func (r *Relay) session(ctx context.Context) (*yamux.Session, error) {
 	var d net.Dialer
 	c, err := d.DialContext(ctx, "tcp", r.ctrl)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", errNoSession, err)
 	}
 	s, err := yamux.Client(c, yamuxConfig())
 	if err != nil {
 		c.Close()
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", errNoSession, err)
 	}
 	r.sess = s
+	r.connected, r.downSince = time.Now(), time.Time{}
+	if r.ready {
+		r.reconnects++
+	}
 	go r.serve(s)
 	return s, nil
 }
@@ -649,6 +665,11 @@ func (r *Relay) serve(s *yamux.Session) {
 		}
 		go r.inbound(st)
 	}
+	r.mu.Lock()
+	if r.sess == s && r.downSince.IsZero() {
+		r.downSince = time.Now()
+	}
+	r.mu.Unlock()
 	r.reconnect()
 }
 
@@ -659,7 +680,7 @@ func (r *Relay) reconnect() {
 		r.mu.Unlock()
 		return
 	}
-	r.reconnecting = true
+	r.reconnecting, r.reconnectSince = true, time.Now()
 	r.mu.Unlock()
 	for delay := 50 * time.Millisecond; ; delay = min(2*delay, 2*time.Second) {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -675,6 +696,9 @@ func (r *Relay) reconnect() {
 			r.mu.Unlock()
 			if err == nil {
 				r.log.Info("VM relay reconnected", "control", ctrl)
+				ctx, cancel := context.WithTimeout(context.Background(), leftoverWait)
+				r.withdrawLeftovers(ctx)
+				cancel()
 			}
 			return
 		}
@@ -728,6 +752,7 @@ func (r *Relay) inbound(st net.Conn) {
 	switch f[0] {
 	case "tcp":
 		u, err := net.DialTimeout("tcp", target, 5*time.Second)
+		r.observe(f[1], err)
 		if err != nil {
 			r.log.Debug("VM relay: endpoint dial failed", "endpoint", f[1], "target", target, "err", err)
 			_ = writeLine(c, "ERR", err.Error())
