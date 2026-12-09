@@ -120,6 +120,9 @@ func (s *Service) normalizeZone(ctx context.Context, z *dnsv1.ManagedZone, check
 			n.NetworkUrl = u
 		}
 	}
+	if err := normalizeDnssec(z); err != nil {
+		return err
+	}
 	if z.CloudLoggingConfig == nil {
 		z.CloudLoggingConfig = &dnsv1.ManagedZoneCloudLoggingConfig{}
 	}
@@ -180,9 +183,22 @@ func (s *Service) CreateZone(proj string, z *dnsv1.ManagedZone) (*dnsv1.ManagedZ
 		z.NameServers = nameServers(proj, z.Name)
 	}
 	zk := zoneKey(proj, z.Name)
+	zr := zoneRec{Project: proj, Zone: z, NextChange: 1}
+	var keys []*keyRec
+	if dnssecEnabled(z) {
+		var err error
+		if keys, err = generateKeys(z.DnsName, z.DnssecConfig.DefaultKeySpecs, now); err != nil {
+			return nil, err
+		}
+	}
 	err := s.update(func(tx store.Tx) error {
 		if store.Exists(tx, nsZones, zk) {
 			return errExists("entity.managedZone", z.Name)
+		}
+		if keys != nil {
+			if err := enableDNSSEC(tx, zk, &zr, keys); err != nil {
+				return err
+			}
 		}
 		apex := apexRecords(z)
 		for _, rs := range apex {
@@ -194,7 +210,7 @@ func (s *Service) CreateZone(proj string, z *dnsv1.ManagedZone) (*dnsv1.ManagedZ
 		if err := store.PutJSON(tx, nsChanges, seqKey(zk, 0), changeRec{Change: ch, DoneAt: now}); err != nil {
 			return err
 		}
-		return store.PutJSON(tx, nsZones, zk, zoneRec{Project: proj, Zone: z, NextChange: 1})
+		return store.PutJSON(tx, nsZones, zk, zr)
 	})
 	if err != nil {
 		return nil, err
@@ -298,7 +314,7 @@ func (s *Service) modifyZone(w http.ResponseWriter, r *http.Request, merge bool)
 		nz.CloudLoggingConfig = in.CloudLoggingConfig
 	}
 	if set("dnssecConfig") {
-		nz.DnssecConfig = in.DnssecConfig
+		nz.DnssecConfig = inheritDnssec(old.DnssecConfig, in.DnssecConfig)
 	}
 	if set("forwardingConfig") {
 		nz.ForwardingConfig = in.ForwardingConfig
@@ -310,6 +326,10 @@ func (s *Service) modifyZone(w http.ResponseWriter, r *http.Request, merge bool)
 		apierr.Write(w, err)
 		return
 	}
+	if err := checkDnssecChange(old, nz); err != nil {
+		apierr.Write(w, err)
+		return
+	}
 	op := &dnsv1.Operation{
 		Kind: kindOp, Type: "UPDATE", Status: "done",
 		StartTime:   rfc3339(s.env.Clock.Now()),
@@ -317,10 +337,31 @@ func (s *Service) modifyZone(w http.ResponseWriter, r *http.Request, merge bool)
 		ZoneContext: &dnsv1.OperationManagedZoneContext{OldValue: old, NewValue: nz},
 	}
 	zk := zoneKey(zr.Project, old.Name)
+	var keys []*keyRec
+	turnOn := !dnssecEnabled(old) && dnssecEnabled(nz)
+	if turnOn {
+		if keys, err = generateKeys(nz.DnsName, nz.DnssecConfig.DefaultKeySpecs, s.env.Clock.Now()); err != nil {
+			apierr.Write(w, err)
+			return
+		}
+	}
 	err = s.update(func(tx store.Tx) error {
 		var cur zoneRec
 		if err := store.GetJSON(tx, nsZones, zk, &cur); err != nil {
 			return errNotFound("parameters.managedZone", old.Name)
+		}
+		if dnssecEnabled(old) != dnssecEnabled(cur.Zone) {
+			return apierr.Aborted("The managed zone '%s' was changed concurrently; try again.", old.Name)
+		}
+		if dnssecEnabled(old) && !dnssecEnabled(nz) {
+			if err := deleteKeys(tx, zk); err != nil {
+				return err
+			}
+		}
+		if turnOn {
+			if err := enableDNSSEC(tx, zk, &cur, keys); err != nil {
+				return err
+			}
 		}
 		op.Id = strconv.FormatInt(cur.NextOp, 10)
 		if err := store.PutJSON(tx, nsOps, seqKey(zk, cur.NextOp), op); err != nil {
@@ -385,6 +426,9 @@ func (s *Service) DeleteZone(proj, name string) error {
 			if err := tx.Delete(ns, key); err != nil {
 				return err
 			}
+		}
+		if err := deleteKeys(tx, zk); err != nil {
+			return err
 		}
 		if err := tx.Delete(nsIAM, zoneResource(proj, name)); err != nil {
 			return err

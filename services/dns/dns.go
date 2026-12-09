@@ -36,6 +36,9 @@ type Service struct {
 	ix      *index
 	ixGen   string
 	ixDirty bool
+	// sigCaches holds signed zones' signatures across index rebuilds,
+	// by zone and key ids; guarded by ixMu.
+	sigCaches map[string]*sigCache
 
 	// fwd forwards names outside every zone (forward.go); nil until Start.
 	fwd atomic.Pointer[forwarder]

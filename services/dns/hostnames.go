@@ -44,11 +44,11 @@ func (h *hostNamer) owns(name string) bool {
 // answerHost answers a query from the host: from the installed host names
 // for a name they own, from the zones otherwise, chasing CNAMEs between
 // them.
-func (s *Service) answerHost(ctx context.Context, q mdns.Question) *mdns.Msg {
+func (s *Service) answerHost(ctx context.Context, q mdns.Question, do bool) *mdns.Msg {
 	h := s.hostNames.Load()
 	name := strings.ToLower(mdns.Fqdn(q.Name))
 	if h == nil || !h.owns(name) {
-		return s.answer(ctx, "", q)
+		return s.answer(ctx, "", q, do)
 	}
 	out := &mdns.Msg{}
 	out.Authoritative = true
@@ -72,7 +72,7 @@ func (s *Service) answerHost(ctx context.Context, q mdns.Question) *mdns.Msg {
 		}
 		name = target
 		if !h.owns(name) {
-			rest := s.answer(ctx, "", mdns.Question{Name: name, Qtype: q.Qtype, Qclass: mdns.ClassINET})
+			rest := s.answer(ctx, "", mdns.Question{Name: name, Qtype: q.Qtype, Qclass: mdns.ClassINET}, do)
 			out.Answer = append(out.Answer, rest.Answer...)
 			out.Rcode = rest.Rcode
 			return out

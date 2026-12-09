@@ -253,6 +253,10 @@ _Avoid_: DNS rule, resolver entry, split DNS
 The DNS servers listed by the resolver configuration where the Instance runs, to which its `dns` Service forwards names outside every zone it serves. For a containerized Instance they are the container's, usually the runtime's own DNS server, not the host's. They follow the host as it moves between networks. One that does not answer is passed over for a while. When none of them answer, the Instance asks a public nameserver instead, unless it is offline. Offline, it still forwards to the Host nameservers.
 _Avoid_: host resolvers, upstreams
 
+**DNSSEC key**:
+A key pair that signs one public Cloud DNS managed zone, created when the zone turns DNSSEC on and deleted when it turns it off; turning it on again makes new ones. A signed zone has two: its key-signing key (KSK), which signs only the zone's DNSKEY set and whose DS the parent zone publishes, and its zone-signing key (ZSK), which signs every other record set. The Instance keeps both halves, so a Persistent Instance's DS stays the same across restarts, and no API returns the private half (ADR 0100).
+_Avoid_: zone key, signing key (that is the ID-token Signing key)
+
 **Host address**:
 The address at which workloads on one VPC container network reach the host: the VPC container network's own gateway IP where the host can route to it, and an address the VM relay holds on a VM runtime. It is also the address a GKE cluster's pods see a host client's connection come from when the client reaches a Kubernetes Service through the Host attachment, so that one address means "the host" in both directions (ADR 0088). It stays the same for the life of a Persistent Instance. It is not the subnetwork's Gateway address, though the two can be the same IP when there is no Fallback range.
 _Avoid_: host IP, gateway (unqualified)
@@ -891,7 +895,7 @@ _Avoid_: egress check, leak detector
 - "Condition" on its own is ambiguous: Kubernetes objects inside a GKE cluster have their own conditions. Use *Wait condition* for what a script blocks on.
 - "Kubernetes pulls" on its own is ambiguous: an emulated GKE cluster's nodes pull with their own registry settings, apart from Host trust. Say *a kubelet on the host* for a Kubernetes cluster that runs directly on the user's machine and pulls through the host's containerd.
 - "Cluster" on its own means a GKE cluster in either mode. Say *Autopilot cluster* or *Standard cluster* when the mode matters.
-- "Key" on its own is ambiguous. Say *Signing key*, *service account key*, or *the Instance CA's key*.
+- "Key" on its own is ambiguous. Say *Signing key*, *service account key*, *DNSSEC key*, or *the Instance CA's key*.
 - "Instance" on its own always means a running emulator. A Compute Engine instance is a *VM*; GCP's other instances are always qualified: *Cloud SQL instance*, *Cloud Run instance*, *managed instance group*, *instance template*.
 - "Service" for Cloud Run is always a *Cloud Run service*.
 - "Node" on its own always means a GKE node. Another Instance is a *Linked Instance* or *Discovered Instance*, and a non-gcpemu server is an *External emulator*.

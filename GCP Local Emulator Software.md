@@ -701,7 +701,7 @@ The emulator is real where behaviour is the point (Kubernetes, PostgreSQL, HTTP,
 | Artifact Registry | OCI registry | AR API, auth | Vulnerability scanning, CMEK |
 | Cloud Storage | Byte storage | JSON/XML API, generations, preconditions, signed URLs, notifications, managed folder IAM | Storage classes, location/dual-region, Autoclass, CMEK, legacy ACLs (IAM alone grants access) |
 | Pub/Sub | — | Delivery, ordering, DLQ, filters, push, exactly-once | Message storage policy, CMEK |
-| Cloud DNS | DNS server | Zones, record sets, changes | DNSSEC signing, anycast name servers |
+| Cloud DNS | DNS server | Zones, record sets, changes, DNSSEC keys and signing (online, with minimally covering denial; ADR 0100) | Anycast name servers, DNSSEC key rotation and `transfer` state, zone walking through NSEC/NSEC3 |
 | IAM | — | Policies, roles, tokens, impersonation, metadata server | Org policy, recommender, audit logs as a separate API |
 | Cloud Build | Build steps, Docker daemon | Builds API, Build triggers, substitutions, secrets, logs in Cloud Storage, `cloud-builds` notifications | Machine type, disk size, worker pools, logging mode, SCM-event triggers. Unlike GCP, Builds share one image cache (ADR 0016), steps are not on the `cloudbuild` network themselves, and steps reach the metadata server at the Build agent's address (`GCE_METADATA_HOST`), not 169.254.169.254 |
 | Secret Manager | — | Secrets, versions, aliases, expiry, delayed destruction, event notifications, managed rotation of Cloud SQL credentials | Replication policy, CMEK, the secret's own identity (`policy_member`) |

@@ -16,6 +16,7 @@ const (
 	nsChanges = "dns/changes" // project/zone/%012d → changeRec
 	nsOps     = "dns/ops"     // project/zone/%012d → dnsv1.Operation
 	nsMeta    = "dns/meta"    // "gen" → generation token of the last commit
+	nsKeys    = "dns/keys"    // project/zone/%012d → keyRec (DNSSEC keys, with their private halves)
 
 	nsPolicies     = "dns/policies"     // project/policy → dnsv1.Policy
 	nsRespPolicies = "dns/respPolicies" // project/policy → dnsv1.ResponsePolicy
@@ -68,6 +69,11 @@ type zoneRec struct {
 	Zone       *dnsv1.ManagedZone `json:"zone"`
 	NextChange int64              `json:"nextChange"`
 	NextOp     int64              `json:"nextOp"`
+	// NextKeyID is the id of the next DNSSEC key; ids keep counting up
+	// after DNSSEC is turned off and on again.
+	NextKeyID int64 `json:"nextKeyId,omitempty"`
+	// Salt is the zone's NSEC3 salt in hex, made when DNSSEC is turned on.
+	Salt string `json:"salt,omitempty"`
 }
 
 // changeRec is a stored change; Status is derived from DoneAt at read time

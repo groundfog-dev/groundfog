@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"slices"
 	"strings"
 	"time"
 
@@ -38,7 +39,7 @@ const maxCNAMEChain = 8
 // NODATA is an empty slice with a nil error. Other services (GKE CoreDNS,
 // LB) use it to resolve emulated names in-process.
 func (s *Service) Resolve(ctx context.Context, name string, qtype uint16) ([]mdns.RR, error) {
-	m := s.answer(ctx, "", mdns.Question{Name: mdns.Fqdn(name), Qtype: qtype, Qclass: mdns.ClassINET})
+	m := s.answer(ctx, "", mdns.Question{Name: mdns.Fqdn(name), Qtype: qtype, Qclass: mdns.ClassINET}, false)
 	switch m.Rcode {
 	case mdns.RcodeSuccess:
 		return m.Answer, nil
@@ -57,6 +58,8 @@ func (s *Service) serveDNS(w mdns.ResponseWriter, req *mdns.Msg) {
 	timer := clock.StartStopwatch()
 	resp := new(mdns.Msg)
 	network := normalizeNetwork(frontend.Network(req))
+	opt := req.IsEdns0()
+	do := opt != nil && opt.Do()
 	switch {
 	case req.Opcode != mdns.OpcodeQuery:
 		resp.SetRcode(req, mdns.RcodeNotImplemented)
@@ -68,9 +71,9 @@ func (s *Service) serveDNS(w mdns.ResponseWriter, req *mdns.Msg) {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		var a *mdns.Msg
 		if network == "" {
-			a = s.answerHost(ctx, req.Question[0])
+			a = s.answerHost(ctx, req.Question[0], do)
 		} else {
-			a = s.answer(ctx, network, req.Question[0])
+			a = s.answer(ctx, network, req.Question[0], do)
 		}
 		cancel()
 		resp.SetReply(req)
@@ -87,11 +90,12 @@ func (s *Service) serveDNS(w mdns.ResponseWriter, req *mdns.Msg) {
 		}
 	}
 	size := mdns.MinMsgSize
-	if opt := req.IsEdns0(); opt != nil {
+	if opt != nil {
 		if opt.UDPSize() > uint16(size) {
 			size = int(opt.UDPSize())
 		}
-		resp.SetEdns0(uint16(size), false)
+		// Echo DO (RFC 3225); AD is never set, as no answer is validated.
+		resp.SetEdns0(uint16(size), do)
 	}
 	if _, udp := w.RemoteAddr().(*net.UDPAddr); udp {
 		resp.Truncate(size)
@@ -142,52 +146,73 @@ func (s *Service) SetAddressMapper(f func(ip net.IP, network string) net.IP) {
 	s.mapper.Store(&f)
 }
 
-// answer resolves q for a client on network ("projects/P/global/networks/N",
-// or "" outside every VPC) and applies the address mapper.
-func (s *Service) answer(ctx context.Context, network string, q mdns.Question) *mdns.Msg {
-	m := s.answerZones(ctx, network, q)
+// mapAddrs applies the address mapper to the A records in rrs, in place,
+// for a client on network.
+func (s *Service) mapAddrs(rrs []mdns.RR, network string) {
 	fp := s.mapper.Load()
 	if fp == nil || *fp == nil {
-		return m
+		return
 	}
-	for i, rr := range m.Answer {
+	for i, rr := range rrs {
 		if a, ok := rr.(*mdns.A); ok {
 			if ip := (*fp)(a.A, network); ip != nil {
-				m.Answer[i] = &mdns.A{Hdr: a.Hdr, A: ip}
+				rrs[i] = &mdns.A{Hdr: a.Hdr, A: ip}
 			}
 		}
 	}
-	return m
 }
 
-// answerZones resolves q against the response policy rules and zones
-// visible on network, chasing CNAMEs across them and forwarding names
-// outside them.
-func (s *Service) answerZones(ctx context.Context, network string, q mdns.Question) *mdns.Msg {
+// answer resolves q for a client on network ("projects/P/global/networks/N",
+// or "" outside every VPC) against the response policy rules and zones
+// visible there, chasing CNAMEs across them and forwarding names outside
+// them. Answers have their addresses mapped before a signed zone signs
+// them, when do is set.
+func (s *Service) answer(ctx context.Context, network string, q mdns.Question, do bool) *mdns.Msg {
 	ix := s.currentIndex()
 	out := new(mdns.Msg)
 	name := strings.ToLower(mdns.Fqdn(q.Name))
 	seen := map[string]bool{}
+	// Proofs that a wildcard answer's name does not exist, from earlier
+	// hops of a CNAME chain.
+	var proofs []mdns.RR
 	for hop := 0; ; hop++ {
 		var r lookupResult
 		if rule := ix.findRule(name, network); rule != nil {
 			// Response policy rules win over every zone.
 			r = rule.lookup(name, q.Qtype)
+			s.mapAddrs(r.answer, network)
 		} else if z := ix.findZone(name, network); z != nil {
+			// A zone's DS set is its parent's: the enclosing zone, if
+			// one is held, answers for it.
+			if q.Qtype == mdns.TypeDS && name == z.origin && name != "." {
+				if p := ix.findZone(parent(name), network); p != nil {
+					z = p
+				}
+			}
 			r = z.lookup(name, q.Qtype)
+			s.mapAddrs(r.answer, network)
+			if do && z.sec != nil {
+				z.signResult(&r, name, s.env.Clock.Now())
+			}
 		} else if hop == 0 {
-			return s.forward(ctx, mdns.Question{Name: q.Name, Qtype: q.Qtype, Qclass: mdns.ClassINET})
+			f := s.forward(ctx, mdns.Question{Name: q.Name, Qtype: q.Qtype, Qclass: mdns.ClassINET})
+			s.mapAddrs(f.Answer, network)
+			return f
 		} else {
 			// Out-of-zone target: complete the chain via the host resolver.
 			if f := s.forward(ctx, mdns.Question{Name: name, Qtype: q.Qtype, Qclass: mdns.ClassINET}); f.Rcode != mdns.RcodeRefused {
+				s.mapAddrs(f.Answer, network)
 				out.Answer = append(out.Answer, f.Answer...)
-				out.Ns, out.Extra, out.Rcode = nil, nil, f.Rcode
+				out.Ns, out.Extra, out.Rcode = proofs, nil, f.Rcode
 			}
 			return out
 		}
 		out.Authoritative = true
 		out.Answer = append(out.Answer, r.answer...)
-		out.Ns, out.Extra, out.Rcode = r.ns, r.extra, r.rcode
+		out.Ns, out.Extra, out.Rcode = append(slices.Clone(proofs), r.ns...), r.extra, r.rcode
+		if r.wild != "" && len(r.answer) > 0 {
+			proofs = append(proofs, r.ns...)
+		}
 		if r.referral {
 			out.Authoritative = hop > 0
 			return out
@@ -210,6 +235,11 @@ type lookupResult struct {
 	rcode             int
 	cname             string // CNAME target to chase, if any
 	referral          bool
+	deleg             string // the delegation a referral is for
+	// wild is the wildcard owner that answered (or, with no answer,
+	// matched) the name, and ce its closest encloser; ce is also set for
+	// NXDOMAIN.
+	wild, ce string
 }
 
 // lookup implements the authoritative algorithm of RFC 1034 4.3.2 for one
@@ -225,7 +255,7 @@ func (z *zoneIdx) lookup(qname string, qtype uint16) lookupResult {
 			if anc[i] == qname && qtype == mdns.TypeDS {
 				break
 			}
-			res := lookupResult{referral: true, ns: copyRRs(set.records(), "")}
+			res := lookupResult{referral: true, deleg: anc[i], ns: copyRRs(set.records(), "")}
 			for _, rr := range res.ns {
 				res.extra = append(res.extra, z.glue(rr.(*mdns.NS).Ns)...)
 			}
@@ -244,10 +274,13 @@ func (z *zoneIdx) lookup(qname string, qtype uint16) lookupResult {
 		ce = parent(ce)
 	}
 	if sets, ok := z.names["*."+ce]; ok {
-		return z.fromSets(sets, qname, qtype, qname)
+		res := z.fromSets(sets, qname, qtype, qname)
+		res.wild, res.ce = "*."+ce, ce
+		return res
 	}
 	res := z.nodata()
 	res.rcode = mdns.RcodeNameError
+	res.ce = ce
 	return res
 }
 

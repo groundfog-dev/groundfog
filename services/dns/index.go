@@ -51,6 +51,8 @@ type zoneIdx struct {
 	names map[string]map[uint16]*rrsetIdx
 	// ents holds empty non-terminals (names with descendants but no data).
 	ents map[string]bool
+	// sec signs the zone's answers; nil if the zone is not signed.
+	sec *zoneSec
 }
 
 type rrsetIdx struct {
@@ -86,6 +88,7 @@ func (s *Service) currentIndex() *index {
 
 func (s *Service) buildIndex() *index {
 	ix := &index{zones: map[string][]*zoneIdx{}, rules: map[string]map[string]*ruleIdx{}}
+	caches := map[string]*sigCache{}
 	_ = s.env.Store.View(func(tx store.Tx) error {
 		ix.addResponsePolicies(tx)
 		zones, _ := store.ListJSON[zoneRec](tx, nsZones, "")
@@ -111,11 +114,16 @@ func (s *Service) buildIndex() *index {
 				}
 				return true
 			})
+			if dnssecEnabled(z) {
+				s.indexKeys(tx, zi, &zr, caches)
+			}
 			zi.computeENTs()
 			ix.zones[zi.origin] = append(ix.zones[zi.origin], zi)
 		}
 		return nil
 	})
+	// Signatures of zones whose DNSSEC keys are gone go with them.
+	s.sigCaches = caches
 	for _, zs := range ix.zones {
 		sort.SliceStable(zs, func(i, j int) bool {
 			if zs[i].private != zs[j].private {
@@ -125,6 +133,30 @@ func (s *Service) buildIndex() *index {
 		})
 	}
 	return ix
+}
+
+// indexKeys makes a signed zone's signing state, reusing its signature
+// cache from the last index while its DNSSEC keys stay the same, and adds
+// its DNSKEY set at the apex. caches collects the caches in use.
+func (s *Service) indexKeys(tx store.Tx, zi *zoneIdx, zr *zoneRec, caches map[string]*sigCache) {
+	zk := zoneKey(zr.Project, zr.Zone.Name)
+	keys := zoneKeys(tx, zk)
+	id := cacheID(zk, keys)
+	cache := s.sigCaches[id]
+	if cache == nil {
+		cache = &sigCache{m: map[string]*mdns.RRSIG{}}
+	}
+	sec := newZoneSec(zi.origin, keys, zr.Zone.DnssecConfig.NonExistence == nonExistNSEC3, zr.Salt, cache)
+	if sec == nil {
+		s.env.Log.Warn("dns: signed zone has no usable DNSSEC keys; answering unsigned", "zone", zk)
+		return
+	}
+	caches[id] = cache
+	zi.sec = sec
+	if zi.names[zi.origin] == nil {
+		zi.names[zi.origin] = map[uint16]*rrsetIdx{}
+	}
+	zi.names[zi.origin][mdns.TypeDNSKEY] = &rrsetIdx{rrs: []mdns.RR{sec.ksk.rr, sec.zsk.rr}}
 }
 
 // addResponsePolicies indexes the rules of every response policy under
