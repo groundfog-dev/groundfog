@@ -30,8 +30,12 @@ func (s *Service) applyChange(tx store.Tx, proj, zone string, add, del []*dnsv1.
 		return nil, apierr.InvalidArgument("The 'entity.change' resource must contain at least one addition or deletion.").WithLegacy("required")
 	}
 	for i, rs := range add {
-		if err := validateRRSet(rs, fmt.Sprintf("%s.additions[%d]", field, i), origin); err != nil {
+		f := fmt.Sprintf("%s.additions[%d]", field, i)
+		if err := validateRRSet(rs, f, origin); err != nil {
 			return nil, err
+		}
+		if rs.Type == "DS" && zr.Zone.Visibility == visibilityPriv {
+			return nil, apierr.InvalidArgument("Invalid value for '%s.type': a DS record set cannot be created in a private zone.", f)
 		}
 		rs.Kind = kindRRSet
 	}

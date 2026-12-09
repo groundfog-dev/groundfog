@@ -32,6 +32,8 @@ func (s *Service) handler() http.Handler {
 	mux.HandleFunc("GET "+z+"/rrsets/{name}/{type}", s.getRRSet)
 	mux.HandleFunc("PATCH "+z+"/rrsets/{name}/{type}", s.patchRRSet)
 	mux.HandleFunc("DELETE "+z+"/rrsets/{name}/{type}", s.deleteRRSet)
+	mux.HandleFunc("GET "+z+"/dnsKeys", s.listDNSKeys)
+	mux.HandleFunc("GET "+z+"/dnsKeys/{dnsKeyId}", s.getDNSKey)
 	mux.HandleFunc("GET "+z+"/operations", s.listOperations)
 	mux.HandleFunc("GET "+z+"/operations/{operation}", s.getOperation)
 	mux.HandleFunc("POST "+z, s.zoneVerb)
