@@ -289,7 +289,9 @@ func (s *Service) SetLANFrontends(owner string, fes []emu.LANFrontend) {
 	}
 	for k, l := range old {
 		if cur[k] != l {
-			l.closeRelayed()
+			// Closed for good, so that a connection the relay index
+			// still sends it does not serve it again (#1393).
+			l.close()
 		}
 	}
 	if d.ext == nil {
@@ -303,6 +305,7 @@ func (s *Service) SetLANFrontends(owner string, fes []emu.LANFrontend) {
 	if !d.closed && d.ctx != nil {
 		d.syncLAN()
 	}
+	d.publishRelaysLocked()
 }
 
 // sameFrontend reports whether a and b serve alike.
@@ -331,6 +334,8 @@ func (s *Service) LANClaims(owner string) map[string][]string {
 // closeRelayed stops serving the connections relayed to another
 // Service's frontend; relayed opens them again on next use.
 func (l *listener) closeRelayed() {
+	l.vmu.Lock()
+	defer l.vmu.Unlock()
 	if l.virt != nil {
 		l.virt.Close()
 		l.virt = nil

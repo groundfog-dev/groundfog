@@ -53,6 +53,8 @@ type dataplane struct {
 
 	logs *accessLogger
 	edge *edge
+	// relays is the relay index the edge ingress reads (#1393).
+	relays atomic.Pointer[relayIndex]
 
 	// --lb-bind (lan.go): claimed address:port → binding, failures
 	// already logged, the current ones (by "address:port key"), and the
@@ -159,6 +161,7 @@ func (d *dataplane) close(ctx context.Context) {
 		d.s.env.Endpoints.Delete(l.ep)
 	}
 	d.withheld = nil
+	d.publishRelaysLocked()
 	d.mu.Unlock()
 	for _, l := range ls {
 		l.close()
@@ -281,6 +284,7 @@ func (d *dataplane) reconcile() {
 	}
 	d.unavailable = unavailable
 	d.syncLAN()
+	d.publishRelaysLocked()
 	d.warnWithheld()
 }
 
