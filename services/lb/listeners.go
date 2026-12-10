@@ -7,6 +7,7 @@ import (
 	"hash/fnv"
 	"io"
 	"log"
+	"maps"
 	"net"
 	"net/http"
 	"strconv"
@@ -64,8 +65,12 @@ type listener struct {
 	mode  string // "loopback", "wildcard", "edge" or "fallback"
 	ln    net.Listener
 	srv   *http.Server
-	// virt receives edge-relayed connections for this frontend.
+	// virt receives edge-relayed connections for this frontend. Once the
+	// listener is in d.listeners or d.lan, vmu guards it and closed, as
+	// relayed connections arrive without d.mu (#1393).
+	vmu     sync.Mutex
 	virt    *chanListener
+	closed  bool
 	onClose func()
 	// serve runs srv on another listener of this frontend (--lb-bind).
 	serve func(net.Listener)
@@ -93,8 +98,12 @@ func (l *listener) close() {
 	if l.pub != nil {
 		_ = l.pub.Close()
 	}
-	if l.virt != nil {
-		l.virt.Close()
+	l.vmu.Lock()
+	l.closed = true
+	virt := l.virt
+	l.vmu.Unlock()
+	if virt != nil {
+		virt.Close()
 	}
 	if l.onClose != nil {
 		go l.onClose()
@@ -324,14 +333,77 @@ func (d *dataplane) lbLocal(a net.Addr) bool {
 }
 
 // relayed returns the listener that receives this frontend's connections
-// relayed by a container (lb-edge, lb-lan), creating it on first use.
-// Callers hold d.mu.
+// relayed by a container (lb-edge, lb-lan), creating it on first use; nil
+// once the listener is closed.
 func (l *listener) relayed() *chanListener {
+	l.vmu.Lock()
+	defer l.vmu.Unlock()
+	if l.closed {
+		return nil
+	}
 	if l.virt == nil {
 		l.virt = newChanListener(l.addr)
 		go l.serve(l.virt)
 	}
 	return l.virt
+}
+
+// relayIndex is what the edge ingress reads of the data plane to hand
+// over Edge-relayed connections without d.mu, which the data plane holds
+// through runtime and HTTP calls while it opens listeners (#1393).
+// reconcile, SetLANFrontends and close publish it.
+type relayIndex struct {
+	fronts map[string]*listener // d.listeners, by frontend key
+	// lan holds the --lb-bind addresses the LAN load balancing relay
+	// serves.
+	lan map[string]*listener
+}
+
+// relayIndexLocked builds the relay index. Callers hold d.mu.
+func (d *dataplane) relayIndexLocked() *relayIndex {
+	ri := &relayIndex{fronts: maps.Clone(d.listeners), lan: map[string]*listener{}}
+	for addr, b := range d.lan {
+		if b.relay {
+			ri.lan[addr] = b.l
+		}
+	}
+	return ri
+}
+
+// publishRelaysLocked publishes the relay index. Callers hold d.mu.
+func (d *dataplane) publishRelaysLocked() { d.relays.Store(d.relayIndexLocked()) }
+
+// find returns the listener of a connection relayed to dst, key being the
+// frontend whose Edge alias dst is ("" for none).
+func (ri *relayIndex) find(dst, key string) *listener {
+	if l := ri.lan[dst]; key == "" && l != nil {
+		return l
+	}
+	if key == "" {
+		// An external forwarding rule's own address (#187).
+		key = dst
+	}
+	return ri.fronts[key]
+}
+
+// relayedTo returns where a connection relayed to dst is delivered (nil
+// for nowhere), key being the frontend whose Edge alias dst is. It reads
+// the relay index; when that holds no open listener for dst, as while a
+// reconcile opens or replaces it, it looks again under d.mu.
+func (d *dataplane) relayedTo(dst, key string) *chanListener {
+	if ri := d.relays.Load(); ri != nil {
+		if l := ri.find(dst, key); l != nil {
+			if virt := l.relayed(); virt != nil {
+				return virt
+			}
+		}
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if l := d.relayIndexLocked().find(dst, key); l != nil {
+		return l.relayed()
+	}
+	return nil
 }
 
 // server builds the HTTP server of a frontend: HTTP/1.1 and HTTP/2 (ALPN

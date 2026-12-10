@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"slices"
@@ -17,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/linuxuser586/gcpemu/internal/agent"
@@ -102,6 +104,38 @@ type edge struct {
 
 	ctlOnce sync.Once
 	ctl     *http.Client
+
+	// view is what the relayed paths read without e.mu, which a route
+	// pass holds through runtime and HTTP calls (#1393).
+	view atomic.Pointer[edgeView]
+}
+
+// edgeView is the part of the edge that relayed connections, relay dials
+// and health-check probes read: every writer of these fields publishes
+// it under e.mu (publishLocked), and readers load it without the lock.
+type edgeView struct {
+	// ip and token are the running Edge relay's, "" while none runs.
+	ip, token string
+	pods      []*net.IPNet
+	byAlias   map[string]string // alias ip:port → frontend key
+}
+
+// publishLocked publishes the edge's view for readers that must not wait
+// on e.mu. Callers hold e.mu.
+func (e *edge) publishLocked() {
+	v := &edgeView{byAlias: maps.Clone(e.byAlias)}
+	if e.id != "" {
+		v.ip, v.token, v.pods = e.ip, e.token, slices.Clone(e.pods)
+	}
+	e.view.Store(v)
+}
+
+// snapshot returns the edge's published view.
+func (e *edge) snapshot() *edgeView {
+	if v := e.view.Load(); v != nil {
+		return v
+	}
+	return &edgeView{}
 }
 
 // edgeIdleGrace is how long an unused edge container is kept (so that a
@@ -177,6 +211,7 @@ func (e *edge) available(ctx context.Context) bool {
 func (e *edge) add(ctx context.Context, fe *frontend) (string, error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	defer e.publishLocked()
 	if err := e.ensureLocked(ctx); err != nil {
 		return "", err
 	}
@@ -214,6 +249,7 @@ func (e *edge) remove(key string) {
 		return
 	}
 	delete(e.byAlias, net.JoinHostPort(ip, strconv.Itoa(e.ports[key])))
+	e.publishLocked()
 	e.dropAliasLocked(key)
 	delete(e.ports, key)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -297,12 +333,7 @@ func (e *edge) covers(ip string) bool {
 	if p == nil {
 		return false
 	}
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	if e.id == "" {
-		return false
-	}
-	for _, n := range e.pods {
+	for _, n := range e.snapshot().pods {
 		if n.Contains(p) {
 			return true
 		}
@@ -312,9 +343,8 @@ func (e *edge) covers(ip string) bool {
 
 // dial opens a relayed connection to addr through the edge container.
 func (e *edge) dial(ctx context.Context, addr string) (net.Conn, error) {
-	e.mu.Lock()
-	ip, token := e.ip, e.token
-	e.mu.Unlock()
+	v := e.snapshot()
+	ip, token := v.ip, v.token
 	if ip == "" {
 		return nil, errors.New("lb-edge relay is not running")
 	}
@@ -473,6 +503,7 @@ func (e *edge) forgetContainerLocked() {
 	e.id, e.pushed, e.extIP = "", "", ""
 	e.nets = map[string]bool{}
 	e.routed = routedUnknown
+	e.publishLocked()
 }
 
 // ingressLocked starts the ingress that edge-relayed connections arrive on
@@ -547,23 +578,7 @@ func (e *edge) serveIngress(ln net.Listener) {
 				return
 			}
 			dst := pc.LocalAddr().String()
-			e.mu.Lock()
-			key := e.byAlias[dst]
-			e.mu.Unlock()
-			e.d.mu.Lock()
-			var virt *chanListener
-			if b := e.d.lan[dst]; key == "" && b != nil && b.relay {
-				virt = b.l.relayed()
-			} else {
-				if key == "" {
-					// An external forwarding rule's own address (#187).
-					key = dst
-				}
-				if l := e.d.listeners[key]; l != nil {
-					virt = l.relayed()
-				}
-			}
-			e.d.mu.Unlock()
+			virt := e.d.relayedTo(dst, e.snapshot().byAlias[dst])
 			if virt == nil || !virt.deliver(pc) {
 				c.Close()
 			}
@@ -620,6 +635,7 @@ func (e *edge) syncRoutes(ctx context.Context) {
 	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	defer e.publishLocked()
 	if e.stopped {
 		return // the routers stop with the lb
 	}
@@ -906,7 +922,14 @@ func (e *edge) retireIdle(ctx context.Context, now time.Time) {
 	if err != nil {
 		return
 	}
-	if err := rt.RemoveContainer(ctx, e.id, true); err != nil {
+	// Dials stop using the Edge relay before it goes, as when they waited
+	// on e.mu for this pass.
+	id := e.id
+	e.id = ""
+	e.publishLocked()
+	if err := rt.RemoveContainer(ctx, id, true); err != nil {
+		e.id = id
+		e.publishLocked()
 		e.env().Log.Warn("lb: removing idle edge container", "err", err)
 		return
 	}
@@ -926,6 +949,7 @@ func (e *edge) close(ctx context.Context) {
 	e.stopped = true
 	id := e.id
 	e.id = ""
+	e.publishLocked()
 	ln := e.ingress
 	e.ingress = nil
 	e.mu.Unlock()
