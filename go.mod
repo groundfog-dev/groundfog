@@ -1,3 +1,4 @@
+// Deprecated: gcpemu is now groundfog; use groundfog.dev (github.com/groundfog-dev/groundfog).
 module github.com/linuxuser586/gcpemu
 
 go 1.27.1
