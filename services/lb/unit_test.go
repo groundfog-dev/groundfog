@@ -151,9 +151,9 @@ func TestCustomHeaderSemantics(t *testing.T) {
 	}
 
 	rh := http.Header{"X-Served-By": {"backend"}}
-	applyCustomResponseHeaders(rh, []string{"X-Served-By:gcpemu"}, rs)
-	if got := rh.Values("X-Served-By"); !slices.Equal(got, []string{"backend", "gcpemu"}) {
-		t.Errorf("response X-Served-By = %q, want backend and gcpemu", got)
+	applyCustomResponseHeaders(rh, []string{"X-Served-By:groundfog"}, rs)
+	if got := rh.Values("X-Served-By"); !slices.Equal(got, []string{"backend", "groundfog"}) {
+		t.Errorf("response X-Served-By = %q, want backend and groundfog", got)
 	}
 }
 

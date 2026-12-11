@@ -1,7 +1,7 @@
 # SRS 11.2 reference stack: one OpenTofu root module creating everything
 # step 1 lists. It targets real GCP unless emulator_gateway is set, in
-# which case every API the stack uses is pointed at that gcpemu gateway
-# (the same settings `gcpemu tofu-provider` prints).
+# which case every API the stack uses is pointed at that groundfog gateway
+# (the same settings `groundfog tofu-provider` prints).
 
 terraform {
   required_version = ">= 1.6"
@@ -54,7 +54,7 @@ provider "google" {
   access_token = local.emu != "" ? "owner" : null
   # Skips the provider's userinfo lookup at openidconnect.googleapis.com,
   # which no endpoint setting covers (#155; needs provider >= 7.2).
-  universe_domain = local.emu != "" ? "gcpemu.invalid" : null
+  universe_domain = local.emu != "" ? "groundfog.invalid" : null
 
   iam_custom_endpoint                     = local.ep.iam
   iam_beta_custom_endpoint                = local.ep.iam

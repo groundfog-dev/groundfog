@@ -62,7 +62,7 @@ func sourceRouting() error {
 	const ipt = "/bin/aux/iptables"
 	mask := func(m int) string { return fmt.Sprintf("0x%x/0x%x", m, m) }
 	hex := func(m int) string { return fmt.Sprintf("0x%x", m) }
-	for _, c := range []struct{ hook, chain string }{{"OUTPUT", "GCPEMU-SRC-OUT"}, {"PREROUTING", "GCPEMU-SRC-PRE"}} {
+	for _, c := range []struct{ hook, chain string }{{"OUTPUT", "GROUNDFOG-SRC-OUT"}, {"PREROUTING", "GROUNDFOG-SRC-PRE"}} {
 		_ = exec.Command(ipt, "-t", "mangle", "-N", c.chain).Run()
 		if err := run(ipt, "-t", "mangle", "-F", c.chain); err != nil {
 			return err
@@ -73,10 +73,10 @@ func sourceRouting() error {
 			}
 		}
 	}
-	if err := run(ipt, "-t", "mangle", "-A", "GCPEMU-SRC-OUT", "-m", "mark", "--mark", mask(srcSocketMark), "-j", "CONNMARK", "--or-mark", hex(srcConnMark)); err != nil {
+	if err := run(ipt, "-t", "mangle", "-A", "GROUNDFOG-SRC-OUT", "-m", "mark", "--mark", mask(srcSocketMark), "-j", "CONNMARK", "--or-mark", hex(srcConnMark)); err != nil {
 		return err
 	}
-	if err := run(ipt, "-t", "mangle", "-A", "GCPEMU-SRC-PRE", "-m", "connmark", "--mark", mask(srcConnMark), "-j", "MARK", "--or-mark", hex(srcConnMark)); err != nil {
+	if err := run(ipt, "-t", "mangle", "-A", "GROUNDFOG-SRC-PRE", "-m", "connmark", "--mark", mask(srcConnMark), "-j", "MARK", "--or-mark", hex(srcConnMark)); err != nil {
 		return err
 	}
 	pref, table := strconv.Itoa(srcRulePref), strconv.Itoa(srcTable)

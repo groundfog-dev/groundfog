@@ -107,14 +107,14 @@ func (m *metricServer) ListTimeSeries(ctx context.Context, req *monitoringpb.Lis
 	s := m.s
 	project, ok := strings.CutPrefix(req.GetName(), "projects/")
 	if !ok || project == "" || strings.Contains(project, "/") {
-		return nil, apierr.Unimplemented("gcpemu serves time series of projects only, not %q.", req.GetName())
+		return nil, apierr.Unimplemented("groundfog serves time series of projects only, not %q.", req.GetName())
 	}
 	if err := s.env.Auth.Check(ctx, "monitoring.timeSeries.list", projectResource(project)); err != nil {
 		return nil, err
 	}
 	for _, a := range []*monitoringpb.Aggregation{req.GetAggregation(), req.GetSecondaryAggregation()} {
 		if a.GetPerSeriesAligner() != monitoringpb.Aggregation_ALIGN_NONE || a.GetCrossSeriesReducer() != monitoringpb.Aggregation_REDUCE_NONE {
-			return nil, apierr.Unimplemented("gcpemu does not align or reduce time series; omit aggregation.")
+			return nil, apierr.Unimplemented("groundfog does not align or reduce time series; omit aggregation.")
 		}
 	}
 	f, err := parseMetricFilter(req.GetFilter())
@@ -133,7 +133,7 @@ func (m *metricServer) ListTimeSeries(ctx context.Context, req *monitoringpb.Lis
 			ids = append(ids, metricPrefix+id)
 		}
 		sort.Strings(ids)
-		return nil, apierr.NotFound("Cannot find metric(s) that match type = %q. gcpemu serves %s.", typ, strings.Join(ids, ", "))
+		return nil, apierr.NotFound("Cannot find metric(s) that match type = %q. groundfog serves %s.", typ, strings.Join(ids, ", "))
 	}
 	end := req.GetInterval().GetEndTime()
 	if end == nil {
@@ -246,7 +246,7 @@ func (iv interval) liveStamp(now time.Time) time.Time {
 // resource.labels.K.
 func parseMetricFilter(filter string) (map[string]string, error) {
 	bad := func(format string, args ...any) error {
-		return apierr.InvalidArgument("Invalid filter %q: "+format+" gcpemu supports an AND of metric.type, resource.type, resource.labels.project_id, resource.labels.subscription_id and project = \"value\" terms.", append([]any{filter}, args...)...)
+		return apierr.InvalidArgument("Invalid filter %q: "+format+" groundfog supports an AND of metric.type, resource.type, resource.labels.project_id, resource.labels.subscription_id and project = \"value\" terms.", append([]any{filter}, args...)...)
 	}
 	out := map[string]string{}
 	rest := strings.TrimSpace(filter)

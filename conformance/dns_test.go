@@ -32,7 +32,7 @@ func createZone(t testing.TB, c *conn, s *dns.Service, base string) *dns.Managed
 	z, err := s.ManagedZones.Create(c.Project(), &dns.ManagedZone{
 		Name:        c.Name(base),
 		DnsName:     c.Name(base) + ".example.com.",
-		Description: "gcpemu Conformance suite",
+		Description: "groundfog Conformance suite",
 		Visibility:  "public",
 		Labels:      c.Labels(),
 	}).Context(c.ctx).Do()

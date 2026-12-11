@@ -33,10 +33,10 @@ const (
 	serverCACN = "Google Cloud SQL Server CA"
 	clientCACN = "Google Cloud SQL Client CA"
 	// ephemeralOU marks ephemeral (connector) certificates.
-	ephemeralOU = "gcpemu-ephemeral"
+	ephemeralOU = "groundfog-ephemeral"
 	// principalScheme is the URI SAN scheme carrying the IAM principal of
 	// an ephemeral certificate requested with an access token.
-	principalScheme = "gcpemu-principal"
+	principalScheme = "groundfog-principal"
 	caValidity      = 10 * 365 * 24 * time.Hour
 	ephemeralTTL    = time.Hour
 )

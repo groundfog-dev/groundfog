@@ -32,12 +32,12 @@ import (
 
 const project = "compat-proj"
 
-// emulator is a detached gcpemu instance and the environment clients run in.
+// emulator is a detached groundfog instance and the environment clients run in.
 type emulator struct {
 	bin, dir string
-	vars     map[string]string  // from `gcpemu env`
+	vars     map[string]string  // from `groundfog env`
 	env      []string           // full client environment
-	envArgs  []string           // `gcpemu env` flags
+	envArgs  []string           // `groundfog env` flags
 	runtime  bool               // a container runtime is available
 	guard    *escapeguard.Guard // gcloud runs behind it
 }
@@ -48,21 +48,21 @@ type options struct {
 	hostMode bool   // start with --host-mode (callers skip without a container runtime); gcloud reaches it through the Escape guard
 }
 
-// start builds gcpemu statically and starts a detached instance.
+// start builds groundfog statically and starts a detached instance.
 func start(t *testing.T) *emulator { return startWith(t, options{}) }
 
 // startWith is start with o.
 func startWith(t *testing.T, o options) *emulator {
 	t.Helper()
 	tmp := t.TempDir()
-	e := &emulator{bin: filepath.Join(tmp, exe("gcpemu")), dir: filepath.Join(tmp, "data"), guard: escapeguard.New(t)}
-	build := exec.Command("go", "build", "-o", e.bin, "../cmd/gcpemu")
+	e := &emulator{bin: filepath.Join(tmp, exe("groundfog")), dir: filepath.Join(tmp, "data"), guard: escapeguard.New(t)}
+	build := exec.Command("go", "build", "-o", e.bin, "../cmd/groundfog")
 	build.Env = append(os.Environ(), "CGO_ENABLED=0")
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("go build: %v\n%s", err, out)
 	}
 	services := cmp.Or(o.services, "iam,gcs,pubsub,secrets,dns,ar,compute,lb,certs,cdn")
-	// gcpemu's own detection, not `docker info`: an engine serving Windows
+	// groundfog's own detection, not `docker info`: an engine serving Windows
 	// containers answers `docker info` but cannot run the Runtime Services.
 	if _, err := emuruntime.Detect(); err == nil {
 		e.runtime = true
@@ -76,29 +76,29 @@ func startWith(t *testing.T, o options) *emulator {
 		args = append(args, "--host-mode")
 		e.envArgs = []string{"--no-universe"}
 	}
-	logDir := os.Getenv("GCPEMU_TEST_LOG_DIR")
+	logDir := os.Getenv("GROUNDFOG_TEST_LOG_DIR")
 	if logDir != "" {
 		args = append(args, "--log-level", "debug")
 	}
 	cmd := exec.Command(e.bin, args...)
 	cmd.Env = append(os.Environ(), "CI=")
 	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("gcpemu start: %v\n%s", err, out)
+		t.Fatalf("groundfog start: %v\n%s", err, out)
 	}
 	t.Cleanup(func() {
 		out, err := exec.Command(e.bin, "stop", "--data-dir", e.dir).CombinedOutput()
 		if err != nil && !strings.Contains(string(out), "has no endpoints.json") {
-			t.Errorf("gcpemu stop: %v\n%s", err, out)
+			t.Errorf("groundfog stop: %v\n%s", err, out)
 		}
 		if logDir != "" {
-			keepLog(t, filepath.Join(e.dir, "gcpemu.log"))
+			keepLog(t, filepath.Join(e.dir, "groundfog.log"))
 		}
 	})
 	e.vars = e.emuEnv(t)
 	if o.hostMode {
-		st := hostModeReady(t, e.vars["GCPEMU_GATEWAY"])
+		st := hostModeReady(t, e.vars["GROUNDFOG_GATEWAY"])
 		e.guard.Tunnel(st.IP, st.Hosts)
-		e.vars["CLOUDSDK_CORE_CUSTOM_CA_CERTS_FILE"] = e.vars["GCPEMU_CA_FILE"]
+		e.vars["CLOUDSDK_CORE_CUSTOM_CA_CERTS_FILE"] = e.vars["GROUNDFOG_CA_FILE"]
 	}
 	token := filepath.Join(tmp, "token")
 	_ = os.WriteFile(token, []byte("owner"), 0o600) // the emulator's default-principal token
@@ -130,7 +130,7 @@ func startWith(t *testing.T, o options) *emulator {
 }
 
 // keepLog copies the detached Instance's log to a new file in
-// GCPEMU_TEST_LOG_DIR named after the test, before t.TempDir removes it.
+// GROUNDFOG_TEST_LOG_DIR named after the test, before t.TempDir removes it.
 func keepLog(t *testing.T, log string) {
 	src, err := os.Open(log)
 	if err == nil {
@@ -146,7 +146,7 @@ func keepLog(t *testing.T, log string) {
 	}
 }
 
-// emuEnv returns the variables `gcpemu env` prints now (it grows as
+// emuEnv returns the variables `groundfog env` prints now (it grows as
 // resources such as Cloud SQL instances appear).
 func (e *emulator) emuEnv(t *testing.T) map[string]string {
 	t.Helper()
@@ -156,7 +156,7 @@ func (e *emulator) emuEnv(t *testing.T) map[string]string {
 	cmd.Env = withEnv(os.Environ(), map[string]string{"HOME": t.TempDir()}, "CLOUDSDK_CONFIG", "GOOGLE_APPLICATION_CREDENTIALS")
 	out, err := cmd.Output()
 	if err != nil {
-		t.Fatalf("gcpemu env: %v", err)
+		t.Fatalf("groundfog env: %v", err)
 	}
 	vars := map[string]string{}
 	sc := bufio.NewScanner(strings.NewReader(string(out)))
@@ -307,10 +307,10 @@ func plainGet(t *testing.T, u string) (int, []byte) {
 
 // gcloudCanaryOverride is the variable the gcloud escape-guard subtest
 // leaves out of the environment, and gcloudCanaryHost where gcloud then
-// sends it: the Invalid universe that `gcpemu env` sets.
+// sends it: the Invalid universe that `groundfog env` sets.
 const (
 	gcloudCanaryOverride = "CLOUDSDK_API_ENDPOINT_OVERRIDES_PUBSUB"
-	gcloudCanaryHost     = "pubsub.gcpemu.invalid"
+	gcloudCanaryHost     = "pubsub.groundfog.invalid"
 )
 
 // gcloudCanary lists Pub/Sub topics without the pubsub endpoint override,
@@ -320,7 +320,7 @@ const (
 func gcloudCanary(t *testing.T, e *emulator, gcloud string) {
 	env := slices.DeleteFunc(slices.Clone(e.env), func(kv string) bool { return strings.HasPrefix(kv, gcloudCanaryOverride+"=") })
 	if len(env) == len(e.env) {
-		t.Fatalf("gcpemu env sets no %s", gcloudCanaryOverride)
+		t.Fatalf("groundfog env sets no %s", gcloudCanaryOverride)
 	}
 	out, escaped, err := e.exec(env, gcloud, "pubsub", "topics", "list")
 	if err == nil {
@@ -527,7 +527,7 @@ func TestClients(t *testing.T) {
 		e.run(t, g, "dns", "record-sets", "create", "www.compat.test.", "--zone=compat-zone", "--type=A", "--ttl=60", "--rrdatas=192.0.2.10")
 		contains(t, "record-sets list", e.run(t, g, "dns", "record-sets", "list", "--zone=compat-zone", "--format=value(name,type)"), "www.compat.test.\tA")
 		dig := onPath(t, "dig")
-		host, port, _ := net.SplitHostPort(e.vars["GCPEMU_DNS"])
+		host, port, _ := net.SplitHostPort(e.vars["GROUNDFOG_DNS"])
 		for _, proto := range []string{"+notcp", "+tcp"} {
 			contains(t, "dig "+proto, e.run(t, dig, "@"+host, "-p", port, "www.compat.test", "A", "+short", proto), "192.0.2.10")
 		}
@@ -562,7 +562,7 @@ func TestClients(t *testing.T) {
 	t.Run("artifacts+docker+crane+ko", func(t *testing.T) {
 		g := gcloud(t)
 		e.run(t, g, "artifacts", "repositories", "create", "compat-repo", "--repository-format=docker", "--location=us-central1")
-		reg := e.vars["GCPEMU_REGISTRY"]
+		reg := e.vars["GROUNDFOG_REGISTRY"]
 		repo := reg + "/" + project + "/compat-repo"
 		tok := strings.TrimSpace(e.run(t, g, "auth", "print-access-token"))
 
@@ -602,7 +602,7 @@ func TestClients(t *testing.T) {
 			t.Fatalf("ko image index: %+v %v", idx, err)
 		}
 
-		// Docker: login with the gcloud token, push, pull. A daemon gcpemu
+		// Docker: login with the gcloud token, push, pull. A daemon groundfog
 		// cannot use (one serving Windows containers) cannot pull these
 		// Linux images.
 		if !e.runtime {
@@ -662,7 +662,7 @@ func TestClients(t *testing.T) {
 		if got := psql("host="+ip+" user=alice dbname=appdb sslmode=prefer", "alicepw", "select current_user||':'||current_setting('max_connections')"); got != "alice:50" {
 			t.Fatalf("psql on the public IP: %q", got)
 		}
-		hp := e.emuEnv(t)["GCPEMU_SQL_COMPAT_PG"]
+		hp := e.emuEnv(t)["GROUNDFOG_SQL_COMPAT_PG"]
 		host, port, _ := net.SplitHostPort(hp)
 		if got := psql("host="+host+" port="+port+" user=postgres dbname=postgres", "rootpw", "select 1"); got != "1" {
 			t.Fatalf("psql on the host port %s: %q", hp, got)
@@ -678,7 +678,7 @@ func TestClients(t *testing.T) {
 			// the test cannot hold the port for it: another process's
 			// explicit bind can still take it first (#743).
 			p := porttest.Free(t)
-			args := append([]string{"--sqladmin-api-endpoint", "http://" + e.vars["GCPEMU_GATEWAY"] + "/", "--port", strconv.Itoa(p)}, auth...)
+			args := append([]string{"--sqladmin-api-endpoint", "http://" + e.vars["GROUNDFOG_GATEWAY"] + "/", "--port", strconv.Itoa(p)}, auth...)
 			cmd := exec.Command(proxy, append(args, conn)...)
 			cmd.Env = env
 			var log strings.Builder
@@ -764,7 +764,7 @@ func TestClients(t *testing.T) {
 	})
 
 	// The emulator must still be healthy after all of the above.
-	resp, err := http.Get("http://" + e.vars["GCPEMU_GATEWAY"] + "/_emu/v1/ready")
+	resp, err := http.Get("http://" + e.vars["GROUNDFOG_GATEWAY"] + "/_emu/v1/ready")
 	if err != nil || resp.StatusCode != 200 {
 		t.Errorf("ready after the clients: %v %v", resp, err)
 	}

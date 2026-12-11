@@ -38,18 +38,18 @@ import (
 // TestContainerizedLBIngress's "forced" case does; Linux routes all of
 // 127.0.0.0/8, so the aliases need no setup.
 //
-// With GCPEMU_LOOPBACK_ALIASES=true two instances get two addresses. With
+// With GROUNDFOG_LOOPBACK_ALIASES=true two instances get two addresses. With
 // false the first takes 127.0.0.1, served on 3307 while a local
 // PostgreSQL holds 127.0.0.1:5432, and a second is refused with
 // FAILED_PRECONDITION naming the first. Without the VM-runtime decision
 // nothing changes: the PRIMARY address is the instance's bridge IP.
 //
 // It builds the image from the repository's Dockerfile, whose base image
-// comes from the internet, so it runs only with GCPEMU_NET_TESTS=1.
+// comes from the internet, so it runs only with GROUNDFOG_NET_TESTS=1.
 func TestContainerizedSQLHostClients(t *testing.T) {
 	emutest.RequireRuntime(t)
-	if os.Getenv("GCPEMU_NET_TESTS") != "1" {
-		t.Skip("GCPEMU_NET_TESTS != 1: building the image pulls its base image")
+	if os.Getenv("GROUNDFOG_NET_TESTS") != "1" {
+		t.Skip("GROUNDFOG_NET_TESTS != 1: building the image pulls its base image")
 	}
 	if _, err := exec.LookPath("docker"); err != nil {
 		t.Skip("docker is not on PATH")
@@ -57,7 +57,7 @@ func TestContainerizedSQLHostClients(t *testing.T) {
 	if goruntime.GOOS != "linux" {
 		t.Skip("forcing the VM-runtime decision makes sense only where the host routes 127.0.0.0/8")
 	}
-	name := fmt.Sprintf("gcpemu-e2e-sql-%d", time.Now().UnixNano())
+	name := fmt.Sprintf("groundfog-e2e-sql-%d", time.Now().UnixNano())
 	image := name + ":test"
 	buildEmulatorImage(t, image)
 	proxyBin := authProxy(t)
@@ -71,7 +71,7 @@ func TestContainerizedSQLHostClients(t *testing.T) {
 	}
 
 	t.Run("aliases", func(t *testing.T) {
-		gw, ctr := run(t, "aliases", "GCPEMU_VM_RUNTIME=true", "GCPEMU_LOOPBACK_ALIASES=true")
+		gw, ctr := run(t, "aliases", "GROUNDFOG_VM_RUNTIME=true", "GROUNDFOG_LOOPBACK_ALIASES=true")
 		c := &sqlClient{t: t, gw: gw}
 		c.create("a")
 		c.create("b")
@@ -89,12 +89,12 @@ func TestContainerizedSQLHostClients(t *testing.T) {
 			viaConnector(t, d, c.conn(in))
 			viaAuthProxy(t, proxyBin, gw, c.conn(in))
 		}
-		out := hosttest.Docker(t, "exec", ctr, "/gcpemu", "doctor")
-		for _, want := range []string{"loopback aliases for Cloud SQL: yes (forced by GCPEMU_LOOPBACK_ALIASES)",
+		out := hosttest.Docker(t, "exec", ctr, "/groundfog", "doctor")
+		for _, want := range []string{"loopback aliases for Cloud SQL: yes (forced by GROUNDFOG_LOOPBACK_ALIASES)",
 			"Cloud SQL instance " + c.conn("a") + ": host clients reach it on " + a,
 			"Cloud SQL instance " + c.conn("b") + ": host clients reach it on " + b} {
 			if !strings.Contains(out, want) {
-				t.Errorf("gcpemu doctor lacks %q:\n%s", want, out)
+				t.Errorf("groundfog doctor lacks %q:\n%s", want, out)
 			}
 		}
 	})
@@ -109,7 +109,7 @@ func TestContainerizedSQLHostClients(t *testing.T) {
 		if l, err := net.Listen("tcp", "127.0.0.1:5432"); err == nil {
 			t.Cleanup(func() { l.Close() })
 		}
-		gw, _ := run(t, "single", "GCPEMU_VM_RUNTIME=true", "GCPEMU_LOOPBACK_ALIASES=false")
+		gw, _ := run(t, "single", "GROUNDFOG_VM_RUNTIME=true", "GROUNDFOG_LOOPBACK_ALIASES=false")
 		c := &sqlClient{t: t, gw: gw}
 		c.create("first")
 		if ip := c.await("first"); ip != "127.0.0.1" {
@@ -123,7 +123,7 @@ func TestContainerizedSQLHostClients(t *testing.T) {
 	})
 
 	t.Run("not a VM runtime", func(t *testing.T) {
-		gw, _ := run(t, "off", "GCPEMU_VM_RUNTIME=false", "GCPEMU_LOOPBACK_ALIASES=true")
+		gw, _ := run(t, "off", "GROUNDFOG_VM_RUNTIME=false", "GROUNDFOG_LOOPBACK_ALIASES=true")
 		c := &sqlClient{t: t, gw: gw}
 		c.create("plain")
 		if ip := net.ParseIP(c.await("plain")); ip == nil || ip.IsLoopback() {
@@ -131,7 +131,7 @@ func TestContainerizedSQLHostClients(t *testing.T) {
 		}
 		ports := hosttest.Docker(t, "port", c.container("plain"))
 		if strings.Contains(ports, "3307") || strings.Count(strings.TrimSpace(ports), "\n") != 0 {
-			t.Errorf("instance container publishes %q, want only its GCPEMU_SQL_* port", ports)
+			t.Errorf("instance container publishes %q, want only its GROUNDFOG_SQL_* port", ports)
 		}
 		viaConnector(t, c.dialer(), c.conn("plain"))
 	})
@@ -206,7 +206,7 @@ func (c *sqlClient) conn(name string) string { return sqlProject + ":" + sqlRegi
 // container is the name of instance name's container.
 func (c *sqlClient) container(name string) string {
 	c.t.Helper()
-	out := hosttest.Docker(c.t, "ps", "-q", "--filter", "label=gcpemu.service=sql", "--filter", "label=gcpemu.resource=projects/"+sqlProject+"/instances/"+name)
+	out := hosttest.Docker(c.t, "ps", "-q", "--filter", "label=groundfog.service=sql", "--filter", "label=groundfog.resource=projects/"+sqlProject+"/instances/"+name)
 	if out == "" || strings.Contains(out, "\n") {
 		c.t.Fatalf("containers of instance %s: %q", name, out)
 	}

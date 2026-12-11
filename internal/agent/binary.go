@@ -16,10 +16,10 @@ import (
 // ImageRepos are the repositories of the published image, tried in order
 // for a release build's binary (NFR-PORT-004). The release workflow tags
 // vX.Y.Z as X.Y.Z.
-var ImageRepos = []string{"ghcr.io/linuxuser586/gcpemu", "docker.io/linuxuser586/gcpemu"}
+var ImageRepos = []string{"ghcr.io/groundfog-dev/groundfog", "docker.io/linuxuser586/groundfog"}
 
 // imageFile is the binary's path in the published image.
-const imageFile = "/gcpemu"
+const imageFile = "/groundfog"
 
 // Images is the part of the container runtime Resolver copies a release
 // build's binary out of the published image with.
@@ -29,12 +29,12 @@ type Images interface {
 	ImageFile(ctx context.Context, ref, platform, file string) ([]byte, error)
 }
 
-// Resolver finds a static linux gcpemu binary for the container runtime's
+// Resolver finds a static linux groundfog binary for the container runtime's
 // architecture, to copy into Managed containers (ADR 0005). The host's own
 // executable is used when the host is linux on that architecture.
-// Otherwise the binary is, in order: $GCPEMU_AGENT_BINARY; a sibling
-// gcpemu-linux-<arch> next to the executable; the cache at
-// <CacheDir>/<Version>/linux-<arch>/gcpemu; and, for a release build
+// Otherwise the binary is, in order: $GROUNDFOG_AGENT_BINARY; a sibling
+// groundfog-linux-<arch> next to the executable; the cache at
+// <CacheDir>/<Version>/linux-<arch>/groundfog; and, for a release build
 // (Version exactly vX.Y.Z), the one in the published image X.Y.Z, which is
 // then cached.
 type Resolver struct {
@@ -105,7 +105,7 @@ func (r *Resolver) resolve(ctx context.Context) (string, error) {
 			return "", exeErr
 		}
 		if dynamic(exe) {
-			return "", fmt.Errorf("%s is dynamically linked, so it can't run as a Sidecar agent in containers; build gcpemu with CGO_ENABLED=0 (as `just build` does) or set %s to a static build", exe, BinaryEnv)
+			return "", fmt.Errorf("%s is dynamically linked, so it can't run as a Sidecar agent in containers; build groundfog with CGO_ENABLED=0 (as `just build` does) or set %s to a static build", exe, BinaryEnv)
 		}
 		return exe, nil
 	}
@@ -115,7 +115,7 @@ func (r *Resolver) resolve(ctx context.Context) (string, error) {
 	}
 	if exeErr == nil {
 		for _, dir := range exeDirs(exe) {
-			p := filepath.Join(dir, "gcpemu-linux-"+arch)
+			p := filepath.Join(dir, "groundfog-linux-"+arch)
 			if _, err := os.Stat(p); err == nil {
 				return p, check(p, arch, "")
 			}
@@ -123,20 +123,20 @@ func (r *Resolver) resolve(ctx context.Context) (string, error) {
 	}
 	var cached string
 	if r.CacheDir != "" {
-		cached = filepath.Join(r.CacheDir, r.Version, "linux-"+arch, "gcpemu")
+		cached = filepath.Join(r.CacheDir, r.Version, "linux-"+arch, "groundfog")
 		if _, err := os.Stat(cached); err == nil {
 			return cached, check(cached, arch, "")
 		}
 	}
 
 	if !Release(r.Version) {
-		return "", fmt.Errorf("no linux/%s gcpemu binary for the Sidecar agents in containers (a %s build doesn't fetch one): run `just agent` to build bin/gcpemu-linux-%s next to bin/gcpemu, or set %s", arch, r.Version, arch, BinaryEnv)
+		return "", fmt.Errorf("no linux/%s groundfog binary for the Sidecar agents in containers (a %s build doesn't fetch one): run `just agent` to build bin/groundfog-linux-%s next to bin/groundfog, or set %s", arch, r.Version, arch, BinaryEnv)
 	}
 	if cached == "" || r.Images == nil {
-		return "", fmt.Errorf("no linux/%s gcpemu binary for the Sidecar agents in containers: put gcpemu-linux-%s next to gcpemu, or set %s", arch, arch, BinaryEnv)
+		return "", fmt.Errorf("no linux/%s groundfog binary for the Sidecar agents in containers: put groundfog-linux-%s next to groundfog, or set %s", arch, arch, BinaryEnv)
 	}
 	if r.Offline {
-		return "", fmt.Errorf("no linux/%s gcpemu binary for the Sidecar agents in containers, and --offline is set: put gcpemu-linux-%s next to gcpemu, set %s, or start once online to cache it in %s", arch, arch, BinaryEnv, filepath.Dir(cached))
+		return "", fmt.Errorf("no linux/%s groundfog binary for the Sidecar agents in containers, and --offline is set: put groundfog-linux-%s next to groundfog, set %s, or start once online to cache it in %s", arch, arch, BinaryEnv, filepath.Dir(cached))
 	}
 	if err := r.pull(ctx, arch, cached); err != nil {
 		return "", err
@@ -159,12 +159,12 @@ func (r *Resolver) pull(ctx context.Context, arch, dest string) error {
 		errs = append(errs, fmt.Errorf("%s: %w", ref, err))
 	}
 	if data == nil {
-		return fmt.Errorf("fetch the linux/%s gcpemu binary for the Sidecar agents in containers (or set %s): %w", arch, BinaryEnv, errors.Join(errs...))
+		return fmt.Errorf("fetch the linux/%s groundfog binary for the Sidecar agents in containers (or set %s): %w", arch, BinaryEnv, errors.Join(errs...))
 	}
 	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(filepath.Dir(dest), ".gcpemu-*")
+	f, err := os.CreateTemp(filepath.Dir(dest), ".groundfog-*")
 	if err != nil {
 		return err
 	}
@@ -184,7 +184,7 @@ func (r *Resolver) pull(ctx context.Context, arch, dest string) error {
 	}
 	if err != nil {
 		os.Remove(tmp)
-		return fmt.Errorf("cache the linux/%s gcpemu binary: %w", arch, err)
+		return fmt.Errorf("cache the linux/%s groundfog binary: %w", arch, err)
 	}
 	return nil
 }
@@ -208,7 +208,7 @@ func check(path, arch, via string) error {
 	}
 	got, err := elfArch(path)
 	if err != nil {
-		return fmt.Errorf("%s is not a linux gcpemu binary: %w", name, err)
+		return fmt.Errorf("%s is not a linux groundfog binary: %w", name, err)
 	}
 	if got != arch {
 		return fmt.Errorf("%s is a linux/%s binary, but the container runtime is linux/%s", name, got, arch)
@@ -220,7 +220,7 @@ func check(path, arch, via string) error {
 }
 
 // elfArch returns the GOARCH of the ELF executable at path (the ELF
-// machine name for architectures gcpemu is not built for).
+// machine name for architectures groundfog is not built for).
 func elfArch(path string) (string, error) {
 	f, err := elf.Open(path)
 	if err != nil {

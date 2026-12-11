@@ -20,7 +20,7 @@ const FORMS: readonly { form: CopyForm; label: string; hint: ReactNode }[] = [
     label: 'gcloud',
     hint: (
       <>
-        Run it in a shell that has the output of <code className="font-mono">gcpemu env</code>.
+        Run it in a shell that has the output of <code className="font-mono">groundfog env</code>.
       </>
     ),
   },
@@ -35,7 +35,7 @@ const FORMS: readonly { form: CopyForm; label: string; hint: ReactNode }[] = [
     hint: (
       <>
         Add it to a configuration with the provider block{' '}
-        <code className="font-mono">gcpemu tofu-provider</code> prints.
+        <code className="font-mono">groundfog tofu-provider</code> prints.
       </>
     ),
   },

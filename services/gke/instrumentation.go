@@ -32,7 +32,7 @@ const podUIDAttribute = "k8s.pod.uid=$(K8S_POD_UID)"
 
 const (
 	hookInstrument      = "instrument" // sets GKE's variables in a new pod
-	instrumentationName = "gcpemu-managed-otel-instrumentation"
+	instrumentationName = "groundfog-managed-otel-instrumentation"
 	telemetryAPI        = "/apis/telemetry.googleapis.com/v1alpha1"
 )
 
@@ -58,10 +58,10 @@ func instrumentationWebhook(url string, caPEM []byte) map[string]any {
 		"kind":       "MutatingWebhookConfiguration",
 		"metadata": map[string]any{
 			"name":   instrumentationName,
-			"labels": map[string]string{"app.kubernetes.io/managed-by": "gcpemu"},
+			"labels": map[string]string{"app.kubernetes.io/managed-by": "groundfog"},
 		},
 		"webhooks": []map[string]any{{
-			"name":                    "instrumentation.telemetry.gcpemu.dev",
+			"name":                    "instrumentation.telemetry.groundfog.dev",
 			"admissionReviewVersions": []string{"v1"},
 			"sideEffects":             "None",
 			"failurePolicy":           "Ignore",

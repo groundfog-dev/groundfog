@@ -24,7 +24,7 @@ import (
 const QueryName = "sql-query"
 
 // EnvQueryTimeout is how long the agent lets the statements run.
-const EnvQueryTimeout = "GCPEMU_SQL_QUERY_TIMEOUT"
+const EnvQueryTimeout = "GROUNDFOG_SQL_QUERY_TIMEOUT"
 
 // MaxMessages is how many notices a response carries, as in Cloud SQL.
 const MaxMessages = 10

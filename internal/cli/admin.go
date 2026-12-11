@@ -20,7 +20,7 @@ func (o *rootOpts) adminCmd() *cobra.Command {
 		Short: "Print the running instance's admin token (only when bound beyond loopback)",
 		Long: "Prints the admin token that the admin API and the Web console need when the\n" +
 			"instance's API gateway is bound beyond loopback (send it in the " + gateway.AdminTokenHeader + "\n" +
-			"header). gcpemu commands on this host send it on their own.",
+			"header). groundfog commands on this host send it on their own.",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := o.load(cmd.Flags())

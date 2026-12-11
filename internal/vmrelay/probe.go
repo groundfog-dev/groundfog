@@ -88,7 +88,7 @@ type ProbeResult struct {
 // taken inside the VM.
 const probeTries = 3
 
-var probeMsg = []byte("gcpemu-vmrelay-probe\n")
+var probeMsg = []byte("groundfog-vmrelay-probe\n")
 
 // Probe tests the inward path end to end, as a VPC workload's connection
 // to an Offered port takes it: it listens on a host port, has the relay

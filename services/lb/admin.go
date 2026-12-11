@@ -15,7 +15,7 @@ import (
 // for (SRS 4.8.3), on the admin API:
 //
 //	GET  /_emu/v1/lb/listeners[?project=P]  each forwarding rule's local listener (FR-LB-002), the
-//	                                        GCPEMU_LB_* variables withheld as ambiguous (ADR 0013),
+//	                                        GROUNDFOG_LB_* variables withheld as ambiguous (ADR 0013),
 //	                                        and the --lb-bind addresses frontends cannot serve (lan.go)
 //	POST /_emu/v1/lb/route                  which route and backend of a URL map serve a request
 
@@ -49,7 +49,7 @@ type lanUnavailableInfo struct {
 	Error    string `json:"error"`
 }
 
-// withheldInfo is a GCPEMU_LB_* variable that `gcpemu env` does not print
+// withheldInfo is a GROUNDFOG_LB_* variable that `groundfog env` does not print
 // because more than one forwarding rule would (ADR 0013), with those
 // rules and their qualified variables.
 type withheldInfo struct {

@@ -38,17 +38,17 @@ const (
 	daemonAgent = "build-daemon"
 	// daemonEnv passes the registry proxy's address to the daemon's
 	// Sidecar agent.
-	daemonEnv = "GCPEMU_BUILD_DAEMON"
+	daemonEnv = "GROUNDFOG_BUILD_DAEMON"
 	// daemonRun is where the daemon's container holds the volume with its
 	// socket, which every step mounts at stepRun.
-	daemonRun = "/gcpemu-run"
+	daemonRun = "/groundfog-run"
 	stepRun   = "/var/run"
 	// cloudbuildNetwork is the daemon's network named as on Cloud Build's
 	// workers, for `docker run --network=cloudbuild`.
 	cloudbuildNetwork = "cloudbuild"
 	// labelRegistry records the registry proxy a daemon container relays
 	// to: one relaying to an earlier Build agent's is replaced.
-	labelRegistry = "gcpemu.build.registry"
+	labelRegistry = "groundfog.build.registry"
 	// daemonStart bounds how long a started daemon may take to serve.
 	daemonStart = 2 * time.Minute
 )
@@ -70,7 +70,7 @@ func runDaemonRelay(ctx context.Context, _ []string) error {
 		<-ctx.Done()
 		l.Close()
 	}()
-	log := &frontend.UpstreamLog{Prefix: "gcpemu agent " + daemonAgent + ": relay to the Build agent"}
+	log := &frontend.UpstreamLog{Prefix: "groundfog agent " + daemonAgent + ": relay to the Build agent"}
 	err = frontend.Relay(l, os.Getenv(daemonEnv), frontend.RelayLog(log))
 	if ctx.Err() != nil {
 		return nil
@@ -240,7 +240,7 @@ func (s *Service) clearDaemon(rt *runtime.Manager) {
 }
 
 // daemonStatus is the Build daemon as GET /_emu/v1/build/daemon reports
-// it, for the Web console and gcpemu doctor.
+// it, for the Web console and groundfog doctor.
 type daemonStatus struct {
 	Running bool `json:"running"`
 	// CacheBytes is the size of the daemon's data, its image and layer

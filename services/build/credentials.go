@@ -54,7 +54,7 @@ func (s *Service) writeCredentials(ctx context.Context, rt *runtime.Manager, b *
 	if err != nil || cfg == nil {
 		return err
 	}
-	return s.withFetcher(ctx, rt, b, vols, runtime.ContainerSpec{Image: agentImage, Entrypoint: []string{"/.gcpemu-unused"}}, func(id string) error {
+	return s.withFetcher(ctx, rt, b, vols, runtime.ContainerSpec{Image: agentImage, Entrypoint: []string{"/.groundfog-unused"}}, func(id string) error {
 		return rt.CopyTo(ctx, id, "/", []runtime.File{{Name: strings.TrimPrefix(dockerConfigFile, "/"), Mode: 0o600, Data: cfg}})
 	})
 }

@@ -311,7 +311,7 @@ func writeCheckFailure(w http.ResponseWriter, err error) bool {
 // challenge writes 401 with a Bearer challenge pointing at /v2/token.
 func (s *Service) challenge(w http.ResponseWriter, r *http.Request, name, action string) {
 	if isLAN(r.Context()) {
-		w.Header().Set("WWW-Authenticate", `Basic realm="gcpemu"`)
+		w.Header().Set("WWW-Authenticate", `Basic realm="groundfog"`)
 		writeRegError(w, regErr(http.StatusUnauthorized, "UNAUTHORIZED", "authentication required"))
 		return
 	}

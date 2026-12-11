@@ -66,7 +66,7 @@ func TestRequestProjects(t *testing.T) {
 		{"/_emu/v1/projects/team-shared", nil},
 		{"/%5Femu/v1/reset?project=team-shared", nil},
 		{"/console/projects/team-shared", nil},
-		{"/v1/projects/team-shared/_gcpemu/x", nil},
+		{"/v1/projects/team-shared/_groundfog/x", nil},
 		{"/", nil},
 	}
 	for _, c := range rest {

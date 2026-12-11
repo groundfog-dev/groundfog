@@ -12,7 +12,7 @@ import (
 )
 
 // The Instance log's limits: rotate at this size, keeping this many old
-// files (gcpemu.log.1, the newest, to gcpemu.log.3).
+// files (groundfog.log.1, the newest, to groundfog.log.3).
 const (
 	logMaxSize = 100 << 20
 	logKeep    = 3

@@ -1,4 +1,4 @@
-# gcpemu
+# groundfog
 
 A local emulator of a subset of Google Cloud, so that real clients (gcloud, OpenTofu, SDKs, kubectl, psql) can run against a laptop or CI runner instead of a GCP project.
 
@@ -7,7 +7,7 @@ A local emulator of a subset of Google Cloud, so that real clients (gcloud, Open
 ### The emulator
 
 **Instance**:
-One running emulator together with its state: a `gcpemu` process, or one started in-process by `emutest`. Two running emulators are always two Instances, even if they share an Instance name or a process.
+One running emulator together with its state: a `groundfog` process, or one started in-process by `emutest`. Two running emulators are always two Instances, even if they share an Instance name or a process.
 _Avoid_: emulator (when a specific running one is meant), server
 
 **Instance name**:
@@ -84,7 +84,7 @@ A read of a bucket the Instance doesn't have that the Google front end makes fro
 _Avoid_: escape, passthrough, proxying (unqualified)
 
 **Invalid universe**:
-The universe domain `gcpemu.invalid` that the emulator gives clients, so that an API with no Endpoint override goes to a host that can never resolve and fails loudly instead of becoming an Escaped request. It does not reach hosts a client hard-codes outside any universe, such as the mTLS endpoints some libraries hard-code. Service-account keys created at the API gateway's address and the metadata server that host processes use belong to it, and gcloud refuses credentials stored for real Google. Keys created through the Google front end belong to Google's universe instead, since their clients reach the Instance by Google's hostnames (ADR 0021).
+The universe domain `groundfog.invalid` that the emulator gives clients, so that an API with no Endpoint override goes to a host that can never resolve and fails loudly instead of becoming an Escaped request. It does not reach hosts a client hard-codes outside any universe, such as the mTLS endpoints some libraries hard-code. Service-account keys created at the API gateway's address and the metadata server that host processes use belong to it, and gcloud refuses credentials stored for real Google. Keys created through the Google front end belong to Google's universe instead, since their clients reach the Instance by Google's hostnames (ADR 0021).
 _Avoid_: fake universe, emulator universe
 
 **Foreign credentials**:
@@ -108,11 +108,11 @@ The key an Instance signs ID tokens with, its own service accounts' and those of
 _Avoid_: signer, OIDC key, service account key
 
 **Host trust**:
-The places on the user's machine that trust the Instance CA: the OS certificate store, container runtimes' registry trust and browser certificate databases. `gcpemu ca install` adds the Instance CA to them and `gcpemu doctor` reports where it is. A place is part of Host trust once it holds the Instance CA, even if a client on the host is set up not to read it, such as a kubelet whose containerd does not read the registry trust; doctor reports that client separately.
+The places on the user's machine that trust the Instance CA: the OS certificate store, container runtimes' registry trust and browser certificate databases. `groundfog ca install` adds the Instance CA to them and `groundfog doctor` reports where it is. A place is part of Host trust once it holds the Instance CA, even if a client on the host is set up not to read it, such as a kubelet whose containerd does not read the registry trust; doctor reports that client separately.
 _Avoid_: trust store (that is part of a Trust config)
 
 **Public roots**:
-The root CAs the host trusts for public sites, which every client an Instance gives the Instance CA to (pods, Cloud Build steps, `gcpemu env --trust`) also trusts alongside it. On macOS they are the roots the system trusts, including those an admin or user added, not a bundle file; Apple's date-limited distrusts do not carry over. They never include another Instance's CA, even one the host trusts: Instances come to trust each other only by Pairing. A Containerized Instance's are its own container's, not the host's.
+The root CAs the host trusts for public sites, which every client an Instance gives the Instance CA to (pods, Cloud Build steps, `groundfog env --trust`) also trusts alongside it. On macOS they are the roots the system trusts, including those an admin or user added, not a bundle file; Apple's date-limited distrusts do not carry over. They never include another Instance's CA, even one the host trusts: Instances come to trust each other only by Pairing. A Containerized Instance's are its own container's, not the host's.
 _Avoid_: system roots, CA bundle
 
 **Google front end**:
@@ -191,7 +191,7 @@ A forwarding rule, or one port of a GKE `LoadBalancer` Service, as the load bala
 _Avoid_: frontend (unqualified), LB target
 
 **LAN caller**:
-A caller whose request arrived through a LAN listener, at a `--bind` address beyond loopback, or over a link from a Linked Instance, whichever machine it runs on. The Instance tells it the Data plane addresses that machine can reach, its LAN listeners', and no address for a Data plane with none. Load balancing is the exception: a forwarding rule's address is the Declared address for every caller, and a LAN caller finds its `--lb-bind` address in `gcpemu env`.
+A caller whose request arrived through a LAN listener, at a `--bind` address beyond loopback, or over a link from a Linked Instance, whichever machine it runs on. The Instance tells it the Data plane addresses that machine can reach, its LAN listeners', and no address for a Data plane with none. Load balancing is the exception: a forwarding rule's address is the Declared address for every caller, and a LAN caller finds its `--lb-bind` address in `groundfog env`.
 _Avoid_: remote caller, external client
 
 **Host client**:
@@ -242,7 +242,7 @@ The host's side of a container runtime's bridge network: the address the host wo
 _Avoid_: gateway (unqualified)
 
 **Loopback alias**:
-An extra `127.0.0.x` address on the host's loopback interface. Linux and Windows have every one of them; macOS has only `127.0.0.1` until `gcpemu loopback install` adds the rest. Each is one address of its own, not a range. Each Cloud SQL instance and each forwarding rule gets its own when they exist, and so does each Kubernetes Service a host client reaches through the Host attachment.
+An extra `127.0.0.x` address on the host's loopback interface. Linux and Windows have every one of them; macOS has only `127.0.0.1` until `groundfog loopback install` adds the rest. Each is one address of its own, not a range. Each Cloud SQL instance and each forwarding rule gets its own when they exist, and so does each Kubernetes Service a host client reaches through the Host attachment.
 _Avoid_: loopback IP (unqualified), alias (unqualified)
 
 **Host attachment**:
@@ -316,14 +316,14 @@ An Instance whose state disappears when it stops.
 An Instance that keeps its state in a data directory across restarts. Its Firestore and Datastore Managed emulators' data survives a clean stop, unless the stop runs out of time to save it, which the Instance logs as an error; Spanner's and Bigtable's does not, and neither does data written to any of them since they started when the stop is not clean.
 
 **Clean stop**:
-A stop in which the Instance completes its own shutdown and its process exits, even if it could not remove everything it made and says so in its log. An Instance that is killed or crashes has not stopped cleanly (ADR 0064). This is what the Instance did; a Confirmed stop or an Unconfirmed stop is what `gcpemu stop` could prove of it.
+A stop in which the Instance completes its own shutdown and its process exits, even if it could not remove everything it made and says so in its log. An Instance that is killed or crashes has not stopped cleanly (ADR 0064). This is what the Instance did; a Confirmed stop or an Unconfirmed stop is what `groundfog stop` could prove of it.
 _Avoid_: graceful stop
 
 **Confirmed stop**:
-A `gcpemu stop` that saw the Instance's process exit, so nothing will write to its data directory again. It is the only stop that succeeds (ADR 0064).
+A `groundfog stop` that saw the Instance's process exit, so nothing will write to its data directory again. It is the only stop that succeeds (ADR 0064).
 
 **Unconfirmed stop**:
-A `gcpemu stop` of an Instance that accepted the shutdown but whose process `stop` could not watch, as for a Containerized Instance, or any Instance in a container with its own processes. It fails even though the Instance may go on to a Clean stop (ADR 0064).
+A `groundfog stop` of an Instance that accepted the shutdown but whose process `stop` could not watch, as for a Containerized Instance, or any Instance in a container with its own processes. It fails even though the Instance may go on to a Clean stop (ADR 0064).
 
 **Teardown**:
 The part of an Instance's shutdown that turns away clients' requests, saves its Managed emulators' data, stops its Services, removes what it made and closes its state, in that order. It follows startup, however a stop arrived. When a shutdown begins, the Instance stops starting things at once; Teardown comes after. It is not the deletion of one resource, such as a GKE cluster's; that is a delete.
@@ -338,7 +338,7 @@ The directory an Instance holds its certificate authority and Instance ID in, an
 _Avoid_: instance dir
 
 **CI defaults**:
-The defaults a `gcpemu` command takes under `CI=true`: an Ephemeral Instance, JSON logs and no Web console, each overridden by an explicit setting. An Instance started by `emutest` does not take them (ADR 0039).
+The defaults a `groundfog` command takes under `CI=true`: an Ephemeral Instance, JSON logs and no Web console, each overridden by an explicit setting. An Instance started by `emutest` does not take them (ADR 0039).
 _Avoid_: CI mode
 
 **Containerized Instance**:
@@ -354,7 +354,7 @@ An Instance ID that still tags containers, networks or volumes on the host but t
 _Avoid_: orphan, dead instance
 
 **Test data dir**:
-A data directory that a test owns until the test ends, or until the test's process ends if that comes first. The owner is the outermost test that names the directory; its subtests share it. Once either has ended, no Instance of that test will start in it again, even if the directory is still there. A later test that names the same path owns it anew, along with whatever Instance it still holds. It may hold a Persistent Instance that the test restarts, the Ephemeral Instance of a test that names no data directory, or an Instance the test starts with the `gcpemu` CLI. It may also hold no Instance at all, only the Instance ID of runtime objects the test makes on the host itself, such as a network that overlaps a range the test declares. An Instance shared across a run's tests, from `TestMain` or from a process the test runner starts for them, has a Test data dir that that process owns. A data directory a test hands to an Instance that should outlive the test is not one (ADRs 0047, 0057, 0076, 0077).
+A data directory that a test owns until the test ends, or until the test's process ends if that comes first. The owner is the outermost test that names the directory; its subtests share it. Once either has ended, no Instance of that test will start in it again, even if the directory is still there. A later test that names the same path owns it anew, along with whatever Instance it still holds. It may hold a Persistent Instance that the test restarts, the Ephemeral Instance of a test that names no data directory, or an Instance the test starts with the `groundfog` CLI. It may also hold no Instance at all, only the Instance ID of runtime objects the test makes on the host itself, such as a network that overlaps a range the test declares. An Instance shared across a run's tests, from `TestMain` or from a process the test runner starts for them, has a Test data dir that that process owns. A data directory a test hands to an Instance that should outlive the test is not one (ADRs 0047, 0057, 0076, 0077).
 _Avoid_: temp dir, scratch dir
 
 **Emulator clock**:
@@ -390,7 +390,7 @@ _Avoid_: auth proxy, SSO proxy, login proxy
 
 **Copy as**:
 The Web console's offer, on a resource's page, of the gcloud command, the REST request and the OpenTofu resource that would create that resource as it is now.
-_Avoid_: export (that is `gcpemu export`, a Seed file)
+_Avoid_: export (that is `groundfog export`, a Seed file)
 
 **Admin API**:
 The emulator-specific API under `/_emu/` for inspecting and operating an Instance (health, reset, fault injection, the request log and the like). It is the only interface not modelled on GCP, and the Web console is one of its clients. It is never served on a real Google hostname in Host mode, where only public APIs answer.
@@ -458,7 +458,7 @@ An Instance found because it advertises itself on the LAN, or because it answers
 _Avoid_: peer, neighbour
 
 **Discovered name**:
-How `gcpemu link pair` names a Discovered Instance: its Instance name and the host it is found on, e.g. `office@desk`. It is neither the Instance name nor the name of a Link to it. Two Instances with the same Instance name on one host share a Discovered name, and only one of them is listed.
+How `groundfog link pair` names a Discovered Instance: its Instance name and the host it is found on, e.g. `office@desk`. It is neither the Instance name nor the name of a Link to it. Two Instances with the same Instance name on one host share a Discovered name, and only one of them is listed.
 _Avoid_: service name, mDNS name
 
 **Static link address**:
@@ -731,7 +731,7 @@ _Avoid_: recording, records
 
 **Instance log**:
 What a detached Instance and the processes it starts write as they run, kept in its data directory. Its oldest part is dropped once it outgrows its size limit.
-_Avoid_: gcpemu.log (in user-facing text), daemon log, server log
+_Avoid_: groundfog.log (in user-facing text), daemon log, server log
 
 **Declared range**:
 The CIDR that a subnetwork or a private services access allocation has in GCP's API, as the user declared it.
@@ -849,7 +849,7 @@ Starting each platform's OCI image of a release, with the host's container runti
 _Avoid_: smoke test
 
 **Release image**:
-An OCI image the release publishes: gcpemu, and gcpemu-echo, the Conformance suite's test backend. A fixable HIGH or CRITICAL vulnerability in one stops its push. A Release image is not a Product image or a Helper image.
+An OCI image the release publishes: groundfog, and groundfog-echo, the Conformance suite's test backend. A fixable HIGH or CRITICAL vulnerability in one stops its push. A Release image is not a Product image or a Helper image.
 _Avoid_: published image, product image
 
 **Scan exception**:
@@ -859,12 +859,12 @@ _Avoid_: allowlist entry, ignore, waiver, suppression
 **Dismissed alert**:
 A Dependabot or code scanning alert closed on GitHub with a comment that says why it needs no fix.
 A Dependabot alert qualifies as tolerable risk when no lockfile refresh can reach a fixed release: on every chain from a dependency in `package.json`, some declared range excludes it. A fix that the installed parent's range excludes but a newer release of that parent admits is reachable, so it does not qualify. Its comment names the issue that tracks the upstream fix and the date it is reviewed by.
-A code scanning alert qualifies as a false positive, when no untrusted input reaches the flagged line, and its comment points at the check or the trusted source that stops it; or as by design, when the flagged behaviour is what the emulator promises, and its comment names the ADR that says so or the GCP documentation of the behaviour it copies; or as used in tests, when the flagged code is built only for a test or an end-to-end fixture and never ships in the emulator or setup-gcpemu, and its comment names that fixture. None of the three has an issue or a review date, since nothing upstream will change.
+A code scanning alert qualifies as a false positive, when no untrusted input reaches the flagged line, and its comment points at the check or the trusted source that stops it; or as by design, when the flagged behaviour is what the emulator promises, and its comment names the ADR that says so or the GCP documentation of the behaviour it copies; or as used in tests, when the flagged code is built only for a test or an end-to-end fixture and never ships in the emulator or setup-groundfog, and its comment names that fixture. None of the three has an issue or a review date, since nothing upstream will change.
 Unlike a Scan exception a Dismissed alert is not committed and does not expire by itself.
 _Avoid_: scan exception, ignored alert
 
 **Untrusted input**:
-Anything that reaches the emulator from someone other than the developer running it: a web page open in the developer's browser, a Workload caller, a peer on the LAN, an API caller without the Admin token, content fetched from a remote the developer didn't write, such as a remote repository's upstream registry, and, for setup-gcpemu, a workflow input a pull request's author can shape. A Seed file is untrusted input too, even one the developer chose to load, because it may come from a repository someone else wrote. The developer's flags and the Data directory the emulator writes are trusted.
+Anything that reaches the emulator from someone other than the developer running it: a web page open in the developer's browser, a Workload caller, a peer on the LAN, an API caller without the Admin token, content fetched from a remote the developer didn't write, such as a remote repository's upstream registry, and, for setup-groundfog, a workflow input a pull request's author can shape. A Seed file is untrusted input too, even one the developer chose to load, because it may come from a repository someone else wrote. The developer's flags and the Data directory the emulator writes are trusted.
 _Avoid_: user input, external input
 
 **Rolling issue**:
@@ -882,8 +882,8 @@ A VM runtime the Pre-release host checks must pass on before a release is tagged
 A VM runtime the Pre-release host checks run on only when one is at hand; a release does not wait for it. OrbStack and Podman machine are best-effort.
 
 **Signed release**:
-A release whose `SHA256SUMS` comes with a Sigstore bundle proving it was produced by this repository's release workflow for that same tag, under either of its names (`linuxuser586/gcpemu`, or `groundfog-dev/groundfog` after the move). Releases from the first signed release onward are always signed; setup-gcpemu refuses one that isn't, and only warns for releases before it.
-_Avoid_: "verified release" (setup-gcpemu always hash-verifies the binary, signed or not)
+A release whose `SHA256SUMS` comes with a Sigstore bundle proving it was produced by this repository's release workflow for that same tag, under either of its names (`linuxuser586/gcpemu` before the move, or `groundfog-dev/groundfog`). Releases from the first signed release onward are always signed; setup-groundfog refuses one that isn't, and only warns for releases before it.
+_Avoid_: "verified release" (setup-groundfog always hash-verifies the binary, signed or not)
 
 **Escape guard**:
 A proxy that the OpenTofu acceptance, the Reference stack, the clients in the Client compatibility suite, Kubernetes conformance and the Conformance suite in compare mode go through (a JVM by `JAVA_TOOL_OPTIONS`, the Conformance suite's in-process clients by their transport and gRPC dialer, the others by the proxy variables), so that any request leaving the machine fails the test, naming the host. Loopback never goes through it. In a Host mode test it passes requests for the hostnames Host mode serves to the Google front end, which runs on the same machine.
@@ -898,7 +898,7 @@ _Avoid_: egress check, leak detector
 - "Ready" on its own is ambiguous for a GKE pod behind a load balancer. Say *containers ready* when the kubelet's probes pass, *pod Ready* when the pod's readiness gates also hold, and *HEALTHY* for its network endpoint's state in a backend service. A pod can be containers ready and HEALTHY before it is pod Ready. Behind a NEG, its readiness gate `cloud.google.com/load-balancer-neg-ready` holds it back from pod Ready until it is HEALTHY (ADR 0071).
 - "Gateway" and "frontend" on their own are ambiguous. Load balancer frontends and the network's gateway IP keep their GCP meanings and are always qualified.
 - "Secret" on its own is ambiguous. Use *Secret Manager secret*, *Secret version* or *Kubernetes Secret*.
-- "Build" on its own is ambiguous: it also means compiling gcpemu, a Docker image build or the Web console's Vite build. Use *Build* (capitalised) only for a Cloud Build execution, and say *image build* or *compile* for the others.
+- "Build" on its own is ambiguous: it also means compiling groundfog, a Docker image build or the Web console's Vite build. Use *Build* (capitalised) only for a Cloud Build execution, and say *image build* or *compile* for the others.
 - "Map" and "entry" on their own are ambiguous: URL maps have host and path rules, and certificate maps have entries. Use *URL map*, *Certificate map* and *Certificate map entry*.
 - A *global* certificate is one in location `global`. That is its location, not its scope: a certificate with scope `ALL_REGIONS` is also in `global`, but serves cross-region load balancers.
 - "Trigger" on its own is ambiguous. Use *Build trigger*; a Fault rule *matches*, it is not triggered.
@@ -909,5 +909,5 @@ _Avoid_: egress check, leak detector
 - "Key" on its own is ambiguous. Say *Signing key*, *service account key*, *DNSSEC key*, or *the Instance CA's key*.
 - "Instance" on its own always means a running emulator. A Compute Engine instance is a *VM*; GCP's other instances are always qualified: *Cloud SQL instance*, *Cloud Run instance*, *managed instance group*, *instance template*.
 - "Service" for Cloud Run is always a *Cloud Run service*.
-- "Node" on its own always means a GKE node. Another Instance is a *Linked Instance* or *Discovered Instance*, and a non-gcpemu server is an *External emulator*.
+- "Node" on its own always means a GKE node. Another Instance is a *Linked Instance* or *Discovered Instance*, and a non-groundfog server is an *External emulator*.
 - "Conformance" on its own is ambiguous: the *Conformance suite* compares the emulator's responses with real GCP's, while *Kubernetes conformance* runs upstream's tests against an emulated cluster. Always qualify it.

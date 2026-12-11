@@ -26,7 +26,7 @@ import (
 // is the host side of that binding instead of the loopback listener.
 //
 // The rule's own port comes first, when the container publishes it at any
-// host port (its GCPEMU_LB_* variables carry the port), then a free port of
+// host port (its GROUNDFOG_LB_* variables carry the port), then a free port of
 // --port-range from a hash of the rule onwards (published.AnyHostPort).
 // GKE LoadBalancer Services take ports from the same range: whoever binds
 // a port first wins. A rule with none free has no endpoint, logs what to

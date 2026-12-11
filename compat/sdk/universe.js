@@ -18,7 +18,7 @@ async function probe(name, opts, topic) {
 (async () => {
   await probe('pubsub-emulator', {}, `node-a-${suffix}`);
   // Any universeDomain turns emulator mode off unless emulatorMode is set.
-  await probe('pubsub-emulator-universe', {universeDomain: 'gcpemu.invalid', emulatorMode: true}, `node-b-${suffix}`);
+  await probe('pubsub-emulator-universe', {universeDomain: 'groundfog.invalid', emulatorMode: true}, `node-b-${suffix}`);
   // The emulator's insecure channel skips the universe check, so the key
   // needs no GOOGLE_CLOUD_UNIVERSE_DOMAIN either.
   const universe = process.env.GOOGLE_CLOUD_UNIVERSE_DOMAIN;
@@ -27,6 +27,6 @@ async function probe(name, opts, topic) {
   if (universe !== undefined) process.env.GOOGLE_CLOUD_UNIVERSE_DOMAIN = universe;
   delete process.env.PUBSUB_EMULATOR_HOST;
   delete process.env.CLOUDSDK_API_ENDPOINT_OVERRIDES_PUBSUB;
-  await probe('pubsub-no-override', {universeDomain: 'gcpemu.invalid'}, `node-c-${suffix}`);
+  await probe('pubsub-no-override', {universeDomain: 'groundfog.invalid'}, `node-c-${suffix}`);
   process.exit(0);
 })();

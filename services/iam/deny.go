@@ -180,7 +180,7 @@ func validateDenialCondition(i int, c *expr.Expr) error {
 		return apierr.InvalidArgument("Rule %d: the denial condition's expression must not be empty.", i)
 	}
 	if tagFunctionRE.MatchString(c.Expression) {
-		return apierr.InvalidArgument("Rule %d: denial condition %q uses resource tags, which gcpemu does not model; it supports conditions on request.time, resource.name, resource.type and resource.service only.", i, c.Expression).WithReason(iamDomain, "INVALID_CONDITION")
+		return apierr.InvalidArgument("Rule %d: denial condition %q uses resource tags, which groundfog does not model; it supports conditions on request.time, resource.name, resource.type and resource.service only.", i, c.Expression).WithReason(iamDomain, "INVALID_CONDITION")
 	}
 	if _, err := compileCondition(c.Expression); err != nil {
 		return apierr.InvalidArgument("Rule %d: denial condition %q is invalid: %v", i, c.Expression, err).WithReason(iamDomain, "INVALID_CONDITION")

@@ -70,7 +70,7 @@ type dataplane struct {
 	pubKnown bool
 	pubRetry time.Time // no read before then, after a failed one
 
-	// withheld holds the GCPEMU_LB_* variables already logged as
+	// withheld holds the GROUNDFOG_LB_* variables already logged as
 	// withheld (envvars.go).
 	withheld map[string]bool
 

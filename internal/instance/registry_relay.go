@@ -117,7 +117,7 @@ type registryRelayDeps struct {
 
 // defaultRelayProbe is registryRelayDeps.probe on goos: the VM relay
 // decision with the runtime's default bridge network standing in for the
-// services network, as in gcpemu doctor.
+// services network, as in groundfog doctor.
 func defaultRelayProbe(goos string, holder vmrelay.Holder) func(context.Context, *runtime.Manager) vmrelay.Decision {
 	return func(ctx context.Context, rt *runtime.Manager) vmrelay.Decision {
 		d, _ := vmrelay.DecideDefault(ctx, goos, false, rt.Client, rt.Info, holder)

@@ -52,7 +52,7 @@ import (
 //     FR-GKE-019); the opentelemetry-collector Service in
 //     gke-managed-otel names metadata.google.internal.
 //   - 169.254.169.253:53 the googleapis resolver (googleAPIsDNSIP) for pods
-//     labelled gcpemu.dev/googleapis=real (cainject.go, ADR 0019).
+//     labelled groundfog.dev/googleapis=real (cainject.go, ADR 0019).
 //   - :15090 on every address, the ClusterIP relay (clusteriprelay.go), through
 //     which the emulator connects host clients to Services' ClusterIPs
 //     (ADR 0014), or to pods on this node from the Host address
@@ -60,17 +60,17 @@ import (
 
 // googleAPIsDNSIP is the node's googleapis resolver: *.googleapis.com
 // resolves as on GCP (through Cloud DNS, to real Google) and every other
-// name through the cluster's DNS. Pods labelled gcpemu.dev/googleapis=real
+// name through the cluster's DNS. Pods labelled groundfog.dev/googleapis=real
 // use it (cainject.go, ADR 0019).
 const googleAPIsDNSIP = "169.254.169.253"
 
 const (
 	nodeAgentName  = "gke-node"
-	nodeConfigEnv  = "GCPEMU_GKE_NODE"
-	nodeResolvConf = "/etc/gcpemu/resolv.conf"
+	nodeConfigEnv  = "GROUNDFOG_GKE_NODE"
+	nodeResolvConf = "/etc/groundfog/resolv.conf"
 )
 
-// nodeConfig is passed to the agent as JSON in GCPEMU_GKE_NODE.
+// nodeConfig is passed to the agent as JSON in GROUNDFOG_GKE_NODE.
 type nodeConfig struct {
 	// Emu is the emulator's per-node endpoint base URL.
 	Emu string `json:"emu"`
@@ -188,7 +188,7 @@ func runNodeAgent(ctx context.Context, args []string) error {
 		relay := &clusterIPRelay{secret: cfg.Secret, services: cidr}
 		sourceRelay(relay)
 		if relay.unpreserved != "" {
-			fmt.Fprintf(os.Stderr, "gcpemu: pods on this node see host clients come from the node's address, not the Host address: %s\n", relay.unpreserved)
+			fmt.Fprintf(os.Stderr, "groundfog: pods on this node see host clients come from the node's address, not the Host address: %s\n", relay.unpreserved)
 		}
 		go relay.serve(svcL)
 	}
@@ -313,7 +313,7 @@ func setupNodeNetwork(cfg nodeConfig) error {
 			}
 		}
 	}
-	hosts := "\n# gcpemu\n" + metadataIP + " metadata.google.internal metadata\n"
+	hosts := "\n# groundfog\n" + metadataIP + " metadata.google.internal metadata\n"
 	for _, h := range cfg.MirrorHosts {
 		hosts += metadataIP + " " + h + "\n"
 	}
@@ -322,7 +322,7 @@ func setupNodeNetwork(cfg nodeConfig) error {
 		_, _ = f.WriteString(hosts)
 		f.Close()
 	}
-	if err := os.MkdirAll("/etc/gcpemu", 0o755); err != nil {
+	if err := os.MkdirAll("/etc/groundfog", 0o755); err != nil {
 		return err
 	}
 	if err := trustNodeCA(cfg.CA); err != nil {
@@ -337,7 +337,7 @@ func setupNodeNetwork(cfg nodeConfig) error {
 // cannot modprobe; adding a physdev rule loads it through the kernel, as
 // kube-router's rules do when NetworkPolicy is enforced (FR-GKE-011).
 func bridgeNetfilter() error {
-	const ipt, chain = "/bin/aux/iptables", "GCPEMU-BRNF"
+	const ipt, chain = "/bin/aux/iptables", "GROUNDFOG-BRNF"
 	_ = exec.Command(ipt, "-N", chain).Run()
 	out, err := exec.Command(ipt, "-A", chain, "-m", "physdev", "--physdev-is-bridged", "-j", "RETURN").CombinedOutput()
 	_ = exec.Command(ipt, "-F", chain).Run()
@@ -366,7 +366,7 @@ func trustNodeCA(caPEM string) error {
 		return fmt.Errorf("trusting the emulator CA: %w", err)
 	}
 	if err := os.MkdirAll("/usr/local/share/ca-certificates", 0o755); err == nil {
-		_ = os.WriteFile("/usr/local/share/ca-certificates/gcpemu.crt", []byte(caPEM), 0o644)
+		_ = os.WriteFile("/usr/local/share/ca-certificates/groundfog.crt", []byte(caPEM), 0o644)
 	}
 	return nil
 }

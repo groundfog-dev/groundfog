@@ -63,8 +63,8 @@ func ipOwner(ct runtime.Container) string {
 		return "sql:" + res
 	case svc == "gke" && role == "server":
 		return res + "/control-plane"
-	case svc == "gke" && role == "node" && l["gcpemu.gke.node"] != "":
-		return res + "/" + l["gcpemu.gke.node"]
+	case svc == "gke" && role == "node" && l["groundfog.gke.node"] != "":
+		return res + "/" + l["groundfog.gke.node"]
 	case svc == "lb" && role == "edge":
 		return "lb-edge"
 	case svc == "core" && res == "vmrelay":

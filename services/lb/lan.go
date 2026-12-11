@@ -40,7 +40,7 @@ import (
 // that holds it. The others' failures are listed on the admin API
 // (admin.go), which `doctor` prints, and retried on each change. Each
 // frontend's addresses are recorded as endpoint "lb-lan:<name>", which
-// `gcpemu status` and `doctor` print.
+// `groundfog status` and `doctor` print.
 
 // lanBinding is one claimed --lb-bind address:port.
 type lanBinding struct {

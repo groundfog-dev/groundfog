@@ -50,7 +50,7 @@ import (
 var addonFS embed.FS
 
 const (
-	addonLabel       = "gcpemu.dev/addon"
+	addonLabel       = "groundfog.dev/addon"
 	gatewayAPIAddon  = "gateway-api"
 	gatewayAPIVer    = "v1.5.1"
 	defaultRotation  = 2 * time.Minute

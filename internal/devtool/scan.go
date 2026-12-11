@@ -117,8 +117,8 @@ func needTrivy() ([]byte, error) {
 }
 
 // runLicenceCheck is `just licence-check`: SRS 2.4.2's licence rule over
-// what gcpemu ships (ADR 0090): go.mod, and the console's and
-// setup-gcpemu's production dependencies. Trivy reads licences from
+// what groundfog ships (ADR 0090): go.mod, and the console's and
+// setup-groundfog's production dependencies. Trivy reads licences from
 // installed dependencies (the Go module cache, node_modules), so those are
 // installed first.
 func runLicenceCheck([]string) error {
@@ -143,7 +143,7 @@ func runLicenceCheck([]string) error {
 		fmt.Fprintf(os.Stderr, "%s: no licence found\n", u)
 	}
 	if len(r.Unread) > 0 {
-		fmt.Fprintln(os.Stderr, "licence-check: run go mod download, pnpm install in console and npm ci in setup-gcpemu first")
+		fmt.Fprintln(os.Stderr, "licence-check: run go mod download, pnpm install in console and npm ci in setup-groundfog first")
 	}
 	if len(r.Disallowed) > 0 {
 		fmt.Fprintf(os.Stderr, "licence-check: ADR 0090 allows Apache-2.0, MIT, BSD, ISC and MPL-2.0 (SRS 2.4.2), and BlueOak-1.0.0; replace the dependency, or add a scan exception for the licence to %s\n", trivyIgnoreFile)

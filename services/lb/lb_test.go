@@ -155,7 +155,7 @@ func (e *env) stack(origin *backend) (fr *computev1.ForwardingRule) {
 		Name: "api", LoadBalancingScheme: "EXTERNAL_MANAGED", Protocol: "HTTP", HealthChecks: []string{"global/healthChecks/hc"},
 		Backends:              []*computev1.Backend{{Group: "zones/us-central1-a/networkEndpointGroups/neg", BalancingMode: "RATE", MaxRatePerEndpoint: 100}},
 		CustomRequestHeaders:  []string{"X-Client-Region:{client_region}", "X-Client-City:{client_city}", "X-TLS:{tls_version}"},
-		CustomResponseHeaders: []string{"X-Served-By:gcpemu"},
+		CustomResponseHeaders: []string{"X-Served-By:groundfog"},
 		LogConfig:             &computev1.BackendServiceLogConfig{Enable: true},
 	}).Do())
 
@@ -260,8 +260,8 @@ func TestLoadBalancerEndToEnd(t *testing.T) {
 	if listener == "" {
 		t.Fatal("no listener endpoint recorded")
 	}
-	if v := e.inst.EnvVars()["GCPEMU_LB_HTTPS_FR"]; v != listener {
-		t.Errorf("GCPEMU_LB_HTTPS_FR = %q, want %q", v, listener)
+	if v := e.inst.EnvVars()["GROUNDFOG_LB_HTTPS_FR"]; v != listener {
+		t.Errorf("GROUNDFOG_LB_HTTPS_FR = %q, want %q", v, listener)
 	}
 	cl := e.client(listener)
 	base := "https://app.example.test:8080"
@@ -303,7 +303,7 @@ func TestLoadBalancerEndToEnd(t *testing.T) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	if resp.StatusCode != 200 || body != "backend:app.example.test:8080/api/users" || resp.Header.Get("X-Served-By") != "gcpemu" {
+	if resp.StatusCode != 200 || body != "backend:app.example.test:8080/api/users" || resp.Header.Get("X-Served-By") != "groundfog" {
 		t.Fatalf("api: %d %q %v", resp.StatusCode, body, resp.Header)
 	}
 	if resp.Header.Get("X-Cache-Status") != "disabled" {

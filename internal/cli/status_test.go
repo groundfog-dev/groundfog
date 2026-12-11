@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// TestStatusReady is NFR-PORT-004: `gcpemu status --ready` is the OCI
+// TestStatusReady is NFR-PORT-004: `groundfog status --ready` is the OCI
 // image's HEALTHCHECK, so it fails until every service is ready, and plain
 // `status` does not.
 func TestStatusReady(t *testing.T) {
@@ -22,7 +22,7 @@ func TestStatusReady(t *testing.T) {
 		case "/_emu/v1/ready":
 			if !ready {
 				w.WriteHeader(http.StatusServiceUnavailable)
-				_, _ = io.WriteString(w, `{"ready":false,"services":{"gcs":{"ready":true},"containers":{"ready":false,"reason":"gcpemu-x-sql (exited)"}}}`)
+				_, _ = io.WriteString(w, `{"ready":false,"services":{"gcs":{"ready":true},"containers":{"ready":false,"reason":"groundfog-x-sql (exited)"}}}`)
 				return
 			}
 			_, _ = io.WriteString(w, `{"ready":true,"services":{"gcs":{"ready":true}}}`)
@@ -47,7 +47,7 @@ func TestStatusReady(t *testing.T) {
 	for _, args := range [][]string{{"--ready"}, {"--ready", "--json"}} {
 		// The error names what is down, e.g. containers the runtime stopped (#318).
 		err := run(args...)
-		if err == nil || !strings.Contains(err.Error(), "not ready") || !strings.Contains(err.Error(), "containers: gcpemu-x-sql (exited)") {
+		if err == nil || !strings.Contains(err.Error(), "not ready") || !strings.Contains(err.Error(), "containers: groundfog-x-sql (exited)") {
 			t.Errorf("status %v while not ready: %v", args, err)
 		}
 	}
@@ -62,7 +62,7 @@ func TestStatusReady(t *testing.T) {
 	}
 }
 
-// `gcpemu status` lists the Kubernetes Services that hold Loopback aliases
+// `groundfog status` lists the Kubernetes Services that hold Loopback aliases
 // (ADR 0014).
 func TestPrintHostServices(t *testing.T) {
 	var out strings.Builder
@@ -84,7 +84,7 @@ func TestPrintHostServices(t *testing.T) {
 	}
 }
 
-// TestStatusGKENodeLimit: plain `gcpemu status` prints the Node limit when
+// TestStatusGKENodeLimit: plain `groundfog status` prints the Node limit when
 // info.gke is present, and nothing for it on an info body without it
 // (#1065); --json carries info unchanged.
 func TestStatusGKENodeLimit(t *testing.T) {
@@ -113,7 +113,7 @@ func TestStatusGKENodeLimit(t *testing.T) {
 	}
 }
 
-// statusAgainst returns a runner of `gcpemu status` against a fake Instance
+// statusAgainst returns a runner of `groundfog status` against a fake Instance
 // whose /_emu/v1/info body is info.
 func statusAgainst(t *testing.T, info string) func(args ...string) string {
 	t.Helper()
@@ -145,7 +145,7 @@ func statusAgainst(t *testing.T, info string) func(args ...string) string {
 	}
 }
 
-// TestStatusGKEOvercommit (#1070): plain `gcpemu status` prints one line,
+// TestStatusGKEOvercommit (#1070): plain `groundfog status` prints one line,
 // after the Node limit, when info.gke.overcommit says the Instance is
 // overcommitted, and none otherwise; --json carries the field unchanged.
 func TestStatusGKEOvercommit(t *testing.T) {

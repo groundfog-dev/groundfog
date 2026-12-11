@@ -1,17 +1,17 @@
 name: Bug
-description: gcpemu crashes, errors or behaves differently from how it says it does.
+description: groundfog crashes, errors or behaves differently from how it says it does.
 labels: [needs-triage]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting. If real Google Cloud does something gcpemu doesn't, use **Product coverage gap** instead.
+        Thanks for reporting. If real Google Cloud does something groundfog doesn't, use **Product coverage gap** instead.
         Report a security problem privately through the Security tab, not here.
   - type: input
     id: version
     attributes:
-      label: gcpemu version
-      description: The output of `gcpemu version`.
+      label: groundfog version
+      description: The output of `groundfog version`.
     validations:
       required: true
   - type: input
@@ -25,7 +25,7 @@ body:
     id: product
     attributes:
       label: Product
-      description: The Google Cloud product involved, or `none` for gcpemu itself.
+      description: The Google Cloud product involved, or `none` for groundfog itself.
       placeholder: Cloud SQL, Cloud Run, Secret Manager
     validations:
       required: true
@@ -67,8 +67,8 @@ body:
   - type: textarea
     id: doctor
     attributes:
-      label: gcpemu doctor output
-      description: The output of `gcpemu doctor`.
+      label: groundfog doctor output
+      description: The output of `groundfog doctor`.
       render: text
     validations:
       required: true

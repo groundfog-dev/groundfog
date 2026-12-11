@@ -27,7 +27,7 @@ import (
 var projectLists = regexp.MustCompile(`^(/cloudresourcemanager)?/v(1/projects|3/projects:search)/?$`)
 
 // mergedPageToken prefixes the page tokens of a merged list.
-const mergedPageToken = "gcpemu-merged."
+const mergedPageToken = "groundfog-merged."
 
 // mergedList reports whether r lists what could be in the Projects of
 // every Instance.

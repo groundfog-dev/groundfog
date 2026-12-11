@@ -426,7 +426,7 @@ func negService(name string, port int) map[string]any {
 	}
 }
 
-// pushEchoImage wraps the static gcpemu agent binary as an image (agent
+// pushEchoImage wraps the static groundfog agent binary as an image (agent
 // "lb-echo"), pushes it to the emulated Artifact Registry and returns its
 // LOCATION-docker.pkg.dev reference.
 func pushEchoImage(t *testing.T, inst *emutest.Instance) string {
@@ -445,7 +445,7 @@ func pushEchoImage(t *testing.T, inst *emutest.Instance) string {
 	}
 	var tb bytes.Buffer
 	tw := tar.NewWriter(&tb)
-	_ = tw.WriteHeader(&tar.Header{Name: "gcpemu", Mode: 0o755, Size: int64(len(data)), Typeflag: tar.TypeReg})
+	_ = tw.WriteHeader(&tar.Header{Name: "groundfog", Mode: 0o755, Size: int64(len(data)), Typeflag: tar.TypeReg})
 	_, _ = tw.Write(data)
 	_ = tw.Close()
 	layer, err := tarball.LayerFromOpener(func() (io.ReadCloser, error) { return io.NopCloser(bytes.NewReader(tb.Bytes())), nil })
@@ -456,7 +456,7 @@ func pushEchoImage(t *testing.T, inst *emutest.Instance) string {
 	cf, _ := img.ConfigFile()
 	cf = cf.DeepCopy()
 	cf.OS, cf.Architecture = "linux", goruntime.GOARCH
-	cf.Config = v1.Config{Entrypoint: []string{"/gcpemu"}}
+	cf.Config = v1.Config{Entrypoint: []string{"/groundfog"}}
 	if img, err = mutate.ConfigFile(img, cf); err != nil {
 		t.Fatal(err)
 	}

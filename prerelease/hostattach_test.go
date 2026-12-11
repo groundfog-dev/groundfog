@@ -26,7 +26,7 @@ const (
 )
 
 // hostAttachment is step 5 of both suites: it runs the Host attachment
-// tests against the runtime, with gcpemu on the host. Any failure, or a
+// tests against the runtime, with groundfog on the host. Any failure, or a
 // skip other than wildcardTest's for the VM relay, fails the check: the
 // outward test skips without Loopback aliases, which macOS has by now and
 // Linux and Windows always have.

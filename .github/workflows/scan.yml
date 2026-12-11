@@ -91,7 +91,7 @@ jobs:
           rc=0
           go mod download || rc=1
           pnpm --dir console install --frozen-lockfile || rc=1
-          npm --prefix setup-gcpemu ci || rc=1
+          npm --prefix setup-groundfog ci || rc=1
           exit "$rc"
       - uses: ./.github/actions/trivy
       # #1205: the Release images, built from main for this runner's
@@ -104,14 +104,14 @@ jobs:
         continue-on-error: true
         run: |
           just cross-host
-          docker build --build-arg TARGETARCH="$(go env GOARCH)" -t gcpemu:check -f Dockerfile dist
+          docker build --build-arg TARGETARCH="$(go env GOARCH)" -t groundfog:check -f Dockerfile dist
           just echo-dist
-          docker build --build-arg TARGETARCH="$(go env GOARCH)" -t gcpemu-echo:check -f cmd/gcpemu-echo/Dockerfile dist-echo
+          docker build --build-arg TARGETARCH="$(go env GOARCH)" -t groundfog-echo:check -f cmd/groundfog-echo/Dockerfile dist-echo
       # Fails only when an image, or the dependencies' licences, could not
       # be scanned, after reporting the rest.
       - id: scan
         name: Scan images and licences
-        run: just image-report -release gcpemu:check,gcpemu-echo:check -licences -issue "$RUNNER_TEMP/issue.md" >> "$GITHUB_STEP_SUMMARY"
+        run: just image-report -release groundfog:check,groundfog-echo:check -licences -issue "$RUNNER_TEMP/issue.md" >> "$GITHUB_STEP_SUMMARY"
       # Closed only after a run that scanned every Product, Helper and
       # Release image and found nothing to report, so a partial scan is
       # never an all-clear. Only main's results belong in the issue: a

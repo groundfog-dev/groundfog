@@ -37,7 +37,7 @@ func newFails(t *testing.T, cfg *config.Config) {
 }
 
 // TestFailedNewRemovesEphemeralTempDir is #872: a failed New leaves no
-// gcpemu-* temp dir behind.
+// groundfog-* temp dir behind.
 func TestFailedNewRemovesEphemeralTempDir(t *testing.T) {
 	tmp := t.TempDir()
 	t.Setenv("TMPDIR", tmp)
@@ -47,7 +47,7 @@ func TestFailedNewRemovesEphemeralTempDir(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, e := range entries {
-		if strings.HasPrefix(e.Name(), "gcpemu-") {
+		if strings.HasPrefix(e.Name(), "groundfog-") {
 			t.Errorf("temp dir %s left behind", e.Name())
 		}
 	}

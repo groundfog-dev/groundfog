@@ -6,7 +6,7 @@ Oct 7, 2026 · @Barry
 
 ### 1.1 Purpose
 
-This SRS defines the requirements for `gcpemu`, a single Go binary that emulates fourteen Google Cloud Products well enough that the same OpenTofu modules, Kubernetes manifests, application code and client SDKs that target real GCP can be run, unmodified except for Endpoint overrides, on a developer workstation and in CI. It is written for the people who will build, test and accept the emulator.
+This SRS defines the requirements for `groundfog`, a single Go binary that emulates fourteen Google Cloud Products well enough that the same OpenTofu modules, Kubernetes manifests, application code and client SDKs that target real GCP can be run, unmodified except for Endpoint overrides, on a developer workstation and in CI. It is written for the people who will build, test and accept the emulator.
 
 ### 1.2 Scope
 
@@ -49,7 +49,7 @@ Out of scope: production use, performance or SLA parity with GCP, billing, real 
 
 ### 1.4 Requirement conventions
 
-Each requirement has an ID (`FR-<AREA>-nnn`, `NFR-<AREA>-nnn`), a statement, and a MoSCoW priority: **M** must (v1.0 blocker), **S** should (v1.0 target), **C** could (later). "The emulator" means the `gcpemu` binary and anything it starts.
+Each requirement has an ID (`FR-<AREA>-nnn`, `NFR-<AREA>-nnn`), a statement, and a MoSCoW priority: **M** must (v1.0 blocker), **S** should (v1.0 target), **C** could (later). "The emulator" means the `groundfog` binary and anything it starts.
 
 ### 1.5 References
 
@@ -62,13 +62,13 @@ Each requirement has an ID (`FR-<AREA>-nnn`, `NFR-<AREA>-nnn`), a statement, and
 
 ### 2.1 Product perspective
 
-Today a GCP stack of GKE, a global external Application Load Balancer with Cloud CDN and backend mTLS to Istio, Cloud DNS, Cloud SQL and GCS can only be exercised end to end in a real project. Google's own emulators cover Pub/Sub, Datastore/Firestore, Spanner and Bigtable only; there is none for GKE, the load balancer, CDN, NAT, DNS, Artifact Registry, Cloud SQL or IAM. Teams patch the gap with MinIO, kind, a hand-run Postgres and mocks, none of which accept the GCP APIs or OpenTofu resources. `gcpemu` replaces that patchwork with one process that speaks the GCP APIs and runs the real traffic.
+Today a GCP stack of GKE, a global external Application Load Balancer with Cloud CDN and backend mTLS to Istio, Cloud DNS, Cloud SQL and GCS can only be exercised end to end in a real project. Google's own emulators cover Pub/Sub, Datastore/Firestore, Spanner and Bigtable only; there is none for GKE, the load balancer, CDN, NAT, DNS, Artifact Registry, Cloud SQL or IAM. Teams patch the gap with MinIO, kind, a hand-run Postgres and mocks, none of which accept the GCP APIs or OpenTofu resources. `groundfog` replaces that patchwork with one process that speaks the GCP APIs and runs the real traffic.
 
 ### 2.2 User classes
 
 | User | Goal | Typical use |
 | --- | --- | --- |
-| Application developer | Run the whole app locally against "GCP" | `gcpemu start`, then `go run`, `kubectl apply`, browser through the local LB |
+| Application developer | Run the whole app locally against "GCP" | `groundfog start`, then `go run`, `kubectl apply`, browser through the local LB |
 | Infrastructure engineer | Test OpenTofu modules without a cloud bill or wait | `tofu apply` with Endpoint overrides, inspect resources, `tofu destroy` |
 | CI pipeline | Hermetic integration and end-to-end tests on every PR | Start detached, seed, run tests, collect logs, exit |
 | Test author | Exercise failure paths | Fault injection, Operation latency, IAM deny |
@@ -99,9 +99,9 @@ Today a GCP stack of GKE, a global external Application Load Balancer with Cloud
 
 ## 3. System architecture
 
-`gcpemu` is one process: a shared API gateway, one Go package per Service, the data planes those Services configure, and one state store. It reaches outside itself only to run Kubernetes nodes, PostgreSQL and Build steps in the host's container runtime.
+`groundfog` is one process: a shared API gateway, one Go package per Service, the data planes those Services configure, and one state store. It reaches outside itself only to run Kubernetes nodes, PostgreSQL and Build steps in the host's container runtime.
 
-&#91;embedded content: gcpemu architecture · one process, one external dependency\]
+&#91;embedded content: groundfog architecture · one process, one external dependency\]
 
 Services create and manage the GKE and Cloud SQL containers; the data planes carry live traffic to and from them (LB to NEG endpoints, registry pulls, metadata tokens, Postgres connections).
 
@@ -136,7 +136,7 @@ Every port is configurable and can be set to 0 (FR-CORE-042). The web console ha
 
 ### 3.3 Networking model
 
-Each instance creates one container network (`gcpemu-<instance>`). VPC subnetworks map to address ranges on it, so GKE node, pod and Cloud SQL private IPs are real, routable addresses. The binary is reachable from that network at an address of its own; in-cluster DNS resolves `*.googleapis.com`, `*.pkg.dev` and `metadata.google.internal` to it, and 169.254.169.254 is redirected to the metadata server. Private-node egress is routed through the NAT egress proxy, which decides per Cloud NAT config whether to forward or drop.
+Each instance creates one container network (`groundfog-<instance>`). VPC subnetworks map to address ranges on it, so GKE node, pod and Cloud SQL private IPs are real, routable addresses. The binary is reachable from that network at an address of its own; in-cluster DNS resolves `*.googleapis.com`, `*.pkg.dev` and `metadata.google.internal` to it, and 169.254.169.254 is redirected to the metadata server. Private-node egress is routed through the NAT egress proxy, which decides per Cloud NAT config whether to forward or drop.
 
 ## 4. Functional requirements: core platform
 
@@ -144,22 +144,22 @@ Each instance creates one container network (`gcpemu-<instance>`). VPC subnetwor
 
 | ID | Requirement | Pri |
 | --- | --- | --- |
-| FR-CORE-001 | `gcpemu start` runs the emulator in the foreground; `--detach` daemonizes it and returns once every enabled service reports ready, or exits non-zero after `--wait-timeout` (default 120 s). | M |
-| FR-CORE-002 | `gcpemu stop`, `status`, `reset` (wipe state, keep config), `logs [service]` and `version` operate on a running instance identified by `--data-dir` or `--instance`. | M |
+| FR-CORE-001 | `groundfog start` runs the emulator in the foreground; `--detach` daemonizes it and returns once every enabled service reports ready, or exits non-zero after `--wait-timeout` (default 120 s). | M |
+| FR-CORE-002 | `groundfog stop`, `status`, `reset` (wipe state, keep config), `logs [service]` and `version` operate on a running instance identified by `--data-dir` or `--instance`. | M |
 | FR-CORE-003 | `--services` selects which services run (e.g. `gcs,pubsub,iam`). Services not selected start no listeners, goroutines or containers. Dependencies are added automatically (GKE pulls in IAM, compute networking and Artifact Registry). | M |
-| FR-CORE-004 | `gcpemu env --shell bash` (also `fish`, `github`) prints the env vars clients need (`STORAGE_EMULATOR_HOST`, `PUBSUB_EMULATOR_HOST`, `GCE_METADATA_HOST`, `CLOUDSDK_API_ENDPOINT_OVERRIDES_*`, `KUBECONFIG`, `SSL_CERT_FILE` addition); `github` writes `$GITHUB_ENV` format. | M |
-| FR-CORE-005 | `gcpemu tofu-provider` prints an OpenTofu `provider "google"` block with every relevant `*_custom_endpoint` set to the instance. | S |
+| FR-CORE-004 | `groundfog env --shell bash` (also `fish`, `github`) prints the env vars clients need (`STORAGE_EMULATOR_HOST`, `PUBSUB_EMULATOR_HOST`, `GCE_METADATA_HOST`, `CLOUDSDK_API_ENDPOINT_OVERRIDES_*`, `KUBECONFIG`, `SSL_CERT_FILE` addition); `github` writes `$GITHUB_ENV` format. | M |
+| FR-CORE-005 | `groundfog tofu-provider` prints an OpenTofu `provider "google"` block with every relevant `*_custom_endpoint` set to the instance. | S |
 | FR-CORE-006 | Graceful shutdown on SIGINT/SIGTERM stops data planes, flushes state and removes containers it created, within 30 s. A crashed instance's orphaned containers are reclaimed on next start (labelled by instance ID). | M |
-| FR-CORE-007 | `gcpemu doctor` checks container runtime, ports, CA trust, disk, arch and Foreign credentials, and prints fixes. | S |
+| FR-CORE-007 | `groundfog doctor` checks container runtime, ports, CA trust, disk, arch and Foreign credentials, and prints fixes. | S |
 
 ### 4.2 Configuration and seeding
 
 | ID | Requirement | Pri |
 | --- | --- | --- |
-| FR-CORE-010 | Config precedence: flags > env (`GCPEMU_*`) > `gcpemu.yaml` > defaults. | M |
+| FR-CORE-010 | Config precedence: flags > env (`GROUNDFOG_*`) > `groundfog.yaml` > defaults. | M |
 | FR-CORE-011 | A seed file (YAML) declares projects and resources (buckets + objects from local paths, topics, subscriptions, DNS zones and records, service accounts, IAM bindings, AR repositories, SQL instances with init SQL, Build triggers, GKE clusters (Standard with node pools, or Autopilot)). `start --seed file` applies it idempotently before reporting ready. | M |
-| FR-CORE-012 | State snapshots: `gcpemu snapshot save NAME` / `restore NAME` capture and restore all of an Instance's state, including GCS objects and Postgres data, for fast test fixtures. | S |
-| FR-CORE-013 | `gcpemu export` writes current resources as seed YAML. | C |
+| FR-CORE-012 | State snapshots: `groundfog snapshot save NAME` / `restore NAME` capture and restore all of an Instance's state, including GCS objects and Postgres data, for fast test fixtures. | S |
+| FR-CORE-013 | `groundfog export` writes current resources as seed YAML. | C |
 
 ### 4.3 Projects, locations and resource model
 
@@ -188,7 +188,7 @@ Each instance creates one container network (`gcpemu-<instance>`). VPC subnetwor
 | --- | --- | --- |
 | FR-CORE-040 | One API gateway port (default 4562) serves every control-plane API over HTTP/1.1 REST and gRPC (HTTP/2, h2c and TLS), routing by path and `:authority`/`Host`. | M |
 | FR-CORE-041 | Per-service ports are also available for clients that cannot set a path prefix (e.g. `PUBSUB_EMULATOR_HOST=localhost:8085`, GCS on 4443). | M |
-| FR-CORE-042 | `--port 0` and `--port-range` allocate free ports; chosen ports are written to `<data-dir>/endpoints.json` and printed by `gcpemu env`. | M |
+| FR-CORE-042 | `--port 0` and `--port-range` allocate free ports; chosen ports are written to `<data-dir>/endpoints.json` and printed by `groundfog env`. | M |
 | FR-CORE-043 | Host mode (`--host-mode`) serves real hostnames (`storage.googleapis.com`, `REGION-docker.pkg.dev`, …) via the emulator's DNS and a local CA, so unmodified clients work once the CA is trusted. | S |
 | FR-CORE-044 | Listeners bind to 127.0.0.1 by default; `--bind` widens it with a warning. | M |
 | FR-CORE-045 | An admin API (`/_emu/…`) exposes health, readiness per Service, resource dumps, request log, fault injection, reset, and a server-sent events stream of resource, Operation and request-log changes for the web console. | M |
@@ -219,7 +219,7 @@ The web console is a React single-page app compiled into the binary and served a
 | ID | Requirement | Pri |
 | --- | --- | --- |
 | FR-UI-001 | Built with React and TypeScript (Vite build), embedded with `go:embed`; Node.js is needed only at build time. All assets, fonts and icons are bundled, so the console works fully offline. | M |
-| FR-UI-002 | Served on the API gateway port under `/console`; `gcpemu console` opens it in the default browser; `--console=false` disables it. | M |
+| FR-UI-002 | Served on the API gateway port under `/console`; `groundfog console` opens it in the default browser; `--console=false` disables it. | M |
 | FR-UI-003 | Calls only public GCP APIs and the admin API through the API gateway; no console-private backend APIs. | M |
 | FR-UI-004 | Acts as the default principal; a principal switcher lets the user act as any user or service account to see what IAM allows. | M |
 | FR-UI-005 | Global project switcher, location filter and search across resource names; every view has a shareable deep link. | M |
@@ -232,7 +232,7 @@ The web console is a React single-page app compiled into the binary and served a
 
 | ID | Requirement | Pri |
 | --- | --- | --- |
-| FR-UI-010 | Dashboard: per-Service readiness with failure reason, Service endpoint and port map, container runtime status, resource counts, and a copy button for `gcpemu env` output. | M |
+| FR-UI-010 | Dashboard: per-Service readiness with failure reason, Service endpoint and port map, container runtime status, resource counts, and a copy button for `groundfog env` output. | M |
 | FR-UI-011 | Every resource type at **M** priority in Section 5 can be listed, viewed, created, edited and deleted. Forms mirror API fields with the API's validation messages; a raw JSON editor covers any field the form omits. | M |
 | FR-UI-012 | Operations view: all Operations with live status, duration and the resulting resource or error. | M |
 | FR-UI-013 | Request log: live tail with filters for service, method, principal, status and resource; expandable request and response bodies. | M |
@@ -278,20 +278,20 @@ An Instance forwards requests it does not answer itself to a Delegate: a Linked 
 
 | ID | Requirement | Pri |
 | --- | --- | --- |
-| FR-LINK-001 | `--link-bind <address>` serves the link protocol over mutual TLS on port 4511, each side presenting a certificate from its own Instance CA. `gcpemu link pair <address>` asks another Instance to pair, showing its name, Instance ID and CA fingerprint for the user to approve; the other Instance shows the request through the CLI and the Admin API, and pairs only once approved there too. Each side then pins the other's Instance CA. | C |
-| FR-LINK-002 | A link request from an Instance that is not paired, or whose Instance CA no longer matches the pinned one, is refused with an error naming the reason. `gcpemu link unpair <name>` removes the trust on that side at once. A rotated Instance CA breaks its links, and both sides report this, naming the link; a side calls a link broken only on what it verified itself, and shows an unverified claim to be the other Instance as a warning. | C |
+| FR-LINK-001 | `--link-bind <address>` serves the link protocol over mutual TLS on port 4511, each side presenting a certificate from its own Instance CA. `groundfog link pair <address>` asks another Instance to pair, showing its name, Instance ID and CA fingerprint for the user to approve; the other Instance shows the request through the CLI and the Admin API, and pairs only once approved there too. Each side then pins the other's Instance CA. | C |
+| FR-LINK-002 | A link request from an Instance that is not paired, or whose Instance CA no longer matches the pinned one, is refused with an error naming the reason. `groundfog link unpair <name>` removes the trust on that side at once. A rotated Instance CA breaks its links, and both sides report this, naming the link; a side calls a link broken only on what it verified itself, and shows an unverified claim to be the other Instance as a warning. | C |
 | FR-LINK-003 | Linked Instances negotiate a link protocol version; an incompatible Instance is refused at Pairing and on connect, with an error naming both versions. | C |
-| FR-LINK-004 | Links are configuration: they persist for a Persistent Instance, survive Reset and are listed by `gcpemu link list`. `gcpemu doctor` reports each link's state, whether it is reachable, and its protocol version. | C |
-| FR-LINK-010 | A Linked Instance shares Projects (`gcpemu link share`) and the front Instance delegates them (`gcpemu link delegate`). Every request naming a Delegated Project, whatever the Service, is forwarded over the link, REST and gRPC, with the caller's Principal asserted; the Linked Instance checks IAM at its own IAM enforcement level. A Project the front Instance already has cannot be delegated, and a reference to a Delegated Project never creates it locally. | C |
+| FR-LINK-004 | Links are configuration: they persist for a Persistent Instance, survive Reset and are listed by `groundfog link list`. `groundfog doctor` reports each link's state, whether it is reachable, and its protocol version. | C |
+| FR-LINK-010 | A Linked Instance shares Projects (`groundfog link share`) and the front Instance delegates them (`groundfog link delegate`). Every request naming a Delegated Project, whatever the Service, is forwarded over the link, REST and gRPC, with the caller's Principal asserted; the Linked Instance checks IAM at its own IAM enforcement level. A Project the front Instance already has cannot be delegated, and a reference to a Delegated Project never creates it locally. | C |
 | FR-LINK-011 | A Delegated Project whose Linked Instance is unreachable fails with UNAVAILABLE naming it, and the front Instance's readiness does not depend on it. Reset and State snapshots act on local Projects only, the Request log marks forwarded requests, and a Deterministic Instance's guarantee covers local Projects only. | C |
 | FR-LINK-012 | Requests that name no Project are routed across links: a bucket by the ownership list the Linked Instance keeps current, a service account flow by the Project in its email, and `projects/-` wildcards and aggregated lists by asking every Instance and merging the answers. Creating a bucket whose name exists in either Instance fails with 409. | C |
-| FR-LINK-013 | Over a link, a Linked Instance reports the Data plane addresses of its LAN listeners (`--gke-bind`, `--ar-bind`, `--lb-bind`, `--gfe-bind`), chosen by caller; a Data plane not bound on the LAN is reported as unavailable, naming the missing flag, never as a loopback address. A forwarding rule keeps its Declared address; the front Instance's `gcpemu env` names a Delegated Project's forwarding rules and LoadBalancer Services at the Linked Instance's `--lb-bind` addresses instead, under names unique across Instances, and says on stderr why one has none or a Linked Instance is unreachable. | C |
+| FR-LINK-013 | Over a link, a Linked Instance reports the Data plane addresses of its LAN listeners (`--gke-bind`, `--ar-bind`, `--lb-bind`, `--gfe-bind`), chosen by caller; a Data plane not bound on the LAN is reported as unavailable, naming the missing flag, never as a loopback address. A forwarding rule keeps its Declared address; the front Instance's `groundfog env` names a Delegated Project's forwarding rules and LoadBalancer Services at the Linked Instance's `--lb-bind` addresses instead, under names unique across Instances, and says on stderr why one has none or a Linked Instance is unreachable. | C |
 | FR-LINK-014 | `--sql-bind <address>` exposes Cloud SQL instances' Postgres on the LAN, requiring credentials whatever the IAM enforcement level, so that a Delegated Project's Cloud SQL instances have an address over a link. | C |
-| FR-LINK-015 | An Instance with `--link-bind` advertises itself over mDNS/DNS-SD (`_gcpemu._tcp`, with its Instance name, Instance ID, link protocol version and CA fingerprint), and `gcpemu link discover` and the Admin API list Discovered Instances, marking those already paired and those with an incompatible version, without pairing them or taking port 5353 from Host mode. `gcpemu link pair` takes a Discovered Instance's name, and still needs the other side's approval. `--link-discover <address>` lists Instances at static link addresses too, where multicast does not reach. | C |
+| FR-LINK-015 | An Instance with `--link-bind` advertises itself over mDNS/DNS-SD (`_groundfog._tcp`, with its Instance name, Instance ID, link protocol version and CA fingerprint), and `groundfog link discover` and the Admin API list Discovered Instances, marking those already paired and those with an incompatible version, without pairing them or taking port 5353 from Host mode. `groundfog link pair` takes a Discovered Instance's name, and still needs the other side's approval. `--link-discover <address>` lists Instances at static link addresses too, where multicast does not reach. | C |
 | FR-LINK-016 | The Web console lists Delegated Projects in the Project picker, and shows a Links view with Pairing requests to approve or reject; an unreachable Linked Instance shows as unavailable, never as an empty Project. | C |
 | FR-LINK-020 | An API with no Service (Firestore, Datastore, Spanner, Bigtable, …) can be delegated to an External emulator by address (`--external <api>=<address>`), or for Firestore, Datastore, Spanner and Bigtable to a Managed emulator the Instance runs from Google's image (`--external <api>=managed`, ADR 0029); the API gateway, including the Google front end in Host mode, forwards its REST and gRPC requests unchanged. Delegating an API that a Service serves is refused. | S |
-| FR-LINK-021 | A Delegated API has no IAM check and no Fidelity claim, except that on `--gfe-bind` its requests still need credentials the Instance issued. An unreachable External emulator returns UNAVAILABLE naming it, does not affect readiness, and is reported by `gcpemu doctor`. The Instance is not ready until each Managed emulator accepts connections; Reset clears a Managed emulator's data. Firestore's and Datastore's survives a clean stop of a Persistent Instance and is held in State snapshots (ADR 0036); Spanner's and Bigtable's never survives a stop. | S |
-| FR-LINK-022 | `gcpemu env` prints the External emulators' variables (`FIRESTORE_EMULATOR_HOST`, `SPANNER_EMULATOR_HOST`, …) pointing at the API gateway, and the Web console lists the Delegated APIs. | S |
+| FR-LINK-021 | A Delegated API has no IAM check and no Fidelity claim, except that on `--gfe-bind` its requests still need credentials the Instance issued. An unreachable External emulator returns UNAVAILABLE naming it, does not affect readiness, and is reported by `groundfog doctor`. The Instance is not ready until each Managed emulator accepts connections; Reset clears a Managed emulator's data. Firestore's and Datastore's survives a clean stop of a Persistent Instance and is held in State snapshots (ADR 0036); Spanner's and Bigtable's never survives a stop. | S |
+| FR-LINK-022 | `groundfog env` prints the External emulators' variables (`FIRESTORE_EMULATOR_HOST`, `SPANNER_EMULATOR_HOST`, …) pointing at the API gateway, and the Web console lists the Delegated APIs. | S |
 
 ## 5. Functional requirements: services
 
@@ -347,7 +347,7 @@ IAM is the identity backbone every other service calls; the IAM enforcement leve
 | FR-GCS-005 | XML API (S3-compatible subset): GET/PUT/HEAD/DELETE object, list, multipart upload; HMAC keys. An upload sent with `Content-Encoding: aws-chunked` is stored decoded and checked against `x-amz-decoded-content-length` when one is sent, and `aws-chunked` is not kept as the object's Content-Encoding. | S |
 | FR-GCS-006 | V4 signed URLs and signed POST policies signed by emulator SA keys (or `signBlob`) are verified, including expiry. XML API downloads apply the `response-*` header overrides (`response-content-type`, `response-content-disposition`, etc.), after any signature over them is verified. Through the API gateway's `/storage/` mount a signature is over the path the client sent, prefix included. Once a bucket named `storage` exists, a signature over a path under `/storage/` verifies only for a host naming the listener the request arrived on, since that path names an object of the bucket `storage` on Cloud Storage's own port (#1285). | M |
 | FR-GCS-007 | Pub/Sub notifications (`OBJECT_FINALIZE`, `OBJECT_DELETE`, `OBJECT_ARCHIVE`, `OBJECT_METADATA_UPDATE`) to emulated topics with GCS's payload and attributes. | M |
-| FR-GCS-008 | Lifecycle rules (delete, set storage class) evaluated on a configurable clock with `gcpemu time advance` for tests. | S |
+| FR-GCS-008 | Lifecycle rules (delete, set storage class) evaluated on a configurable clock with `groundfog time advance` for tests. | S |
 | FR-GCS-009 | Object ACLs (legacy fine-grained) when uniform access is off. | C |
 | FR-GCS-010 | Throughput target: ≥ 200 MB/s single-stream upload and download on local SSD. | S |
 
@@ -418,7 +418,7 @@ The emulator runs a real L7 proxy per forwarding rule, configured from the compu
 | ID | Requirement | Pri |
 | --- | --- | --- |
 | FR-LB-001 | Resources: global addresses, global forwarding rules (`EXTERNAL_MANAGED`), target HTTP and HTTPS proxies, URL maps, backend services, backend buckets, health checks (HTTP, HTTPS, HTTP2, TCP), SSL certificates (self-managed and Google-managed), SSL policies, network endpoint groups. Regional external and internal ALB variants share the implementation. | M |
-| FR-LB-002 | Each forwarding rule's IP:port is mapped to a host listener (a 127.0.0.x loopback address where the host has them, as on Linux and Windows; otherwise 127.0.0.1 on the rule's own port, or a free port when that one is taken. On macOS a port below 1024 is bound on the wildcard address and serves only loopback and `--lb-bind` addresses); the mapping is reported by `gcpemu env` (as `GCPEMU_LB_<PROJECT>_<REGION|GLOBAL>_<NAME>`, and as `GCPEMU_LB_<NAME>` while the name is unique across all projects and scopes; a variable more than one rule would print is not printed), the web console and the rule's status, and resolvable via emulated DNS A records. | M |
+| FR-LB-002 | Each forwarding rule's IP:port is mapped to a host listener (a 127.0.0.x loopback address where the host has them, as on Linux and Windows; otherwise 127.0.0.1 on the rule's own port, or a free port when that one is taken. On macOS a port below 1024 is bound on the wildcard address and serves only loopback and `--lb-bind` addresses); the mapping is reported by `groundfog env` (as `GROUNDFOG_LB_<PROJECT>_<REGION|GLOBAL>_<NAME>`, and as `GROUNDFOG_LB_<NAME>` while the name is unique across all projects and scopes; a variable more than one rule would print is not printed), the web console and the rule's status, and resolvable via emulated DNS A records. | M |
 | FR-LB-003 | URL map routing: host rules, path matchers, path rules, advanced route rules (header, query and prefix/full/regex matches, priority), URL rewrite, redirects (HTTPS, host, path, response code), weighted backend services, request and response header actions, default service. | M |
 | FR-LB-004 | TLS termination with self-managed certs, SNI selection across multiple certs and Certificate Manager certificate maps; Google-managed certs issued by the emulator's CA once DNS for the domain points at the forwarding rule (`PROVISIONING` → `ACTIVE`). | M |
 | FR-LB-005 | Backend protocols HTTP, HTTPS and HTTP/2 to NEG endpoints and instance groups; HTTP/1.1, HTTP/2 and WebSocket from clients; gRPC passthrough. | M |
@@ -441,7 +441,7 @@ The emulator runs a real L7 proxy per forwarding rule, configured from the compu
 | FR-CDN-005 | `urlMaps.invalidateCache` by host and path (with `/*` wildcards) as an Operation; invalidation effective before the Operation completes. | M |
 | FR-CDN-006 | Negative caching with per-status TTLs; serve-while-stale; request coalescing. | S |
 | FR-CDN-007 | Signed URLs and signed cookies with signing keys on backend services/buckets. | S |
-| FR-CDN-008 | Cache size limit (default 1 GiB) with LRU eviction; `gcpemu cdn purge` clears all. | M |
+| FR-CDN-008 | Cache size limit (default 1 GiB) with LRU eviction; `groundfog cdn purge` clears all. | M |
 
 ### 5.10 Cloud NAT
 
@@ -497,7 +497,7 @@ Each Cloud Run instance of a revision is a Managed container, started and stoppe
 | FR-RUN-002 | v1 surface: `namespaces/PROJECT/services`, `revisions`, `routes` and `configurations` on the regional `REGION-run.googleapis.com` endpoints, over the same model, so that `gcloud run deploy`, `services describe`, `list`, `delete` and `update-traffic` and OpenTofu's `google_cloud_run_service` work. | M |
 | FR-RUN-003 | Revisions: every change to a Cloud Run service's template creates a new immutable revision, named as Cloud Run names them, with its image resolved to a digest. A revision whose image cannot be pulled, or whose container does not listen on `PORT` before its startup probe gives up, is not Ready and takes no traffic, with the reason in its conditions. | M |
 | FR-RUN-004 | Serving: Cloud Run instances get `PORT`, `K_SERVICE`, `K_REVISION` and `K_CONFIGURATION`. The proxy holds a revision to its `maxInstanceRequestConcurrency` per Cloud Run instance and its `maxInstanceCount`, answering 429 when no Cloud Run instance can take a request; applies the request `timeout` (504); keeps `minInstanceCount` Cloud Run instances running; and scales an idle revision to zero. Liveness probes restart a Cloud Run instance. | M |
-| FR-RUN-005 | URLs: every Cloud Run service is served at `https://SERVICE-PROJECT_NUMBER.REGION.run.app` and `https://SERVICE-HASH-REGION_CODE.a.run.app`, which emulated DNS resolves, over TLS from the Instance CA, for host clients, VPC container networks and GKE pods. `gcpemu env` reports each as `GCPEMU_RUN_<PROJECT>_<REGION>_<NAME>`, and as `GCPEMU_RUN_<NAME>` while the name is unique, as FR-LB-002 does. `ingress` is honoured: `INGRESS_TRAFFIC_INTERNAL_ONLY` admits only callers on VPC container networks and GKE pods. | M |
+| FR-RUN-005 | URLs: every Cloud Run service is served at `https://SERVICE-PROJECT_NUMBER.REGION.run.app` and `https://SERVICE-HASH-REGION_CODE.a.run.app`, which emulated DNS resolves, over TLS from the Instance CA, for host clients, VPC container networks and GKE pods. `groundfog env` reports each as `GROUNDFOG_RUN_<PROJECT>_<REGION>_<NAME>`, and as `GROUNDFOG_RUN_<NAME>` while the name is unique, as FR-LB-002 does. `ingress` is honoured: `INGRESS_TRAFFIC_INTERNAL_ONLY` admits only callers on VPC container networks and GKE pods. | M |
 | FR-RUN-006 | Traffic: percentage splits across revisions and `LATEST`, revision tags with their own tag URLs, and deploying with no traffic. | M |
 | FR-RUN-007 | Invocation: a request needs an ID token whose audience is the Cloud Run service's URL or one of its `customAudiences`, for a Principal with `run.routes.invoke`, unless `allUsers` holds `roles/run.invoker` or `invokerIamDisabled` is set. This applies under every IAM enforcement level, as an unauthenticated request to a private Cloud Run service fails on GCP. | M |
 | FR-RUN-008 | Identity: a Cloud Run instance gets the environment a GKE pod gets (FR-INT-007), with the metadata server answering as the revision's `serviceAccount`, by default the Compute Engine default service account. Setting `serviceAccount` needs `iam.serviceAccounts.actAs`. | M |
@@ -564,14 +564,14 @@ The compatibility bar is the client, not the spec: a requirement is met when the
 | --- | --- | --- | --- | --- |
 | IF-001 | OpenTofu `google` and `google-beta` providers (current and previous minor) | `*_custom_endpoint` settings (FR-CORE-005), `access_token` from emulator | Every resource type behind the fourteen Products, including `plan` with no diff after `apply` and clean `destroy` | M |
 | IF-002 | Go Cloud Client Libraries (`cloud.google.com/go/...`) | `option.WithEndpoint`, emulator env vars, or Host mode | Storage, Pub/Sub, Secret Manager, IAM, Artifact Registry, Container, Compute, DNS, SQL Admin, Cloud SQL connector, Cloud Build, Cloud Run | M |
-| IF-003 | `gcloud` CLI | `api_endpoint_overrides/*` properties set by `gcpemu env` | `storage`, `pubsub`, `secrets`, `container`, `compute` (LB, routers, NEGs, instances, instance templates, instance groups), `dns`, `artifacts`, `sql`, `iam`, `builds`, `run` command groups, including `builds submit --tag` and `--config`, `run deploy` and `compute instances create-with-container` | M |
+| IF-003 | `gcloud` CLI | `api_endpoint_overrides/*` properties set by `groundfog env` | `storage`, `pubsub`, `secrets`, `container`, `compute` (LB, routers, NEGs, instances, instance templates, instance groups), `dns`, `artifacts`, `sql`, `iam`, `builds`, `run` command groups, including `builds submit --tag` and `--config`, `run deploy` and `compute instances create-with-container` | M |
 | IF-004 | `kubectl`, Helm, `istioctl` | Kubeconfig from `get-credentials` | Standard cluster operations | M |
-| IF-005 | Docker, Podman, `crane`, `ko` | Registry host from `gcpemu env`; credential helper | Push and pull multi-arch images | M |
+| IF-005 | Docker, Podman, `crane`, `ko` | Registry host from `groundfog env`; credential helper | Push and pull multi-arch images | M |
 | IF-006 | `psql`, pgx, Cloud SQL Auth Proxy v2 | Host port, or proxy pointed at the emulator | Connect, IAM auth | M |
 | IF-007 | `gcloud storage`, S3 clients via XML API | Endpoint override | Copy, sync, signed URLs | S |
 | IF-008 | Client libraries in Node, Python, Java | Endpoint override / emulator env vars | Storage and Pub/Sub at minimum | S |
 | IF-009 | `dig`, browsers, `curl` | Emulated DNS port; local CA trusted | Name resolution and HTTPS through the LB | M |
-| IF-010 | `gcloud compute ssh --tunnel-through-iap`, `gcloud compute start-iap-tunnel` | `api_endpoint_overrides/iap` set by `gcpemu env` | SSH and TCP to any port of a VM on every platform (FR-GCE-008) | M |
+| IF-010 | `gcloud compute ssh --tunnel-through-iap`, `gcloud compute start-iap-tunnel` | `api_endpoint_overrides/iap` set by `groundfog env` | SSH and TCP to any port of a VM on every platform (FR-GCE-008) | M |
 | IF-011 | `curl`, browsers, client libraries' ID-token transports | Emulated DNS; local CA trusted | HTTPS to Cloud Run service and tag URLs with an ID token (FR-RUN-005, FR-RUN-007) | M |
 
 ### 7.2 Protocol interfaces
@@ -585,11 +585,11 @@ The compatibility bar is the client, not the spec: a requirement is met when the
 
 ### 7.3 Admin interface
 
-The `/_emu/` admin API (FR-CORE-045) is versioned (`/_emu/v1/`), documented with an OpenAPI file shipped in the binary (`gcpemu admin openapi`), and is the only interface not modelled on GCP.
+The `/_emu/` admin API (FR-CORE-045) is versioned (`/_emu/v1/`), documented with an OpenAPI file shipped in the binary (`groundfog admin openapi`), and is the only interface not modelled on GCP.
 
 ### 7.4 Certificates
 
-On first start the emulator creates a root CA in the data dir (`ca.pem`). The CA is created only when neither `ca.pem` nor `ca-key.pem` exists; a CA with only one of its files, or with files that don't match, stops the emulator from starting and stops every `gcpemu ca` command, with an error that names the file. `gcpemu ca install` adds it to the OS and Docker/containerd trust stores (with confirmation; on macOS the system keychain, and for VM runtimes that keep their own trust store, such as Colima, OrbStack and Podman machine, it prints the command to run in the VM) and, on Linux, to the user's browser NSS databases (Chrome's `~/.pki/nssdb`, the databases of the Chromium snap and the Chromium and Chrome flatpaks, and each Firefox profile), and GKE nodes trust it automatically. The CA never leaves the data dir and is regenerated by `gcpemu ca rotate`.
+On first start the emulator creates a root CA in the data dir (`ca.pem`). The CA is created only when neither `ca.pem` nor `ca-key.pem` exists; a CA with only one of its files, or with files that don't match, stops the emulator from starting and stops every `groundfog ca` command, with an error that names the file. `groundfog ca install` adds it to the OS and Docker/containerd trust stores (with confirmation; on macOS the system keychain, and for VM runtimes that keep their own trust store, such as Colima, OrbStack and Podman machine, it prints the command to run in the VM) and, on Linux, to the user's browser NSS databases (Chrome's `~/.pki/nssdb`, the databases of the Chromium snap and the Chromium and Chrome flatpaks, and each Firefox profile), and GKE nodes trust it automatically. The CA never leaves the data dir and is regenerated by `groundfog ca rotate`.
 
 ## 8. Non-functional requirements
 
@@ -618,7 +618,7 @@ Targets are measured on a 4-vCPU, 16 GB Linux runner with SSD (GitHub `ubuntu-24
 | NFR-PORT-002 | Identical behaviour on amd64 and arm64; GKE nodes and Cloud SQL run native-arch images. | M |
 | NFR-PORT-003 | On macOS every Service, GKE included, runs on the user's VM runtime (Docker Desktop and Colima verified each release; OrbStack and Podman machine best-effort) through the VM relay (ADR 0005). Fidelity levels are the same as on Linux; only addresses differ: host clients get 127.0.0.1 and a port the emulator serves for the GKE endpoint, LB forwarding rules and `LoadBalancer` Services. Each Cloud SQL instance gets its own 127.0.0.x:3307 when loopback aliases are installed; without them only one instance is reachable, on 127.0.0.1:3307. Translated networks (ADR 0004) need VLAN support in the VM kernel and fail with a clear message without it. Host mode is Linux-only; on macOS it fails at start with a clear message. | S |
 | NFR-PORT-004 | Also published as a multi-arch OCI image for CI systems that prefer service containers. The image runs on Linux, macOS and Windows hosts on their supported container runtimes; on macOS and Windows that runtime is a VM runtime, and the image serves host clients through its Published ports (ADR 0012). Every service runs from the image, unprivileged; Cloud SQL, GKE and Cloud NAT need the host's runtime socket mounted (with its group) and are skipped without it (ADR 0003). | S |
-| NFR-PORT-005 | On native Windows every Service runs, the Runtime Services on Docker Desktop or Podman machine in Linux-containers mode as a VM runtime through the VM relay, with no WSL2 distribution to install or enter (ADR 0015). The runtime is found over its named pipe; one serving Windows containers is unusable: named explicitly it fails start, found by probing it is skipped. Host mode is Linux-only and fails at start with a clear message. A port in one of Windows' excluded port ranges fails as unavailable, pointing at `netsh int ipv4 show excludedportrange`. 127.0.0.0/8 is all loopback there, so each forwarding rule gets its own 127.0.0.x without loopback aliases. State lives under `%LOCALAPPDATA%\gcpemu` unless `$XDG_STATE_HOME` is set; file modes are not enforced, and the directory's per-user ACL protects the CA key and the admin token. | S |
+| NFR-PORT-005 | On native Windows every Service runs, the Runtime Services on Docker Desktop or Podman machine in Linux-containers mode as a VM runtime through the VM relay, with no WSL2 distribution to install or enter (ADR 0015). The runtime is found over its named pipe; one serving Windows containers is unusable: named explicitly it fails start, found by probing it is skipped. Host mode is Linux-only and fails at start with a clear message. A port in one of Windows' excluded port ranges fails as unavailable, pointing at `netsh int ipv4 show excludedportrange`. 127.0.0.0/8 is all loopback there, so each forwarding rule gets its own 127.0.0.x without loopback aliases. State lives under `%LOCALAPPDATA%\groundfog` unless `$XDG_STATE_HOME` is set; file modes are not enforced, and the directory's per-user ACL protects the CA key and the admin token. | S |
 
 ### 8.3 Reliability and determinism
 
@@ -654,21 +654,21 @@ In CI the emulator must start in one step, need no cloud credentials, and leave 
 
 | ID | Requirement | Pri |
 | --- | --- | --- |
-| FR-CI-001 | A first-party GitHub Action (`gcpemu/setup-gcpemu`) downloads and verifies the binary for the runner's OS/arch, caches it and container images (keyed by release), starts the emulator detached with given `services`, `seed` and `config`, waits for readiness and exports env vars to `$GITHUB_ENV`. | M |
-| FR-CI-002 | The action's post step collects `gcpemu logs`, the request log, resource dump and kubeconfig into a workflow artifact on failure. | M |
+| FR-CI-001 | A first-party GitHub Action (`groundfog/setup-groundfog`) downloads and verifies the binary for the runner's OS/arch, caches it and container images (keyed by release), starts the emulator detached with given `services`, `seed` and `config`, waits for readiness and exports env vars to `$GITHUB_ENV`. | M |
+| FR-CI-002 | The action's post step collects `groundfog logs`, the request log, resource dump and kubeconfig into a workflow artifact on failure. | M |
 | FR-CI-003 | `CI=true` defaults to `--ephemeral`, `--log-format json`, `--lro-latency instant`, disables the web console unless --console is passed, and fails fast (non-zero exit within the wait timeout) if any requested service cannot start, with the reason on stderr. | M |
 | FR-CI-004 | Runs on GitHub-hosted `ubuntu-24.04` and `ubuntu-24.04-arm` with the preinstalled Docker; no `sudo` needed for non-GKE services. | M |
 | FR-CI-005 | Parallel jobs on one self-hosted runner don't collide (FR-CORE-033, port 0). | M |
 | FR-CI-006 | Works inside a CI job container when the Docker socket is mounted (Docker-outside-of-Docker) and directly in GitLab CI, Buildkite and plain Docker. | S |
-| FR-CI-007 | `gcpemu wait --for 'gke/cluster=PROJECT/LOCATION/NAME' --for 'lb/health=BACKEND_SERVICE'` blocks until conditions hold, for scripting. | S |
-| FR-CI-008 | Exit code of `gcpemu run -- <cmd>` is the command's; the emulator is started before and torn down after. | S |
+| FR-CI-007 | `groundfog wait --for 'gke/cluster=PROJECT/LOCATION/NAME' --for 'lb/health=BACKEND_SERVICE'` blocks until conditions hold, for scripting. | S |
+| FR-CI-008 | Exit code of `groundfog run -- <cmd>` is the command's; the emulator is started before and torn down after. | S |
 | FR-CI-009 | Go test helper package (`emutest`) starts an in-process instance per test or package with chosen services and returns configured clients. Not available for GKE/Cloud SQL without a runtime. | S |
-| FR-CI-010 | Pre-pulled image bundle (`gcpemu images save/load`) for air-gapped runners. | C |
+| FR-CI-010 | Pre-pulled image bundle (`groundfog images save/load`) for air-gapped runners. | C |
 
 Illustrative workflow:
 
 ```yaml
-- uses: gcpemu/setup-gcpemu@v1
+- uses: groundfog/setup-groundfog@v1
   with:
     services: gke,lb,cdn,dns,ar,gcs,pubsub,sql,iam,nat
     seed: test/emu-seed.yaml
@@ -750,7 +750,7 @@ Runs from one OpenTofu root module and one Helm release, on `ubuntu-24.04` and `
 7. An outbound request from a pod succeeds; after deleting the NAT it fails.
 8. With IAM set to `enforce`, removing `roles/storage.objectAdmin` from the GSA makes step 5 fail with `PERMISSION_DENIED`.
 9. `urlMaps.invalidateCache` on `/*` makes the next static request a `miss`.
-10. `tofu destroy` succeeds and `gcpemu status` shows no leftover containers.
+10. `tofu destroy` succeeds and `groundfog status` shows no leftover containers.
 
 #### 11.2.1 Cloud Run acceptance test
 
@@ -762,7 +762,7 @@ Runs on both architectures in ≤ 5 minutes, apart from the Reference stack, whi
 4. With `containerConcurrency = 1` and `max_instance_count = 2`, three concurrent slow requests get one 429.
 5. The service writes an object to GCS as its `serviceAccount` with no Endpoint override.
 6. A Pub/Sub push subscription delivers to the service with a verifiable OIDC token.
-7. `tofu destroy` succeeds and `gcpemu status` shows no leftover containers.
+7. `tofu destroy` succeeds and `groundfog status` shows no leftover containers.
 
 #### 11.2.2 Compute Engine acceptance test
 
@@ -773,13 +773,13 @@ Runs on both architectures in ≤ 8 minutes, apart from the Reference stack, whi
 3. `gcloud compute ssh --tunnel-through-iap` runs `curl -H Metadata-Flavor:Google` for the default service account's email on a VM and gets the template's service account; with IAM set to `enforce` and `iap.tunnelInstances.accessViaIAP` removed, the tunnel is refused.
 4. A request to a VM's port 80 from outside the proxy ranges is dropped by the firewall rule.
 5. A `cos-stable` VM created with `gcloud compute instances create-with-container` serves its declared container's port through an IAP tunnel.
-6. `tofu destroy` succeeds and `gcpemu status` shows no leftover containers.
+6. `tofu destroy` succeeds and `groundfog status` shows no leftover containers.
 
 ### 11.3 Decisions
 
 | Question | Decision |
 | --- | --- |
-| Product name | Keep `gcpemu` |
+| Product name | Keep `groundfog` |
 | Kubernetes distribution | Each cluster's control plane in its own container (simpler; \~150 MB more RAM per cluster accepted) |
 | Cloud SQL without a container runtime | No: containers only |
 | Default IAM enforcement level | `audit` |
@@ -789,7 +789,7 @@ Runs on both architectures in ≤ 8 minutes, apart from the Reference stack, whi
 | What runs a Cloud Run service | Managed containers scaled by an autoscaler and proxy in the Instance, not Knative (ADR 0041) |
 | How the host reaches a VM | IAP tunnels; external IPs are Recorded (ADR 0042) |
 | Autopilot | In v1.0, Faithful; the Reference stack stays on a Standard cluster unchanged, and Autopilot is accepted by its own test (11.4) |
-| `gcloud builds submit` log streaming without Host mode | Accepted and documented. gcloud reads the log from `https://storage.UNIVERSE_DOMAIN/BUCKET/log-BUILD_ID.txt` and ignores Endpoint overrides, so under the Invalid universe it never reaches the log, and its final poll fails the command even when the Build succeeds; `gcloud builds log` fails the same way. Without Host mode, users pass `--async` or set `options.logging: NONE` in the build config (`--suppress-logs` still reads the log), and read the log with `gcloud storage cat`, the Web console or `logUrl`. Streaming works in Host mode, with `gcpemu env --no-universe`. |
+| `gcloud builds submit` log streaming without Host mode | Accepted and documented. gcloud reads the log from `https://storage.UNIVERSE_DOMAIN/BUCKET/log-BUILD_ID.txt` and ignores Endpoint overrides, so under the Invalid universe it never reaches the log, and its final poll fails the command even when the Build succeeds; `gcloud builds log` fails the same way. Without Host mode, users pass `--async` or set `options.logging: NONE` in the build config (`--suppress-logs` still reads the log), and read the log with `gcloud storage cat`, the Web console or `logUrl`. Streaming works in Host mode, with `groundfog env --no-universe`. |
 
 ### 11.4 Release plan
 

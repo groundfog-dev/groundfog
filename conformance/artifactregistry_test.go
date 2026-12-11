@@ -36,7 +36,7 @@ var artifactRegistryRepos = scenario{
 				RepositoryId: c.Name("repo"),
 				Repository: &artifactregistrypb.Repository{
 					Format:      artifactregistrypb.Repository_DOCKER,
-					Description: "gcpemu Conformance suite",
+					Description: "groundfog Conformance suite",
 					Labels:      c.Labels(),
 				},
 			})

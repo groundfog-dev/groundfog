@@ -107,7 +107,7 @@ beforeEach(() => {
       network: link('global/networks/vpc'),
     },
   ]
-  sink = { enabled: false, status: 503, body: 'gcpemu offline: egress blocked' }
+  sink = { enabled: false, status: 503, body: 'groundfog offline: egress blocked' }
   log = [
     egress('OK'),
     egress(
@@ -356,7 +356,7 @@ it('toggles the offline sink', async () => {
   await user.click(sw)
   await waitFor(() => expect(sw).toHaveAttribute('aria-checked', 'true'))
   expect(writes()).toEqual([{ method: 'PUT', path: '/_emu/v1/nat/sink', body: { enabled: true } }])
-  expect(screen.getByText('503 gcpemu offline: egress blocked')).toBeVisible()
+  expect(screen.getByText('503 groundfog offline: egress blocked')).toBeVisible()
 })
 
 it('creates a router, showing the API’s messages', async () => {

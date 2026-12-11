@@ -343,7 +343,7 @@ func (c *containers) shutdown(cleanupBy time.Time) error {
 }
 
 // ContainerInfo describes one container the instance owns (admin API,
-// `gcpemu status`).
+// `groundfog status`).
 type ContainerInfo struct {
 	Name     string `json:"name"`
 	Service  string `json:"service,omitempty"`

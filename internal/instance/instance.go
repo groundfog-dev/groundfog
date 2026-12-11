@@ -56,8 +56,8 @@ var ErrShutDown = errors.New("Instance shut down")
 // Files written in the instance directory.
 const (
 	EndpointsFile = "endpoints.json"
-	PIDFile       = "gcpemu.pid"
-	LogFile       = "gcpemu.log"
+	PIDFile       = "groundfog.pid"
+	LogFile       = "groundfog.log"
 	StateFile     = "state.db"
 	IDFile        = "instance-id"
 	// AdminTokenFile holds the Admin token while an Instance bound beyond
@@ -174,7 +174,7 @@ func New(cfg *config.Config, factories map[string]Factory, logOut io.Writer) (_ 
 	dataDir := filepath.Join(dir, "data")
 	if cfg.Ephemeral {
 		st = store.NewMemory()
-		tmp, err := os.MkdirTemp("", "gcpemu-"+cfg.Instance+"-")
+		tmp, err := os.MkdirTemp("", "groundfog-"+cfg.Instance+"-")
 		if err != nil {
 			return nil, err
 		}
@@ -316,7 +316,7 @@ func refuseHostMode(cfg *config.Config, goos string, probe func() (hostModeRunti
 // whether it uses the VM relay, or reports false when the runtime cannot
 // be reached within a few seconds. The services network does not exist
 // yet, so the default bridge network stands in for the services network,
-// as in gcpemu doctor; without one the relay is decided off. A variable
+// as in groundfog doctor; without one the relay is decided off. A variable
 // for tests.
 var hostModeProbe = func(setting string) (hostModeRuntime, bool) {
 	cl, err := runtime.Detect()
@@ -492,7 +492,7 @@ func (in *Instance) start(ctx context.Context) error {
 	if in.stopping.Err() != nil {
 		return ErrShutDown
 	}
-	in.Env.Log.Info("gcpemu started", "instance", in.Config.Instance, "id", in.ID, "gateway", in.Env.Endpoints.Get("gateway"), "dir", in.Dir)
+	in.Env.Log.Info("groundfog started", "instance", in.Config.Instance, "id", in.ID, "gateway", in.Env.Endpoints.Get("gateway"), "dir", in.Dir)
 	return nil
 }
 
@@ -512,7 +512,7 @@ func (in *Instance) warnContainerBind(ctx context.Context) {
 }
 
 // warnLoopbackNetmask warns, on macOS, when aliases finds a loopback
-// alias that is not a /32, as earlier versions of `gcpemu loopback
+// alias that is not a /32, as earlier versions of `groundfog loopback
 // install` added (#677). It never fails the start.
 func warnLoopbackNetmask(log *slog.Logger, goos string, aliases func() loopback.AliasState) {
 	if goos == "darwin" && aliases() == loopback.AliasesWide {
@@ -549,7 +549,7 @@ func (in *Instance) mountConsole() {
 
 // setupAdminToken guards the Admin API and the Web console with an Admin
 // token when the gateway is bound beyond loopback (FR-UI-009, ADR 0006):
-// GCPEMU_ADMIN_TOKEN, or a random one, written 0600 to the instance dir.
+// GROUNDFOG_ADMIN_TOKEN, or a random one, written 0600 to the instance dir.
 // On loopback it removes any token file a previous run left behind.
 func (in *Instance) setupAdminToken() error {
 	path := filepath.Join(in.Dir, AdminTokenFile)
@@ -581,7 +581,7 @@ func (in *Instance) AdminToken() string { return in.adminToken }
 func (in *Instance) ConsoleServed() bool { return in.consoleServed }
 
 // writeRuntimeFiles writes the PID file, then endpoints.json, which is what
-// tells clients the Instance is up: `gcpemu stop` waits for the process
+// tells clients the Instance is up: `groundfog stop` waits for the process
 // that the PID file names, so that file has to be there first (#990).
 func (in *Instance) writeRuntimeFiles() error {
 	if err := writeAtomic(filepath.Join(in.Dir, PIDFile), []byte(strconv.Itoa(os.Getpid()))); err != nil {
@@ -794,7 +794,7 @@ func (in *Instance) AdvanceClock(ctx context.Context, d time.Duration) error {
 type ClockState struct {
 	// Now is the emulator time.
 	Now time.Time
-	// Offset is how far `gcpemu time advance` has moved it past its base:
+	// Offset is how far `groundfog time advance` has moved it past its base:
 	// real time, or a Deterministic Instance's own clock.
 	Offset time.Duration
 }
@@ -945,7 +945,7 @@ func (in *Instance) release(st store.Store) error {
 
 // requestStartWait and requestTeardownTime are the limits of a requested
 // shutdown, and requestCleanupBy ends its Cleanup, so that it stays within
-// `gcpemu stop`'s limit (ADRs 0065 and 0078).
+// `groundfog stop`'s limit (ADRs 0065 and 0078).
 var (
 	// teardownGateWait limits how long Teardown waits for the requests
 	// through the API gateway that closing its gate cut off (ADR 0080).
@@ -958,7 +958,7 @@ var (
 	// a healthy runtime's containers being removed (ADR 0078).
 	cleanupTime = 30 * time.Second
 	// requestCleanupBy is how long after a requested shutdown begins the
-	// runtime's Cleanup must end, so that the shutdown stays within `gcpemu
+	// runtime's Cleanup must end, so that the shutdown stays within `groundfog
 	// stop`'s 60s. Cleanup has at least 10s of it after the Start wait and
 	// the rest of Teardown.
 	requestCleanupBy = 55 * time.Second

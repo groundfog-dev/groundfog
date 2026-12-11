@@ -55,7 +55,7 @@ func TestHostMode(t *testing.T) {
 	if st.State != hostmode.StateReady || st.IP == "" {
 		t.Fatalf("host mode = %+v", st)
 	}
-	if env := inst.EnvVars(); env["GCPEMU_HOST_MODE_IP"] != st.IP || env["GCPEMU_CA_FILE"] != inst.Internal().Env.CA.Path() {
+	if env := inst.EnvVars(); env["GROUNDFOG_HOST_MODE_IP"] != st.IP || env["GROUNDFOG_CA_FILE"] != inst.Internal().Env.CA.Path() {
 		t.Errorf("env = %v", env)
 	}
 	dnsAddr := net.JoinHostPort(st.IP, "53")

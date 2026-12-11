@@ -107,7 +107,7 @@ func TestClockShowAndReset(t *testing.T) {
 	nowNear(t, s.Now, time.Now())
 }
 
-// TestResetClearsClockOffset is #1172: `gcpemu reset` makes the Instance
+// TestResetClearsClockOffset is #1172: `groundfog reset` makes the Instance
 // new, and that includes its clock.
 func TestResetClearsClockOffset(t *testing.T) {
 	_, _, admin := startClockInstance(t)

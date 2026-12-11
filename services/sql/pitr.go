@@ -373,7 +373,7 @@ func (s *Service) stageBundle(ctx context.Context, project, src string, base bas
 	if err != nil {
 		return "", newOpError("INTERNAL_ERROR", "stage restore bundle: %v", err)
 	}
-	f, err := os.CreateTemp(dir, "gcpemu-sql-restore-*.tar.gz")
+	f, err := os.CreateTemp(dir, "groundfog-sql-restore-*.tar.gz")
 	if err != nil {
 		return "", newOpError("INTERNAL_ERROR", "stage restore bundle: %v", err)
 	}

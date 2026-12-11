@@ -23,27 +23,27 @@ import (
 // TestContainerizedForwardingRules (#289): in a Containerized Instance a
 // forwarding rule's loopback listener is the container's, which `-p`
 // never reaches, so each rule is also served on a port the container
-// publishes (ADR 0012), and its GCPEMU_LB_* variables (ADR 0013) are the
+// publishes (ADR 0012), and its GROUNDFOG_LB_* variables (ADR 0013) are the
 // host side of it.
 //
 // With the runtime socket a rule takes its own port, published here at
 // another host port, then a free port of --port-range; a rule with none
-// free has no GCPEMU_LB_* variable, `gcpemu doctor` lists it, and it takes a
+// free has no GROUNDFOG_LB_* variable, `groundfog doctor` lists it, and it takes a
 // port once one frees. The loopback listener inside the container keeps
 // answering. Without the socket a rule listens on its own port, which is
 // published at the same host port.
 //
 // It builds the image from the repository's Dockerfile, whose base image
-// comes from the internet, so it runs only with GCPEMU_NET_TESTS=1.
+// comes from the internet, so it runs only with GROUNDFOG_NET_TESTS=1.
 func TestContainerizedForwardingRules(t *testing.T) {
 	emutest.RequireRuntime(t)
-	if os.Getenv("GCPEMU_NET_TESTS") != "1" {
-		t.Skip("GCPEMU_NET_TESTS != 1: building the image pulls its base image")
+	if os.Getenv("GROUNDFOG_NET_TESTS") != "1" {
+		t.Skip("GROUNDFOG_NET_TESTS != 1: building the image pulls its base image")
 	}
 	if _, err := exec.LookPath("docker"); err != nil {
 		t.Skip("docker is not on PATH")
 	}
-	name := fmt.Sprintf("gcpemu-e2e-frules-%d", time.Now().UnixNano())
+	name := fmt.Sprintf("groundfog-e2e-frules-%d", time.Now().UnixNano())
 	image := name + ":test"
 	buildEmulatorImage(t, image)
 
@@ -52,25 +52,25 @@ func TestContainerizedForwardingRules(t *testing.T) {
 		gw := hosttest.RunEmulator(t, name+"-socket", image, "",
 			append(hosttest.SocketArgs(t), "-p", "127.0.0.1:"+own+":8080", "-p", "127.0.0.1:"+rng+":"+rng),
 			"--port-range", rng+"-"+rng)
-		gcpemuEnv := func() string { return hosttest.Docker(t, "exec", name+"-socket", "/gcpemu", "env") }
+		groundfogEnv := func() string { return hosttest.Docker(t, "exec", name+"-socket", "/groundfog", "env") }
 		lb := newLBClient(t, gw)
 		lb.rule("a")
-		for _, v := range []string{"GCPEMU_LB_E2E_FRULES_GLOBAL_A", "GCPEMU_LB_A"} {
-			if got := hosttest.EnvValue(t, gcpemuEnv, v); got != "127.0.0.1:"+own {
+		for _, v := range []string{"GROUNDFOG_LB_E2E_FRULES_GLOBAL_A", "GROUNDFOG_LB_A"} {
+			if got := hosttest.EnvValue(t, groundfogEnv, v); got != "127.0.0.1:"+own {
 				t.Fatalf("%s=%s, want 127.0.0.1:%s", v, got, own)
 			}
 		}
 		answers(t, "127.0.0.1:"+own)
 		lb.rule("b")
-		if got := hosttest.EnvValue(t, gcpemuEnv, "GCPEMU_LB_E2E_FRULES_GLOBAL_B"); got != "127.0.0.1:"+rng {
-			t.Fatalf("GCPEMU_LB_E2E_FRULES_GLOBAL_B=%s, want 127.0.0.1:%s of --port-range", got, rng)
+		if got := hosttest.EnvValue(t, groundfogEnv, "GROUNDFOG_LB_E2E_FRULES_GLOBAL_B"); got != "127.0.0.1:"+rng {
+			t.Fatalf("GROUNDFOG_LB_E2E_FRULES_GLOBAL_B=%s, want 127.0.0.1:%s of --port-range", got, rng)
 		}
 		answers(t, "127.0.0.1:"+rng)
 
 		// The loopback listener still answers inside the container. The
 		// admin API needs the token beyond loopback.
 		req, _ := http.NewRequest(http.MethodGet, "http://"+gw+"/_emu/v1/lb/listeners", nil)
-		req.Header.Set(gateway.AdminTokenHeader, hosttest.Docker(t, "exec", name+"-socket", "/gcpemu", "admin", "token"))
+		req.Header.Set(gateway.AdminTokenHeader, hosttest.Docker(t, "exec", name+"-socket", "/groundfog", "admin", "token"))
 		var ls struct {
 			Listeners []struct {
 				ForwardingRule, Listener string
@@ -90,17 +90,17 @@ func TestContainerizedForwardingRules(t *testing.T) {
 
 		lb.rule("c")
 		time.Sleep(2 * time.Second)
-		if out := gcpemuEnv(); strings.Contains(out, "GCPEMU_LB_C=") || strings.Contains(out, "GCPEMU_LB_E2E_FRULES_GLOBAL_C=") {
-			t.Fatalf("rule c has no free published port, but gcpemu env prints it:\n%s", out)
+		if out := groundfogEnv(); strings.Contains(out, "GROUNDFOG_LB_C=") || strings.Contains(out, "GROUNDFOG_LB_E2E_FRULES_GLOBAL_C=") {
+			t.Fatalf("rule c has no free published port, but groundfog env prints it:\n%s", out)
 		}
-		if out := hosttest.Docker(t, "exec", name+"-socket", "/gcpemu", "doctor"); !strings.Contains(out, "forwardingRules/c (port 8080) has no published port") {
-			t.Errorf("gcpemu doctor does not list rule c:\n%s", out)
+		if out := hosttest.Docker(t, "exec", name+"-socket", "/groundfog", "doctor"); !strings.Contains(out, "forwardingRules/c (port 8080) has no published port") {
+			t.Errorf("groundfog doctor does not list rule c:\n%s", out)
 		}
 		lb.delete("a")
 		hosttest.Eventually(t, 30*time.Second, "rule c takes port "+own, func() bool {
-			out := gcpemuEnv()
-			return strings.Contains(out, "GCPEMU_LB_E2E_FRULES_GLOBAL_C='127.0.0.1:"+own+"'") && !strings.Contains(out, "GCPEMU_LB_A=")
-		}, gcpemuEnv)
+			out := groundfogEnv()
+			return strings.Contains(out, "GROUNDFOG_LB_E2E_FRULES_GLOBAL_C='127.0.0.1:"+own+"'") && !strings.Contains(out, "GROUNDFOG_LB_A=")
+		}, groundfogEnv)
 		answers(t, "127.0.0.1:"+own)
 	})
 
@@ -110,10 +110,10 @@ func TestContainerizedForwardingRules(t *testing.T) {
 			t.Skip("127.0.0.1:8080 is in use on the host")
 		}
 		gw := hosttest.RunEmulator(t, name+"-nosocket", image, "", []string{"-p", "127.0.0.1:8080:8080"})
-		gcpemuEnv := func() string { return hosttest.Docker(t, "exec", name+"-nosocket", "/gcpemu", "env") }
+		groundfogEnv := func() string { return hosttest.Docker(t, "exec", name+"-nosocket", "/groundfog", "env") }
 		newLBClient(t, gw).rule("a")
-		if got := hosttest.EnvValue(t, gcpemuEnv, "GCPEMU_LB_E2E_FRULES_GLOBAL_A"); got != "127.0.0.1:8080" {
-			t.Fatalf("GCPEMU_LB_E2E_FRULES_GLOBAL_A=%s, want 127.0.0.1:8080", got)
+		if got := hosttest.EnvValue(t, groundfogEnv, "GROUNDFOG_LB_E2E_FRULES_GLOBAL_A"); got != "127.0.0.1:8080" {
+			t.Fatalf("GROUNDFOG_LB_E2E_FRULES_GLOBAL_A=%s, want 127.0.0.1:8080", got)
 		}
 		answers(t, "127.0.0.1:8080")
 	})
@@ -126,36 +126,36 @@ func TestContainerizedForwardingRules(t *testing.T) {
 // the other has no Published port, and takes it once the holder goes.
 //
 // Services take Published ports only on a VM runtime, which
-// GCPEMU_VM_RUNTIME=true forces. Neither the rule's nor the Service's
+// GROUNDFOG_VM_RUNTIME=true forces. Neither the rule's nor the Service's
 // Own port is published, so both can only take the range's port.
 //
 // It builds the image from the repository's Dockerfile, whose base image
-// comes from the internet, so it runs only with GCPEMU_NET_TESTS=1.
+// comes from the internet, so it runs only with GROUNDFOG_NET_TESTS=1.
 func TestContainerizedRuleServiceContention(t *testing.T) {
 	emutest.RequireRuntime(t)
-	if os.Getenv("GCPEMU_NET_TESTS") != "1" {
-		t.Skip("GCPEMU_NET_TESTS != 1: building the image pulls its base image")
+	if os.Getenv("GROUNDFOG_NET_TESTS") != "1" {
+		t.Skip("GROUNDFOG_NET_TESTS != 1: building the image pulls its base image")
 	}
 	if _, err := exec.LookPath("docker"); err != nil {
 		t.Skip("docker is not on PATH")
 	}
 	const port = "20420"
 	const addr = "127.0.0.1:" + port
-	name := fmt.Sprintf("gcpemu-e2e-contention-%d", time.Now().UnixNano())
+	name := fmt.Sprintf("groundfog-e2e-contention-%d", time.Now().UnixNano())
 	image := name + ":test"
 	buildEmulatorImage(t, image)
 	gw := hosttest.RunEmulator(t, name, image, "",
-		append(hosttest.SocketArgs(t), "-e", "GCPEMU_VM_RUNTIME=true", "-p", addr+":"+port),
+		append(hosttest.SocketArgs(t), "-e", "GROUNDFOG_VM_RUNTIME=true", "-p", addr+":"+port),
 		"--port-range", port+"-"+port)
-	gcpemuEnv := func() string { return hosttest.Docker(t, "exec", name, "/gcpemu", "env") }
-	doctor := func() string { return hosttest.Docker(t, "exec", name, "/gcpemu", "doctor") }
-	const svcKey = "GCPEMU_GKE_CONTEND_DEFAULT_WEB_8081"
-	// holders reports which of rule and Service web gcpemu env gives the
+	groundfogEnv := func() string { return hosttest.Docker(t, "exec", name, "/groundfog", "env") }
+	doctor := func() string { return hosttest.Docker(t, "exec", name, "/groundfog", "doctor") }
+	const svcKey = "GROUNDFOG_GKE_CONTEND_DEFAULT_WEB_8081"
+	// holders reports which of rule and Service web groundfog env gives the
 	// port, and fails if it gives it to both.
 	holders := func(rule string) (ruleHolds, svcHolds bool) {
 		t.Helper()
-		out := gcpemuEnv()
-		ruleHolds = strings.Contains(out, "GCPEMU_LB_"+strings.ToUpper(rule)+"='"+addr+"'")
+		out := groundfogEnv()
+		ruleHolds = strings.Contains(out, "GROUNDFOG_LB_"+strings.ToUpper(rule)+"='"+addr+"'")
 		svcHolds = strings.Contains(out, svcKey+"='"+addr+"'")
 		if ruleHolds && svcHolds {
 			t.Errorf("rule %s and Service web both hold %s:\n%s", rule, addr, out)
@@ -180,8 +180,8 @@ func TestContainerizedRuleServiceContention(t *testing.T) {
 
 	// 1. A rule takes the port.
 	lb.rule("first")
-	if got := hosttest.EnvValue(t, gcpemuEnv, "GCPEMU_LB_FIRST"); got != addr {
-		t.Fatalf("GCPEMU_LB_FIRST=%s, want %s of --port-range", got, addr)
+	if got := hosttest.EnvValue(t, groundfogEnv, "GROUNDFOG_LB_FIRST"); got != addr {
+		t.Fatalf("GROUNDFOG_LB_FIRST=%s, want %s of --port-range", got, addr)
 	}
 	answers(t, addr)
 
@@ -197,11 +197,11 @@ func TestContainerizedRuleServiceContention(t *testing.T) {
 	if ing := lbIngress(t, k, "web", 0, nil); len(ing) != 0 {
 		t.Errorf("Service web has ingress %v while rule first holds %s, want none", ing, addr)
 	}
-	if out := gcpemuEnv(); strings.Contains(out, svcKey+"=") {
-		t.Errorf("Service web has no published port, but gcpemu env prints it:\n%s", out)
+	if out := groundfogEnv(); strings.Contains(out, svcKey+"=") {
+		t.Errorf("Service web has no published port, but groundfog env prints it:\n%s", out)
 	}
 	if ruleHolds, _ := holders("first"); !ruleHolds {
-		t.Fatalf("rule first no longer holds %s:\n%s", addr, gcpemuEnv())
+		t.Fatalf("rule first no longer holds %s:\n%s", addr, groundfogEnv())
 	}
 
 	// 3. The rule goes; the Service takes the port.
@@ -209,22 +209,22 @@ func TestContainerizedRuleServiceContention(t *testing.T) {
 	hosttest.Eventually(t, 30*time.Second, "Service web takes "+addr, func() bool {
 		_, svcHolds := holders("first")
 		return svcHolds
-	}, gcpemuEnv)
+	}, groundfogEnv)
 	if ing := lbIngress(t, k, "web", 30*time.Second, func(ing []string) bool { return len(ing) > 0 }); len(ing) != 1 || ing[0] != "127.0.0.1" {
 		t.Fatalf("ingress %v, want [127.0.0.1]", ing)
 	}
 	getWeb(t, addr)
 
-	// 4. A new rule finds it taken: no GCPEMU_LB_SECOND, and doctor lists it.
+	// 4. A new rule finds it taken: no GROUNDFOG_LB_SECOND, and doctor lists it.
 	lb.rule("second")
-	hosttest.Eventually(t, 30*time.Second, "gcpemu doctor lists rule second", func() bool {
+	hosttest.Eventually(t, 30*time.Second, "groundfog doctor lists rule second", func() bool {
 		return strings.Contains(doctor(), "forwardingRules/second (port 8080) has no published port")
 	}, doctor)
-	if out := gcpemuEnv(); strings.Contains(out, "GCPEMU_LB_SECOND=") {
-		t.Fatalf("rule second has no free published port, but gcpemu env prints it:\n%s", out)
+	if out := groundfogEnv(); strings.Contains(out, "GROUNDFOG_LB_SECOND=") {
+		t.Fatalf("rule second has no free published port, but groundfog env prints it:\n%s", out)
 	}
 	if _, svcHolds := holders("second"); !svcHolds {
-		t.Fatalf("Service web no longer holds %s:\n%s", addr, gcpemuEnv())
+		t.Fatalf("Service web no longer holds %s:\n%s", addr, groundfogEnv())
 	}
 
 	// 5. The Service goes; the rule takes the port.
@@ -232,7 +232,7 @@ func TestContainerizedRuleServiceContention(t *testing.T) {
 	hosttest.Eventually(t, 30*time.Second, "rule second takes "+addr, func() bool {
 		ruleHolds, _ := holders("second")
 		return ruleHolds
-	}, gcpemuEnv)
+	}, groundfogEnv)
 	// The rule's backend service has no backends, so it answers 503, where
 	// Service web answered 200.
 	hosttest.Eventually(t, 30*time.Second, "a 503 from rule second at "+addr, func() bool {

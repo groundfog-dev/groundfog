@@ -129,13 +129,13 @@ var resourceRE = regexp.MustCompile(`(?m)^resource\s+"(google_[a-z0-9_]+)"`)
 // TestOpenTofu is the OpenTofu acceptance (SRS 11.1, IF-001): every
 // module in tofu/ is applied, planned again (no changes allowed) and
 // destroyed with the google and google-beta providers at the current and
-// previous minor version. The provider block is what `gcpemu tofu-provider`
+// previous minor version. The provider block is what `groundfog tofu-provider`
 // prints. plan, apply and destroy run behind an Escape guard, so an
 // Escaped request fails the module; the escape-guard subtest proves that
 // the guard catches one.
 //
-// GCPEMU_TOFU_PROVIDERS narrows the matrix: "google-beta" (both minors),
-// "google@8.6.0" or "google@8.6.0,google-beta@8.5.0". GCPEMU_TOFU_MODULES
+// GROUNDFOG_TOFU_PROVIDERS narrows the matrix: "google-beta" (both minors),
+// "google@8.6.0" or "google@8.6.0,google-beta@8.5.0". GROUNDFOG_TOFU_MODULES
 // picks modules ("lb,dns").
 func TestOpenTofu(t *testing.T) {
 	checkModules(t)
@@ -150,7 +150,7 @@ func TestOpenTofu(t *testing.T) {
 		t.Fatal(err)
 	}
 	modules := sortedKeys(resourceTypes)
-	if v := os.Getenv("GCPEMU_TOFU_MODULES"); v != "" {
+	if v := os.Getenv("GROUNDFOG_TOFU_MODULES"); v != "" {
 		modules = strings.Split(v, ",")
 	}
 	var in initer // tofu init shares the plugin cache
@@ -184,7 +184,7 @@ func TestOpenTofu(t *testing.T) {
 			}
 		})
 	}
-	resp, err := http.Get("http://" + e.vars["GCPEMU_GATEWAY"] + "/_emu/v1/ready")
+	resp, err := http.Get("http://" + e.vars["GROUNDFOG_GATEWAY"] + "/_emu/v1/ready")
 	if err != nil || resp.StatusCode != 200 {
 		t.Errorf("ready after the modules: %v %v", resp, err)
 	}
@@ -233,12 +233,12 @@ func (p provider) minor() string {
 	return parts[0] + "." + parts[1]
 }
 
-// providerMatrix returns the providers of GCPEMU_TOFU_PROVIDERS (default
+// providerMatrix returns the providers of GROUNDFOG_TOFU_PROVIDERS (default
 // "google,google-beta"): a bare name stands for the latest release of its
 // current minor and of the previous one, name@X.Y.Z for that release.
 func providerMatrix(t *testing.T) []provider {
 	t.Helper()
-	spec := os.Getenv("GCPEMU_TOFU_PROVIDERS")
+	spec := os.Getenv("GROUNDFOG_TOFU_PROVIDERS")
 	if spec == "" {
 		spec = "google,google-beta"
 	}
@@ -246,7 +246,7 @@ func providerMatrix(t *testing.T) []provider {
 	for _, s := range strings.Split(spec, ",") {
 		name, version, pinned := strings.Cut(strings.TrimSpace(s), "@")
 		if name != "google" && name != "google-beta" {
-			t.Fatalf("GCPEMU_TOFU_PROVIDERS: %q is not google or google-beta, optionally @X.Y.Z", s)
+			t.Fatalf("GROUNDFOG_TOFU_PROVIDERS: %q is not google or google-beta, optionally @X.Y.Z", s)
 		}
 		if pinned {
 			out = append(out, provider{name, version})
@@ -280,7 +280,7 @@ func registryVersions(t *testing.T, name string) [][3]int {
 	} else {
 		b, rerr := os.ReadFile(saved)
 		if rerr != nil || json.Unmarshal(b, &list) != nil {
-			t.Fatalf("provider versions of %s (pin versions in GCPEMU_TOFU_PROVIDERS to skip the lookup): %v", name, err)
+			t.Fatalf("provider versions of %s (pin versions in GROUNDFOG_TOFU_PROVIDERS to skip the lookup): %v", name, err)
 		}
 		t.Logf("provider versions of %s: %v; using the cached list in %s", name, err, saved)
 	}
@@ -348,7 +348,7 @@ func versionString(v [3]int) string { return fmt.Sprintf("%d.%d.%d", v[0], v[1],
 // the provider block, and canaryHost where the provider then sends it.
 const (
 	canaryEndpoint = "dns_custom_endpoint"
-	canaryHost     = "dns.gcpemu.invalid"
+	canaryHost     = "dns.groundfog.invalid"
 )
 
 // canary plans a module that reads a DNS zone through a provider block

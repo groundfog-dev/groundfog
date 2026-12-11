@@ -137,8 +137,8 @@ func TestAutopilotNodeProvisioning(t *testing.T) {
 	took := time.Since(start)
 	t.Logf("pods running on a new node after %v (NFR-PERF-010: 30 s)", took.Round(time.Second))
 	// A loaded runner can miss the target without a regression, so it is
-	// only enforced with GCPEMU_PERF_TESTS=1 (ADR 0017, #797).
-	if took > 30*time.Second && os.Getenv("GCPEMU_PERF_TESTS") == "1" {
+	// only enforced with GROUNDFOG_PERF_TESTS=1 (ADR 0017, #797).
+	if took > 30*time.Second && os.Getenv("GROUNDFOG_PERF_TESTS") == "1" {
 		t.Errorf("NFR-PERF-010: pods ran on a new node after %v (> 30 s)", took)
 	}
 	if n := len(e.apNodes()); n != 2 {

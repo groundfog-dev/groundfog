@@ -285,16 +285,16 @@ func (b *lockedBuffer) String() string {
 func TestWithLogOutput(t *testing.T) {
 	var buf lockedBuffer
 	emutest.Start(t, []string{"gcs"}, emutest.WithLogOutput(&buf))
-	if !strings.Contains(buf.String(), "gcpemu started") {
+	if !strings.Contains(buf.String(), "groundfog started") {
 		t.Fatalf("log output = %q, want the start line", buf.String())
 	}
 }
 
-// TestLogDir: with GCPEMU_TEST_LOG_DIR set, the Instance's log goes to a
+// TestLogDir: with GROUNDFOG_TEST_LOG_DIR set, the Instance's log goes to a
 // file in that dir named after the test, which outlives the test (#1147).
 func TestLogDir(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("GCPEMU_TEST_LOG_DIR", dir)
+	t.Setenv("GROUNDFOG_TEST_LOG_DIR", dir)
 	t.Run("sub/test", func(t *testing.T) {
 		emutest.Start(t, []string{"gcs"})
 	})
@@ -307,7 +307,7 @@ func TestLogDir(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(b), "gcpemu started") {
+	if !strings.Contains(string(b), "groundfog started") {
 		t.Fatalf("%s = %q, want the start line", logs[0], b)
 	}
 }

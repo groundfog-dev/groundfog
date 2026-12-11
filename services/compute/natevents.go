@@ -20,7 +20,7 @@ import (
 // NAT egress proxy → emulator event channel. The in-container agent posts
 // connection events (NAT translations seen by conntrack, connections the
 // proxy drops, and --offline sink attempts) to
-// POST /compute/v1/_gcpemu/natEvents through the services network;
+// POST /compute/v1/_groundfog/natEvents through the services network;
 // requests carry a per-process token. Translations and drops of covered
 // sources are logged in Cloud Logging JSON shape when the NAT's logConfig
 // filter asks for them (FR-NAT-004); every egress attempt goes to the
@@ -30,8 +30,8 @@ import (
 
 const (
 	nsNatSink     = "compute/natsink"
-	natEventsPath = "/compute/v1/_gcpemu/natEvents"
-	natTokenHdr   = "X-Gcpemu-Nat-Token"
+	natEventsPath = "/compute/v1/_groundfog/natEvents"
+	natTokenHdr   = "X-Groundfog-Nat-Token"
 )
 
 // natEvent is one connection event from the NAT egress proxy's Sidecar agent.

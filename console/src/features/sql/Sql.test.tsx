@@ -91,7 +91,7 @@ beforeEach(() => {
     backups: [],
   }
   fake.info.services = ['iam', 'sql', 'secrets']
-  fake.env = { GCPEMU_SQL_MAIN: '127.0.0.1:54321' }
+  fake.env = { GROUNDFOG_SQL_MAIN: '127.0.0.1:54321' }
   const write = (type: string, fn?: (b: Record<string, unknown>) => void) =>
     (async ({ request }: { request: Request }) => {
       const body = await record(request)
@@ -561,7 +561,7 @@ it('runs queries read-only by default and shows each statement’s rows', async 
     sqlStatement: 'BEGIN READ ONLY;\nSELECT * FROM items\n;\nCOMMIT;',
     rowLimit: '1000',
     partialResultMode: 'ALLOW_PARTIAL_RESULT',
-    application: 'gcpemu-console',
+    application: 'groundfog-console',
   })
 
   // Unticked, the statements run as written; an error stops them.

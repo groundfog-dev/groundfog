@@ -135,7 +135,7 @@ func TestClusterDeleteWaitsForCutOffNodeRemoval(t *testing.T) {
 		t.Fatal(err)
 	}
 	key := rec.key()
-	node := "gcpemu-i1-gke-c-id1-n1"
+	node := "groundfog-i1-gke-c-id1-n1"
 	docker := newSlowRemove(t, node, map[string]string{runtime.LabelInstance: "i1", runtime.LabelService: "gke", runtime.LabelResource: key})
 	np := netplane.New(docker.m, func() map[string]string { return nil }, "127.0.0.1", slog.Default())
 	t.Cleanup(func() { np.Close(context.Background()) })

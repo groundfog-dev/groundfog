@@ -36,12 +36,12 @@ import (
 
 const (
 	agentName      = "build-agent"
-	agentConfigEnv = "GCPEMU_BUILD_AGENT"
+	agentConfigEnv = "GROUNDFOG_BUILD_AGENT"
 	// registryPort is the registry proxy's port at the agent's address.
 	registryPort = 5000
 )
 
-// agentConfig is passed to the agent as JSON in GCPEMU_BUILD_AGENT.
+// agentConfig is passed to the agent as JSON in GROUNDFOG_BUILD_AGENT.
 type agentConfig struct {
 	// Emu is the base URL of the agent's emulator endpoints.
 	Emu string `json:"emu"`
@@ -78,7 +78,7 @@ func runAgent(ctx context.Context, _ []string) error {
 		if err != nil {
 			return err
 		}
-		log := &frontend.UpstreamLog{Prefix: "gcpemu agent " + agentName + ": Workload front-end relay"}
+		log := &frontend.UpstreamLog{Prefix: "groundfog agent " + agentName + ": Workload front-end relay"}
 		go func() { _ = frontend.Relay(feL, cfg.Frontend, frontend.RelayLog(log)) }()
 	}
 	upstream := cfg.DNS
@@ -120,7 +120,7 @@ type challengeWriter struct{ http.ResponseWriter }
 
 func (w *challengeWriter) WriteHeader(code int) {
 	if code == http.StatusUnauthorized && strings.HasPrefix(w.Header().Get("WWW-Authenticate"), "Bearer ") {
-		w.Header().Set("WWW-Authenticate", `Basic realm="gcpemu"`)
+		w.Header().Set("WWW-Authenticate", `Basic realm="groundfog"`)
 	}
 	w.ResponseWriter.WriteHeader(code)
 }

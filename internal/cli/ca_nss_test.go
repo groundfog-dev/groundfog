@@ -41,7 +41,7 @@ func TestNSSPlan(t *testing.T) {
 	present := map[string]bool{filepath.Join(home, ".mozilla/firefox/a.default"): true}
 	h := trustHost{goos: "linux", home: home, lookPath: func(string) bool { return true }, fileExists: fileExists,
 		nssCerts: func(db, nick string) int {
-			if nick == "gcpemu-x" && present[db] {
+			if nick == "groundfog-x" && present[db] {
 				return 1
 			}
 			return 0
@@ -60,11 +60,11 @@ func TestNSSPlan(t *testing.T) {
 	plan, note := nssPlan(h, "x", c, nssInstall)
 	want := `mkdir -p ~/.pki/nssdb
 certutil -N -d sql:~/.pki/nssdb --empty-password
-certutil -A -d sql:~/.pki/nssdb -n gcpemu-x -t C,, -a
-certutil -D -d sql:~/.mozilla/firefox/a.default -n gcpemu-x
-certutil -A -d sql:~/.mozilla/firefox/a.default -n gcpemu-x -t C,, -a
-certutil -A -d sql:~/snap/firefox/common/.mozilla/firefox/b.default -n gcpemu-x -t C,, -a
-certutil -A -d sql:~/.var/app/org.mozilla.firefox/.mozilla/firefox/c.default -n gcpemu-x -t C,, -a`
+certutil -A -d sql:~/.pki/nssdb -n groundfog-x -t C,, -a
+certutil -D -d sql:~/.mozilla/firefox/a.default -n groundfog-x
+certutil -A -d sql:~/.mozilla/firefox/a.default -n groundfog-x -t C,, -a
+certutil -A -d sql:~/snap/firefox/common/.mozilla/firefox/b.default -n groundfog-x -t C,, -a
+certutil -A -d sql:~/.var/app/org.mozilla.firefox/.mozilla/firefox/c.default -n groundfog-x -t C,, -a`
 	if got := strs(plan); got != want || note != "" {
 		t.Fatalf("install = %q (note %q), want\n%s", got, note, want)
 	}
@@ -72,18 +72,18 @@ certutil -A -d sql:~/.var/app/org.mozilla.firefox/.mozilla/firefox/c.default -n 
 		t.Error("add step does not read the CA from stdin")
 	}
 	plan, _ = nssPlan(h, "x", c, nssUninstall)
-	if got := strs(plan); got != "certutil -D -d sql:~/.mozilla/firefox/a.default -n gcpemu-x" {
+	if got := strs(plan); got != "certutil -D -d sql:~/.mozilla/firefox/a.default -n groundfog-x" {
 		t.Errorf("uninstall = %q", got)
 	}
 	plan, _ = nssPlan(h, "x", c, nssReplace)
-	if got := strs(plan); got != "certutil -D -d sql:~/.mozilla/firefox/a.default -n gcpemu-x\ncertutil -A -d sql:~/.mozilla/firefox/a.default -n gcpemu-x -t C,, -a" {
+	if got := strs(plan); got != "certutil -D -d sql:~/.mozilla/firefox/a.default -n groundfog-x\ncertutil -A -d sql:~/.mozilla/firefox/a.default -n groundfog-x -t C,, -a" {
 		t.Errorf("replace = %q", got)
 	}
 
 	sudo := h
 	sudo.nssUser = "alice"
 	plan, _ = nssPlan(sudo, "x", c, nssUninstall)
-	if got := strs(plan); got != "sudo -u alice certutil -D -d sql:~/.mozilla/firefox/a.default -n gcpemu-x" {
+	if got := strs(plan); got != "sudo -u alice certutil -D -d sql:~/.mozilla/firefox/a.default -n groundfog-x" {
 		t.Errorf("as sudo user = %q", got)
 	}
 
@@ -112,12 +112,12 @@ func TestNSSPlanSandboxedChromium(t *testing.T) {
 	}
 	home := t.TempDir()
 	sandboxed := []string{"snap/chromium/current/.pki/nssdb", ".var/app/org.chromium.Chromium/.pki/nssdb", ".var/app/com.google.Chrome/.pki/nssdb"}
-	chrome := "mkdir -p ~/.pki/nssdb\ncertutil -N -d sql:~/.pki/nssdb --empty-password\ncertutil -A -d sql:~/.pki/nssdb -n gcpemu-x -t C,, -a"
+	chrome := "mkdir -p ~/.pki/nssdb\ncertutil -N -d sql:~/.pki/nssdb --empty-password\ncertutil -A -d sql:~/.pki/nssdb -n groundfog-x -t C,, -a"
 	h := trustHost{goos: "linux", home: home, lookPath: func(string) bool { return true }, fileExists: fileExists,
 		// The snap's database holds the CA and an earlier one beside it,
 		// the Chrome flatpak's the CA alone.
 		nssCerts: func(db, nick string) int {
-			if nick != "gcpemu-x" {
+			if nick != "groundfog-x" {
 				return 0
 			}
 			switch db {
@@ -155,11 +155,11 @@ func TestNSSPlanSandboxedChromium(t *testing.T) {
 		}
 	}
 	const (
-		snapDel     = "certutil -D -d sql:~/snap/chromium/current/.pki/nssdb -n gcpemu-x"
-		snapAdd     = "certutil -A -d sql:~/snap/chromium/current/.pki/nssdb -n gcpemu-x -t C,, -a"
-		chromiumAdd = "certutil -A -d sql:~/.var/app/org.chromium.Chromium/.pki/nssdb -n gcpemu-x -t C,, -a"
-		chromeDel   = "certutil -D -d sql:~/.var/app/com.google.Chrome/.pki/nssdb -n gcpemu-x"
-		chromeAdd   = "certutil -A -d sql:~/.var/app/com.google.Chrome/.pki/nssdb -n gcpemu-x -t C,, -a"
+		snapDel     = "certutil -D -d sql:~/snap/chromium/current/.pki/nssdb -n groundfog-x"
+		snapAdd     = "certutil -A -d sql:~/snap/chromium/current/.pki/nssdb -n groundfog-x -t C,, -a"
+		chromiumAdd = "certutil -A -d sql:~/.var/app/org.chromium.Chromium/.pki/nssdb -n groundfog-x -t C,, -a"
+		chromeDel   = "certutil -D -d sql:~/.var/app/com.google.Chrome/.pki/nssdb -n groundfog-x"
+		chromeAdd   = "certutil -A -d sql:~/.var/app/com.google.Chrome/.pki/nssdb -n groundfog-x -t C,, -a"
 	)
 	plan, _ := nssPlan(h, "x", c, nssInstall)
 	want := strings.Join([]string{chrome, snapDel, snapDel, snapAdd, chromiumAdd, chromeDel, chromeAdd}, "\n")
@@ -196,7 +196,7 @@ func planOf(plan []trustStep, _ string) []trustStep { return plan }
 // Chrome's database and trusts the CA everywhere (the Chromium snap's and
 // the Firefox profiles' too), rotate replaces it and uninstall removes it.
 func TestNSSTrust(t *testing.T) {
-	// The certutil on Windows is Microsoft's, not NSS's; gcpemu uses NSS
+	// The certutil on Windows is Microsoft's, not NSS's; groundfog uses NSS
 	// only on Linux.
 	if runtime.GOOS != "linux" {
 		t.Skip("NSS trust is Linux-only")
@@ -247,15 +247,15 @@ func TestNSSTrust(t *testing.T) {
 	// trusted returns the DER of the CA trusted in db with "C,,".
 	trusted := func(db nssDB) []byte {
 		out, err := exec.Command("certutil", "-L", "-d", db.arg()).Output()
-		if err != nil || !strings.Contains(string(out), "gcpemu-test") {
+		if err != nil || !strings.Contains(string(out), "groundfog-test") {
 			return nil
 		}
 		for _, l := range strings.Split(string(out), "\n") {
-			if f := strings.Fields(l); len(f) == 2 && f[0] == "gcpemu-test" && f[1] != "C,," {
+			if f := strings.Fields(l); len(f) == 2 && f[0] == "groundfog-test" && f[1] != "C,," {
 				t.Errorf("%s: trust %q", db.what, f[1])
 			}
 		}
-		der, _ := exec.Command("certutil", "-L", "-d", db.arg(), "-n", "gcpemu-test", "-r").Output()
+		der, _ := exec.Command("certutil", "-L", "-d", db.arg(), "-n", "groundfog-test", "-r").Output()
 		return der
 	}
 
@@ -270,7 +270,7 @@ func TestNSSTrust(t *testing.T) {
 	if err := c.Rotate("test"); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := exec.Command("certutil", "-D", "-d", dbs[untrusted].arg(), "-n", "gcpemu-test").CombinedOutput(); err != nil {
+	if out, err := exec.Command("certutil", "-D", "-d", dbs[untrusted].arg(), "-n", "groundfog-test").CombinedOutput(); err != nil {
 		t.Fatalf("certutil -D: %v\n%s", err, out)
 	}
 	run(nssReplace)
@@ -284,28 +284,28 @@ func TestNSSTrust(t *testing.T) {
 	}
 
 	// An earlier CA of the instance beside the current one, as an older
-	// gcpemu could leave it: install keeps only the current one (#1174).
+	// groundfog could leave it: install keeps only the current one (#1174).
 	earlier, err := ca.Load(t.TempDir(), "test")
 	if err != nil {
 		t.Fatal(err)
 	}
-	add := exec.Command("certutil", "-A", "-d", dbs[0].arg(), "-n", "gcpemu-test", "-t", "C,,", "-a")
+	add := exec.Command("certutil", "-A", "-d", dbs[0].arg(), "-n", "groundfog-test", "-t", "C,,", "-a")
 	add.Stdin = bytes.NewReader(earlier.PEM())
 	if out, err := add.CombinedOutput(); err != nil {
 		t.Fatalf("certutil -A: %v\n%s", err, out)
 	}
-	if n := nssCerts(dbs[0].dir, "gcpemu-test"); n != 2 {
-		t.Fatalf("%s holds %d gcpemu-test certificates, want 2", dbs[0].what, n)
+	if n := nssCerts(dbs[0].dir, "groundfog-test"); n != 2 {
+		t.Fatalf("%s holds %d groundfog-test certificates, want 2", dbs[0].what, n)
 	}
 	run(nssInstall)
-	if n := nssCerts(dbs[0].dir, "gcpemu-test"); n != 1 || !bytes.Equal(trusted(dbs[0]), c.Certificate().Raw) {
-		t.Errorf("%s holds %d gcpemu-test certificates after install, want only the current CA", dbs[0].what, n)
+	if n := nssCerts(dbs[0].dir, "groundfog-test"); n != 1 || !bytes.Equal(trusted(dbs[0]), c.Certificate().Raw) {
+		t.Errorf("%s holds %d groundfog-test certificates after install, want only the current CA", dbs[0].what, n)
 	}
 
 	run(nssUninstall)
 	for _, d := range dbs {
-		if n := nssCerts(d.dir, "gcpemu-test"); n != 0 {
-			t.Errorf("%s holds %d gcpemu-test certificates after uninstall", d.what, n)
+		if n := nssCerts(d.dir, "groundfog-test"); n != 0 {
+			t.Errorf("%s holds %d groundfog-test certificates after uninstall", d.what, n)
 		}
 		if trusted(d) != nil {
 			t.Errorf("%s still trusts the CA after uninstall", d.what)
@@ -325,13 +325,13 @@ func TestNSSPlanRemovesEveryCopy(t *testing.T) {
 	db := filepath.Join(home, ".pki/nssdb")
 	h := trustHost{goos: "linux", home: home, lookPath: func(string) bool { return true }, fileExists: func(string) bool { return true },
 		nssCerts: func(d, nick string) int {
-			if d == db && nick == "gcpemu-x" {
+			if d == db && nick == "groundfog-x" {
 				return 3
 			}
 			return 0
 		}}
-	dels := strings.Repeat("certutil -D -d sql:"+db+" -n gcpemu-x\n", 3)
-	readd := dels + "certutil -A -d sql:" + db + " -n gcpemu-x -t C,, -a"
+	dels := strings.Repeat("certutil -D -d sql:"+db+" -n groundfog-x\n", 3)
+	readd := dels + "certutil -A -d sql:" + db + " -n groundfog-x -t C,, -a"
 	for mode, want := range map[nssMode]string{
 		nssInstall:   readd,
 		nssReplace:   readd,

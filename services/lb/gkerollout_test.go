@@ -305,7 +305,7 @@ func TestGKERolloutWaitsForLB(t *testing.T) {
 	// the Kubernetes Service is admitted without the gate. The API server
 	// takes up the changed webhook a moment later, so dry runs are sent
 	// until one goes to the unreachable URL.
-	k.do("PATCH", "/apis/admissionregistration.k8s.io/v1/mutatingwebhookconfigurations/gcpemu-neg-readiness-gate", "application/json-patch+json",
+	k.do("PATCH", "/apis/admissionregistration.k8s.io/v1/mutatingwebhookconfigurations/groundfog-neg-readiness-gate", "application/json-patch+json",
 		[]byte(`[{"op":"replace","path":"/webhooks/0/clientConfig/url","value":"https://127.0.0.1:1/unreachable"}]`))
 	pod, _ := json.Marshal(map[string]any{"apiVersion": "v1", "kind": "Pod",
 		"metadata": map[string]any{"name": "ungated", "labels": map[string]string{"app": "web"}},

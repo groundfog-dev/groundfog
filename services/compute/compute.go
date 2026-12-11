@@ -223,7 +223,7 @@ func (s *Service) ResetDone() { s.routeUnreachable(context.Background()) }
 // non-root path verbatim. gcloud defines no api_endpoint_overrides
 // property for servicenetworking (`gcloud services vpc-peerings` always
 // calls servicenetworking.googleapis.com), so none is exported for it;
-// OpenTofu (service_networking_custom_endpoint, see `gcpemu tofu-provider`)
+// OpenTofu (service_networking_custom_endpoint, see `groundfog tofu-provider`)
 // and the Go client (/servicenetworking/ base path) can be pointed at it.
 func (s *Service) EnvVars(gateway string, endpoints map[string]string) map[string]string {
 	return map[string]string{

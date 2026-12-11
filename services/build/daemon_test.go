@@ -227,7 +227,7 @@ func TestBuildDaemonCache(t *testing.T) {
 }
 
 // On a runtime that refuses privileged containers, a Build fails saying
-// so, and the Admin API reports it for gcpemu doctor.
+// so, and the Admin API reports it for groundfog doctor.
 func TestBuildDaemonRefused(t *testing.T) {
 	e := start(t)
 	svc, _ := e.inst.Internal().Env.Lookup("build")

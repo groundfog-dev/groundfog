@@ -1,5 +1,5 @@
 // Package config loads emulator configuration with the precedence
-// flags > env (GCPEMU_*) > gcpemu.yaml > defaults (FR-CORE-010).
+// flags > env (GROUNDFOG_*) > groundfog.yaml > defaults (FR-CORE-010).
 package config
 
 import (
@@ -27,7 +27,7 @@ const (
 )
 
 // Config is the full emulator configuration. Field `env` tags name the
-// GCPEMU_* variable; `yaml` tags name the gcpemu.yaml key.
+// GROUNDFOG_* variable; `yaml` tags name the groundfog.yaml key.
 type Config struct {
 	Instance         string            `yaml:"instance" env:"INSTANCE"`
 	DataDir          string            `yaml:"dataDir" env:"DATA_DIR"`
@@ -55,10 +55,10 @@ type Config struct {
 	NATReject bool `yaml:"natReject" env:"NAT_REJECT"`
 	// NATSinkResponse is the response the --offline NAT sink returns to
 	// HTTP requests (FR-NAT-005): "STATUS" or "STATUS:BODY"; default
-	// "503:gcpemu offline: egress blocked".
+	// "503:groundfog offline: egress blocked".
 	NATSinkResponse string `yaml:"natSinkResponse" env:"NAT_SINK_RESPONSE"`
 	// DefaultProject is the project ID the metadata server reports
-	// (FR-IAM-008); empty means "gcpemu-project".
+	// (FR-IAM-008); empty means "groundfog-project".
 	DefaultProject string `yaml:"defaultProject" env:"DEFAULT_PROJECT"`
 	// MetadataServiceAccount is the metadata server's default service
 	// account email; empty means the project's default compute SA.
@@ -112,7 +112,7 @@ type Config struct {
 	// protocol to Linked Instances, over mutual TLS and only to Instances
 	// it paired with, except for Pairing requests (ADR 0027).
 	LinkBind []string `yaml:"linkBind" env:"LINK_BIND"`
-	// LinkDiscover lists link addresses (host, or host:port) that `gcpemu
+	// LinkDiscover lists link addresses (host, or host:port) that `groundfog
 	// link discover` asks besides browsing mDNS, for container networks and
 	// CI, where multicast usually doesn't cross bridges (ADR 0027).
 	LinkDiscover []string `yaml:"linkDiscover" env:"LINK_DISCOVER"`
@@ -155,8 +155,8 @@ type Config struct {
 	// containers. Only emutest sets it: it has no flag, env var or config
 	// key.
 	NoRegistryRelay bool `yaml:"-" env:"-"`
-	// Build configures Cloud Build: the build: section of gcpemu.yaml and
-	// the GCPEMU_BUILD_* variables.
+	// Build configures Cloud Build: the build: section of groundfog.yaml and
+	// the GROUNDFOG_BUILD_* variables.
 	Build BuildConfig `yaml:"build" env:"BUILD"`
 }
 
@@ -167,17 +167,17 @@ type BuildConfig struct {
 	Concurrency int `yaml:"concurrency" env:"CONCURRENCY"`
 }
 
-// GKEMaxNodesSetting names the flag, variable and gcpemu.yaml key that
+// GKEMaxNodesSetting names the flag, variable and groundfog.yaml key that
 // set GKEMaxNodes, for messages that tell the user how to raise the limit.
-const GKEMaxNodesSetting = "--gke-max-nodes (GCPEMU_GKE_MAX_NODES, gkeMaxNodes)"
+const GKEMaxNodesSetting = "--gke-max-nodes (GROUNDFOG_GKE_MAX_NODES, gkeMaxNodes)"
 
-// GKEImageGCFreeSpaceSetting names the flag, variable and gcpemu.yaml key
+// GKEImageGCFreeSpaceSetting names the flag, variable and groundfog.yaml key
 // that set GKEImageGCFreeSpace.
-const GKEImageGCFreeSpaceSetting = "--gke-image-gc-free-space (GCPEMU_GKE_IMAGE_GC_FREE_SPACE, gkeImageGcFreeSpace)"
+const GKEImageGCFreeSpaceSetting = "--gke-image-gc-free-space (GROUNDFOG_GKE_IMAGE_GC_FREE_SPACE, gkeImageGcFreeSpace)"
 
-// GKEImageGCBackingPathSetting names the flag, variable and gcpemu.yaml
+// GKEImageGCBackingPathSetting names the flag, variable and groundfog.yaml
 // key that set GKEImageGCBackingPath.
-const GKEImageGCBackingPathSetting = "--gke-image-gc-backing-path (GCPEMU_GKE_IMAGE_GC_BACKING_PATH, gkeImageGcBackingPath)"
+const GKEImageGCBackingPathSetting = "--gke-image-gc-backing-path (GROUNDFOG_GKE_IMAGE_GC_BACKING_PATH, gkeImageGcBackingPath)"
 
 // DefaultGKEImageGCFreeSpace is GKEImageGCFreeSpace when it is not set.
 const DefaultGKEImageGCFreeSpace = 10 << 30
@@ -274,24 +274,24 @@ func Defaults() Config {
 }
 
 // StateHome returns the base directory for instance data dirs:
-// $XDG_STATE_HOME/gcpemu when set, otherwise %LOCALAPPDATA%\gcpemu on
-// Windows (ADR 0008) and ~/.local/state/gcpemu elsewhere.
+// $XDG_STATE_HOME/groundfog when set, otherwise %LOCALAPPDATA%\groundfog on
+// Windows (ADR 0008) and ~/.local/state/groundfog elsewhere.
 func StateHome() string { return stateHome(runtime.GOOS) }
 
 func stateHome(goos string) string {
 	if d := os.Getenv("XDG_STATE_HOME"); d != "" {
-		return filepath.Join(d, "gcpemu")
+		return filepath.Join(d, "groundfog")
 	}
 	if goos == "windows" {
 		if d := os.Getenv("LOCALAPPDATA"); d != "" {
-			return filepath.Join(d, "gcpemu")
+			return filepath.Join(d, "groundfog")
 		}
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return filepath.Join(os.TempDir(), "gcpemu")
+		return filepath.Join(os.TempDir(), "groundfog")
 	}
-	return filepath.Join(home, ".local", "state", "gcpemu")
+	return filepath.Join(home, ".local", "state", "groundfog")
 }
 
 // InstanceDir returns the data dir: the explicit one, or one per instance.
@@ -450,14 +450,14 @@ func overlayStruct(dv, sv reflect.Value, set map[string]bool, prefix string) {
 	}
 }
 
-// LoadEnv overlays GCPEMU_* environment variables onto c.
+// LoadEnv overlays GROUNDFOG_* environment variables onto c.
 func (c *Config) LoadEnv(getenv func(string) string) error {
-	return loadEnv(reflect.ValueOf(c).Elem(), "GCPEMU_", getenv)
+	return loadEnv(reflect.ValueOf(c).Elem(), "GROUNDFOG_", getenv)
 }
 
 // loadEnv overlays the variables named prefix plus each field's env tag
 // onto the struct dv; a nested section's fields take its tag and "_" as
-// their prefix (GCPEMU_BUILD_CONCURRENCY).
+// their prefix (GROUNDFOG_BUILD_CONCURRENCY).
 func loadEnv(dv reflect.Value, prefix string, getenv func(string) string) error {
 	t := dv.Type()
 	for i := 0; i < t.NumField(); i++ {
@@ -613,17 +613,17 @@ func (c *Config) Validate() error {
 	switch strings.ToLower(c.VMRuntime) {
 	case "", "auto", "true", "false":
 	default:
-		return fmt.Errorf("invalid --vm-runtime (GCPEMU_VM_RUNTIME, vmRuntime) %q (want auto, true or false)", c.VMRuntime)
+		return fmt.Errorf("invalid --vm-runtime (GROUNDFOG_VM_RUNTIME, vmRuntime) %q (want auto, true or false)", c.VMRuntime)
 	}
 	switch strings.ToLower(c.LoopbackAliases) {
 	case "", "auto", "true", "false":
 	default:
-		return fmt.Errorf("invalid --loopback-aliases (GCPEMU_LOOPBACK_ALIASES, loopbackAliases) %q (want auto, true or false)", c.LoopbackAliases)
+		return fmt.Errorf("invalid --loopback-aliases (GROUNDFOG_LOOPBACK_ALIASES, loopbackAliases) %q (want auto, true or false)", c.LoopbackAliases)
 	}
 	switch strings.ToLower(c.Containerized) {
 	case "", "auto", "true", "false":
 	default:
-		return fmt.Errorf("invalid --containerized (GCPEMU_CONTAINERIZED, containerized) %q (want auto, true or false)", c.Containerized)
+		return fmt.Errorf("invalid --containerized (GROUNDFOG_CONTAINERIZED, containerized) %q (want auto, true or false)", c.Containerized)
 	}
 	for name, p := range c.Ports {
 		if p < 0 || p > 65535 {
@@ -649,7 +649,7 @@ func (c *Config) Validate() error {
 		return err
 	}
 	if c.Build.Concurrency < 1 {
-		return fmt.Errorf("invalid --build-concurrency (GCPEMU_BUILD_CONCURRENCY, build.concurrency) %d (want at least 1)", c.Build.Concurrency)
+		return fmt.Errorf("invalid --build-concurrency (GROUNDFOG_BUILD_CONCURRENCY, build.concurrency) %d (want at least 1)", c.Build.Concurrency)
 	}
 	if c.GKEMaxNodes < 1 {
 		return fmt.Errorf("invalid %s %d (want at least 1)", GKEMaxNodesSetting, c.GKEMaxNodes)
@@ -663,7 +663,7 @@ func (c *Config) Validate() error {
 		}
 	}
 	if c.AdminToken != "" && len(c.AdminToken) < MinAdminTokenLen {
-		return fmt.Errorf("GCPEMU_ADMIN_TOKEN is %d characters; use at least %d", len(c.AdminToken), MinAdminTokenLen)
+		return fmt.Errorf("GROUNDFOG_ADMIN_TOKEN is %d characters; use at least %d", len(c.AdminToken), MinAdminTokenLen)
 	}
 	if !IsLoopback(c.Bind) && c.IAMMode == IAMOff && !c.Insecure {
 		return fmt.Errorf("refusing to bind %s with IAM off; pass --i-understand-this-is-insecure", c.Bind)

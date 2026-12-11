@@ -27,7 +27,7 @@ func ValidID(id string) bool {
 
 // Number derives a stable 12-digit project number from the ID.
 func Number(id string) int64 {
-	h := sha256.Sum256([]byte("gcpemu-project:" + id))
+	h := sha256.Sum256([]byte("groundfog-project:" + id))
 	n := binary.BigEndian.Uint64(h[:8]) % 900_000_000_000
 	return int64(n) + 100_000_000_000
 }

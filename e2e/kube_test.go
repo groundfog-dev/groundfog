@@ -132,7 +132,7 @@ func (k *kube) apply(obj map[string]any) {
 	md := obj["metadata"].(map[string]any)
 	ns, _ := md["namespace"].(string)
 	b, _ := json.Marshal(obj)
-	path := objPath(obj["kind"].(string), ns, md["name"].(string)) + "?fieldManager=gcpemu-e2e&force=true"
+	path := objPath(obj["kind"].(string), ns, md["name"].(string)) + "?fieldManager=groundfog-e2e&force=true"
 	// Retry briefly: CRDs and webhooks may still be settling right after
 	// an install.
 	var code int

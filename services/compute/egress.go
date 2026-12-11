@@ -238,11 +238,11 @@ func (g *egressProxy) startLocked(ctx context.Context, rt *runtime.Manager) erro
 		Cmd:        []string{},
 		Env: []string{
 			agent.EnvVar + "=" + natAgentName,
-			"GCPEMU_NAT_REPORT=" + report,
-			"GCPEMU_NAT_TOKEN=" + g.s.sinkToken(),
-			"GCPEMU_NAT_NETWORK=" + g.network,
-			fmt.Sprintf("GCPEMU_NAT_SINK_PORT=%d", natSinkPort),
-			"GCPEMU_NAT_SINK_RESPONSE=" + g.s.env.Config.NATSinkResponse,
+			"GROUNDFOG_NAT_REPORT=" + report,
+			"GROUNDFOG_NAT_TOKEN=" + g.s.sinkToken(),
+			"GROUNDFOG_NAT_NETWORK=" + g.network,
+			fmt.Sprintf("GROUNDFOG_NAT_SINK_PORT=%d", natSinkPort),
+			"GROUNDFOG_NAT_SINK_RESPONSE=" + g.s.env.Config.NATSinkResponse,
 		},
 		Labels:   rt.Labels("compute", g.network, natRole),
 		Hostname: "nat-egress-proxy",
@@ -457,31 +457,31 @@ func (s *Service) natRules(g *egressProxy, nets []*vpcNet) (string, error) {
 	fmt.Fprintf(&b, "ip route replace default via %s dev \"$EXT\"\n", g.extGW)
 	b.WriteString(s.pub.Script())
 	pubDests := s.pub.Dests()
-	b.WriteString("iptables -N GCPEMU-FWD 2>/dev/null || true\n")
-	b.WriteString("iptables -t nat -N GCPEMU-POST 2>/dev/null || true\n")
-	b.WriteString("iptables -t nat -N GCPEMU-PRE 2>/dev/null || true\n")
-	b.WriteString("iptables -C FORWARD -j GCPEMU-FWD 2>/dev/null || iptables -I FORWARD -j GCPEMU-FWD\n")
-	b.WriteString("iptables -t nat -C POSTROUTING -j GCPEMU-POST 2>/dev/null || iptables -t nat -I POSTROUTING -j GCPEMU-POST\n")
-	b.WriteString("iptables -t nat -C PREROUTING -j GCPEMU-PRE 2>/dev/null || iptables -t nat -I PREROUTING -j GCPEMU-PRE\n")
-	b.WriteString("iptables-restore --noflush <<EOF\n*filter\n:GCPEMU-FWD - [0:0]\n:GCPEMU-DROP - [0:0]\n-F GCPEMU-FWD\n-F GCPEMU-DROP\n")
-	b.WriteString("-A GCPEMU-FWD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n")
-	b.WriteString("-A GCPEMU-FWD ! -o $EXT -j ACCEPT\n")
+	b.WriteString("iptables -N GROUNDFOG-FWD 2>/dev/null || true\n")
+	b.WriteString("iptables -t nat -N GROUNDFOG-POST 2>/dev/null || true\n")
+	b.WriteString("iptables -t nat -N GROUNDFOG-PRE 2>/dev/null || true\n")
+	b.WriteString("iptables -C FORWARD -j GROUNDFOG-FWD 2>/dev/null || iptables -I FORWARD -j GROUNDFOG-FWD\n")
+	b.WriteString("iptables -t nat -C POSTROUTING -j GROUNDFOG-POST 2>/dev/null || iptables -t nat -I POSTROUTING -j GROUNDFOG-POST\n")
+	b.WriteString("iptables -t nat -C PREROUTING -j GROUNDFOG-PRE 2>/dev/null || iptables -t nat -I PREROUTING -j GROUNDFOG-PRE\n")
+	b.WriteString("iptables-restore --noflush <<EOF\n*filter\n:GROUNDFOG-FWD - [0:0]\n:GROUNDFOG-DROP - [0:0]\n-F GROUNDFOG-FWD\n-F GROUNDFOG-DROP\n")
+	b.WriteString("-A GROUNDFOG-FWD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n")
+	b.WriteString("-A GROUNDFOG-FWD ! -o $EXT -j ACCEPT\n")
 	b.WriteString(dropVMs)
 	for _, c := range cov {
-		fmt.Fprintf(&b, "-A GCPEMU-FWD -s %s -o $EXT -j ACCEPT\n", c.cidr)
+		fmt.Fprintf(&b, "-A GROUNDFOG-FWD -s %s -o $EXT -j ACCEPT\n", c.cidr)
 	}
-	b.WriteString("-A GCPEMU-FWD -o $EXT -j GCPEMU-DROP\n")
+	b.WriteString("-A GROUNDFOG-FWD -o $EXT -j GROUNDFOG-DROP\n")
 	if s.env.Config.NATReject {
-		b.WriteString("-A GCPEMU-DROP -p tcp -j REJECT --reject-with tcp-reset\n")
-		b.WriteString("-A GCPEMU-DROP -j REJECT --reject-with icmp-net-unreachable\n")
+		b.WriteString("-A GROUNDFOG-DROP -p tcp -j REJECT --reject-with tcp-reset\n")
+		b.WriteString("-A GROUNDFOG-DROP -j REJECT --reject-with icmp-net-unreachable\n")
 	} else {
-		b.WriteString("-A GCPEMU-DROP -j DROP\n")
+		b.WriteString("-A GROUNDFOG-DROP -j DROP\n")
 	}
-	b.WriteString("COMMIT\n*nat\n:GCPEMU-POST - [0:0]\n:GCPEMU-PRE - [0:0]\n-F GCPEMU-POST\n-F GCPEMU-PRE\n")
+	b.WriteString("COMMIT\n*nat\n:GROUNDFOG-POST - [0:0]\n:GROUNDFOG-PRE - [0:0]\n-F GROUNDFOG-POST\n-F GROUNDFOG-PRE\n")
 	// Workloads are translated onto their port blocks (FR-NAT-003); the
 	// rest (other protocols) are masqueraded.
 	b.WriteString(snatVMs)
-	b.WriteString("-A GCPEMU-POST -o $EXT -j MASQUERADE\n")
+	b.WriteString("-A GROUNDFOG-POST -o $EXT -j MASQUERADE\n")
 	// Intra-VPC traffic is source-NATed to the proxy so replies return
 	// through it regardless of the destination's default route.
 	var internal []string
@@ -489,26 +489,26 @@ func (s *Service) natRules(g *egressProxy, nets []*vpcNet) (string, error) {
 		internal = append(internal, st.ranges()...)
 	}
 	for _, r := range internal {
-		fmt.Fprintf(&b, "-A GCPEMU-POST -d %s ! -s %s -j MASQUERADE\n", r, r)
+		fmt.Fprintf(&b, "-A GROUNDFOG-POST -d %s ! -s %s -j MASQUERADE\n", r, r)
 	}
 	if s.sinkOn.Load() {
 		for _, c := range cov {
 			for _, in := range internal {
-				fmt.Fprintf(&b, "-A GCPEMU-PRE -s %s -d %s -j RETURN\n", c.cidr, in)
+				fmt.Fprintf(&b, "-A GROUNDFOG-PRE -s %s -d %s -j RETURN\n", c.cidr, in)
 			}
 			// The load balancer and the External address pools are
 			// emulated, not the internet: their addresses take their
 			// Public routes, via the Edge relay or unreachable (ADR 0055,
 			// ADR 0059).
 			for _, d := range pubDests {
-				fmt.Fprintf(&b, "-A GCPEMU-PRE -s %s -d %s -j RETURN\n", c.cidr, d)
+				fmt.Fprintf(&b, "-A GROUNDFOG-PRE -s %s -d %s -j RETURN\n", c.cidr, d)
 			}
-			fmt.Fprintf(&b, "-A GCPEMU-PRE -s %s -p tcp -j REDIRECT --to-ports %d\n", c.cidr, natSinkPort)
+			fmt.Fprintf(&b, "-A GROUNDFOG-PRE -s %s -p tcp -j REDIRECT --to-ports %d\n", c.cidr, natSinkPort)
 		}
 	}
 	b.WriteString("COMMIT\nEOF\n")
 	b.WriteString(limitVMs)
 	// Drop logging is best effort: a kernel without NFLOG still enforces.
-	fmt.Fprintf(&b, "iptables -I GCPEMU-DROP -m conntrack --ctstate NEW -j NFLOG --nflog-group %d 2>/dev/null || echo 'NFLOG unavailable: NAT drops are not logged' >&2\n", natDropGroup)
+	fmt.Fprintf(&b, "iptables -I GROUNDFOG-DROP -m conntrack --ctstate NEW -j NFLOG --nflog-group %d 2>/dev/null || echo 'NFLOG unavailable: NAT drops are not logged' >&2\n", natDropGroup)
 	return b.String(), nil
 }

@@ -14,15 +14,15 @@ import (
 func TestWriteHostsBlock(t *testing.T) {
 	var b bytes.Buffer
 	_ = writeHostsBlock(&b, "dev", hostmode.Status{IP: "172.18.0.5", Hosts: []string{"pubsub.googleapis.com", "us-docker.pkg.dev"}})
-	want := "# BEGIN gcpemu dev (host mode)\n172.18.0.5\tpubsub.googleapis.com\n172.18.0.5\tus-docker.pkg.dev\n# END gcpemu dev\n"
+	want := "# BEGIN groundfog dev (host mode)\n172.18.0.5\tpubsub.googleapis.com\n172.18.0.5\tus-docker.pkg.dev\n# END groundfog dev\n"
 	if b.String() != want {
 		t.Errorf("block =\n%s", b.String())
 	}
 }
 
-// TestEnvTrust checks `gcpemu env` (FR-CORE-004): GCPEMU_CA_FILE always,
+// TestEnvTrust checks `groundfog env` (FR-CORE-004): GROUNDFOG_CA_FILE always,
 // SSL_CERT_FILE with --trust pointing at a bundle of system roots plus the
-// CA; and `gcpemu hosts` without host mode.
+// CA; and `groundfog hosts` without host mode.
 func TestEnvTrust(t *testing.T) {
 	inst := emutest.Start(t, []string{"gcs"})
 	run := func(args ...string) (string, string, error) {
@@ -38,7 +38,7 @@ func TestEnvTrust(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "export GCPEMU_CA_FILE='"+inst.Internal().Env.CA.Path()+"'") || strings.Contains(out, "SSL_CERT_FILE") {
+	if !strings.Contains(out, "export GROUNDFOG_CA_FILE='"+inst.Internal().Env.CA.Path()+"'") || strings.Contains(out, "SSL_CERT_FILE") {
 		t.Errorf("env =\n%s", out)
 	}
 	if !strings.Contains(out, "export STORAGE_EMULATOR_HOST=") {

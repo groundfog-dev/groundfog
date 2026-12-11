@@ -16,12 +16,12 @@
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 
 ARG TARGETARCH
-COPY --chmod=0755 gcpemu-linux-${TARGETARCH} /gcpemu
+COPY --chmod=0755 groundfog-linux-${TARGETARCH} /groundfog
 
 # Listeners must be reachable from outside the container. IAM stays in
 # audit mode, and the Web console is not served beyond loopback.
-ENV GCPEMU_BIND=0.0.0.0 \
-    GCPEMU_DATA_DIR=/data
+ENV GROUNDFOG_BIND=0.0.0.0 \
+    GROUNDFOG_DATA_DIR=/data
 
 # Created owned by the nonroot user; mount a volume here to keep state.
 WORKDIR /data
@@ -29,7 +29,7 @@ WORKDIR /data
 # API gateway, gcs, pubsub, ar, dns, metadata.
 EXPOSE 4562 4443 8085 4561 5353/tcp 5353/udp 8988
 
-HEALTHCHECK --interval=5s --timeout=5s --start-period=60s CMD ["/gcpemu", "status", "--ready"]
+HEALTHCHECK --interval=5s --timeout=5s --start-period=60s CMD ["/groundfog", "status", "--ready"]
 
-ENTRYPOINT ["/gcpemu"]
+ENTRYPOINT ["/groundfog"]
 CMD ["start"]

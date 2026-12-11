@@ -52,7 +52,7 @@ import (
 // the stored aliases at start, follows port changes and releases the
 // aliases of deleted Services.
 //
-// Admin API: GET /_emu/v1/host/services (`gcpemu status`, `gcpemu doctor`).
+// Admin API: GET /_emu/v1/host/services (`groundfog status`, `groundfog doctor`).
 
 const (
 	// nsHostSvcs holds each Service's alias: CLUSTERKEY/NAMESPACE/NAME →

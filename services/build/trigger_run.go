@@ -247,7 +247,7 @@ func parseBuildConfig(name string, data []byte) (*cloudbuildpb.Build, error) {
 }
 
 // configFile is where the Build config fetcher copies the file it reads.
-const configFile = "/.gcpemu-config"
+const configFile = "/.groundfog-config"
 
 // readGitFile reads a file of a public Git repository at revision (the
 // default branch when empty), cloning it in a container as fetchGit

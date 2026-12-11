@@ -96,14 +96,14 @@ var tools = map[string]pinned{
 
 func cacheDir(t *testing.T) string {
 	t.Helper()
-	if d := os.Getenv("GCPEMU_COMPAT_CACHE"); d != "" {
+	if d := os.Getenv("GROUNDFOG_COMPAT_CACHE"); d != "" {
 		return d
 	}
 	d, err := os.UserCacheDir()
 	if err != nil {
 		t.Fatal(err)
 	}
-	return filepath.Join(d, "gcpemu-compat")
+	return filepath.Join(d, "groundfog-compat")
 }
 
 // tool returns the path of a pinned tool, downloading it once.
@@ -185,13 +185,13 @@ func onPath(t *testing.T, name string) string {
 }
 
 // missing skips a test whose client toolchain is missing or fails to
-// install, or fails it under GCPEMU_COMPAT_REQUIRE=1, which the Linux CI
+// install, or fails it under GROUNDFOG_COMPAT_REQUIRE=1, which the Linux CI
 // jobs set so that a broken setup step can't quietly drop a client (ADR
 // 0025).
 func missing(t *testing.T, format string, args ...any) {
 	t.Helper()
-	if os.Getenv("GCPEMU_COMPAT_REQUIRE") == "1" {
-		t.Fatalf(format+" (GCPEMU_COMPAT_REQUIRE=1)", args...)
+	if os.Getenv("GROUNDFOG_COMPAT_REQUIRE") == "1" {
+		t.Fatalf(format+" (GROUNDFOG_COMPAT_REQUIRE=1)", args...)
 	}
 	t.Skipf(format, args...)
 }

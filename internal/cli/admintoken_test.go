@@ -15,11 +15,11 @@ import (
 	"groundfog.dev/internal/instance"
 )
 
-// TestAdminTokenCLI is FR-UI-009: gcpemu commands send the Admin token
+// TestAdminTokenCLI is FR-UI-009: groundfog commands send the Admin token
 // from the instance dir, `admin token` prints it and `console` opens a URL
 // that carries it.
 func TestAdminTokenCLI(t *testing.T) {
-	t.Setenv("GCPEMU_ADMIN_TOKEN", "")
+	t.Setenv("GROUNDFOG_ADMIN_TOKEN", "")
 	tok := strings.Repeat("t", config.MinAdminTokenLen)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get(gateway.AdminTokenHeader) != tok {
@@ -65,11 +65,11 @@ func TestAdminTokenCLI(t *testing.T) {
 		t.Errorf("console: err %v, opened %q", err, opened)
 	}
 
-	// GCPEMU_ADMIN_TOKEN serves when there is no token file.
+	// GROUNDFOG_ADMIN_TOKEN serves when there is no token file.
 	_ = os.Remove(tokFile)
-	t.Setenv("GCPEMU_ADMIN_TOKEN", tok)
+	t.Setenv("GROUNDFOG_ADMIN_TOKEN", tok)
 	if out, err := run("fault", "list"); err != nil || !strings.Contains(out, "rules") {
-		t.Errorf("fault list with GCPEMU_ADMIN_TOKEN: %q %v", out, err)
+		t.Errorf("fault list with GROUNDFOG_ADMIN_TOKEN: %q %v", out, err)
 	}
 	if _, err := run("admin", "token"); err == nil || !strings.Contains(err.Error(), "loopback") {
 		t.Errorf("admin token without a token file: %v", err)
@@ -106,7 +106,7 @@ func TestPrintAdminToken(t *testing.T) {
 	}
 	out.Reset()
 	printAdminToken(&out, &config.Config{AdminToken: tok}, "0.0.0.0:4562", tok, true)
-	if strings.Contains(out.String(), tok) || !strings.Contains(out.String(), "GCPEMU_ADMIN_TOKEN") {
+	if strings.Contains(out.String(), tok) || !strings.Contains(out.String(), "GROUNDFOG_ADMIN_TOKEN") {
 		t.Errorf("configured token must not be printed:\n%s", out.String())
 	}
 	out.Reset()

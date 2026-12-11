@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// runLogs runs `gcpemu logs args...` on the data directory dir.
+// runLogs runs `groundfog logs args...` on the data directory dir.
 func runLogs(t *testing.T, dir string, args ...string) (string, error) {
 	t.Helper()
 	cmd := New(nil)
@@ -32,9 +32,9 @@ func writeLogs(t *testing.T, dir string, files map[string]string) {
 func TestLogsPrintsOldFilesOldestFirst(t *testing.T) {
 	dir := t.TempDir()
 	writeLogs(t, dir, map[string]string{
-		"gcpemu.log.3": "three\n",
-		"gcpemu.log.1": "one\n",
-		"gcpemu.log":   "current\n",
+		"groundfog.log.3": "three\n",
+		"groundfog.log.1": "one\n",
+		"groundfog.log":   "current\n",
 	})
 	out, err := runLogs(t, dir)
 	if err != nil {
@@ -48,8 +48,8 @@ func TestLogsPrintsOldFilesOldestFirst(t *testing.T) {
 func TestLogsFiltersByServiceInBothFormats(t *testing.T) {
 	dir := t.TempDir()
 	writeLogs(t, dir, map[string]string{
-		"gcpemu.log.2": "level=INFO msg=a service=gcs\nlevel=INFO msg=b service=pubsub\n",
-		"gcpemu.log":   `{"msg":"c","service":"gcs"}` + "\n" + `{"msg":"d","service":"sql"}` + "\n",
+		"groundfog.log.2": "level=INFO msg=a service=gcs\nlevel=INFO msg=b service=pubsub\n",
+		"groundfog.log":   `{"msg":"c","service":"gcs"}` + "\n" + `{"msg":"d","service":"sql"}` + "\n",
 	})
 	out, err := runLogs(t, dir, "gcs")
 	if err != nil {
@@ -63,7 +63,7 @@ func TestLogsFiltersByServiceInBothFormats(t *testing.T) {
 func TestLogsPrintsALongLineIntact(t *testing.T) {
 	dir := t.TempDir()
 	long := "level=INFO service=gcs msg=" + strings.Repeat("y", 200<<10) + "\n"
-	writeLogs(t, dir, map[string]string{"gcpemu.log.1": long, "gcpemu.log": "last"})
+	writeLogs(t, dir, map[string]string{"groundfog.log.1": long, "groundfog.log": "last"})
 	out, err := runLogs(t, dir, "gcs")
 	if err != nil {
 		t.Fatal(err)
@@ -79,14 +79,14 @@ func TestLogsPrintsALongLineIntact(t *testing.T) {
 func TestLogsWithoutLogFilesFails(t *testing.T) {
 	dir := t.TempDir()
 	_, err := runLogs(t, dir)
-	if !errors.Is(err, os.ErrNotExist) || !strings.Contains(err.Error(), filepath.Join(dir, "gcpemu.log")) {
-		t.Errorf("logs = %v, want the missing gcpemu.log error", err)
+	if !errors.Is(err, os.ErrNotExist) || !strings.Contains(err.Error(), filepath.Join(dir, "groundfog.log")) {
+		t.Errorf("logs = %v, want the missing groundfog.log error", err)
 	}
 }
 
 func TestLogTailAfterRotationReadsFromTheStart(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "gcpemu.log")
-	writeLogs(t, filepath.Dir(path), map[string]string{"gcpemu.log": "level=ERROR msg=\"not ready\"\nError: boom\n"})
+	path := filepath.Join(t.TempDir(), "groundfog.log")
+	writeLogs(t, filepath.Dir(path), map[string]string{"groundfog.log": "level=ERROR msg=\"not ready\"\nError: boom\n"})
 	got := logTail(path, 1<<20, 20)
 	if want := "  level=ERROR msg=\"not ready\"\n  Error: boom"; got != want {
 		t.Errorf("logTail = %q, want %q", got, want)

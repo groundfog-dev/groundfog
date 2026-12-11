@@ -80,9 +80,9 @@ func TestConnectivityAndIAM(t *testing.T) {
 		t.Fatalf("connect without authorized networks: %v", err)
 	}
 	// The published host port is subject to the same rule.
-	hostAddr := inst.EnvVars()["GCPEMU_SQL_CONN"]
+	hostAddr := inst.EnvVars()["GROUNDFOG_SQL_CONN"]
 	if hostAddr == "" {
-		t.Fatalf("GCPEMU_SQL_CONN missing from %v", inst.EnvVars())
+		t.Fatalf("GROUNDFOG_SQL_CONN missing from %v", inst.EnvVars())
 	}
 	hh, hp, _ := net.SplitHostPort(hostAddr)
 	var hostPort int

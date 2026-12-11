@@ -23,7 +23,7 @@ import (
 // carrying a VPC network are not answered with it.
 func testHostServices(t *testing.T, e, priv *env) {
 	if !loopback.Aliases() {
-		t.Skip("needs loopback aliases (sudo gcpemu loopback install)")
+		t.Skip("needs loopback aliases (sudo groundfog loopback install)")
 	}
 	dnsAddr := e.inst.Endpoint("dns")
 	lookup := func(name, network string) (string, int) {

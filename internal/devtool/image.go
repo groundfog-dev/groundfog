@@ -116,7 +116,7 @@ func runImageCheck(args []string) error {
 	})
 }
 
-// runEchoImageCheck checks that a built gcpemu-echo image answers on PORT
+// runEchoImageCheck checks that a built groundfog-echo image answers on PORT
 // (#862).
 func runEchoImageCheck(args []string) error {
 	if len(args) != 1 {

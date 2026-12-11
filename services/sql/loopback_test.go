@@ -93,7 +93,7 @@ func TestLoopbackPerInstance(t *testing.T) {
 }
 
 // TestLoopbackWithoutAliases is ADR 0005 on a host without loopback
-// aliases (macOS before `gcpemu loopback install`): one instance at a
+// aliases (macOS before `groundfog loopback install`): one instance at a
 // time holds 127.0.0.1, a second is refused with FAILED_PRECONDITION
 // naming the fix, and the address passes on once the holder is deleted.
 func TestLoopbackWithoutAliases(t *testing.T) {

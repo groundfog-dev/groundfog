@@ -38,7 +38,7 @@ import (
 // Each listener pipes its connections to the Service's node port on a
 // node's container address, through the VM relay on a VM runtime. The address is reported as the Service's
 // load balancer ingress, and each port as endpoint
-// "gke:<cluster>/<namespace>/<service>/<port>", which `gcpemu env` prints
+// "gke:<cluster>/<namespace>/<service>/<port>", which `groundfog env` prints
 // and the Web console shows. Only TCP ports with a node port are served.
 //
 // A Containerized Instance (ADR 0003) has no host loopback to listen on:
@@ -64,7 +64,7 @@ import (
 // claim (seen on the controller's next sync). A cluster that runs servicelb (lbServicelb) gets the ports served
 // too, but servicelb owns its ingress, which so lists only its nodes.
 
-// lbEndpointPrefix starts the endpoints that print GCPEMU_GKE_* variables.
+// lbEndpointPrefix starts the endpoints that print GROUNDFOG_GKE_* variables.
 const lbEndpointPrefix = lbenv.ServicePrefix
 
 // lbMode is how the host reaches a cluster's LoadBalancer Services.

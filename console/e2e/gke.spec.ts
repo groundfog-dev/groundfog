@@ -119,7 +119,7 @@ test('GKE: a cluster’s lifecycle, Kubernetes objects and actions', async ({
             name: 'echo',
             image: 'rancher/mirrored-library-busybox:1.37.0',
             imagePullPolicy: 'IfNotPresent',
-            command: ['sh', '-c', 'echo hello-from-gcpemu; exec sleep 3600'],
+            command: ['sh', '-c', 'echo hello-from-groundfog; exec sleep 3600'],
           },
         ],
       },
@@ -144,7 +144,7 @@ test('GKE: a cluster’s lifecycle, Kubernetes objects and actions', async ({
   const echo = page.getByTestId('pod').filter({ hasText: 'echo' })
   await expect(echo).toContainText('Running', { timeout: 2 * 60_000 })
   await echo.getByRole('link', { name: 'Logs of echo' }).click()
-  await expect(page.getByLabel('Log', { exact: true })).toContainText('hello-from-gcpemu')
+  await expect(page.getByLabel('Log', { exact: true })).toContainText('hello-from-groundfog')
 
   await tab(page, 'NEGs').click()
   const neg = page.getByTestId('neg')

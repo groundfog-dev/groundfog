@@ -80,11 +80,11 @@ func TestKubeConformance(t *testing.T) {
 }
 
 // kubeConformanceResults returns the directory a failed subtest leaves its
-// Sonobuoy tarball in: $GCPEMU_KUBE_CONFORMANCE_RESULTS, by default
+// Sonobuoy tarball in: $GROUNDFOG_KUBE_CONFORMANCE_RESULTS, by default
 // compat/kube-conformance-results.
 func kubeConformanceResults(t *testing.T) string {
 	t.Helper()
-	d, err := filepath.Abs(cmp.Or(os.Getenv("GCPEMU_KUBE_CONFORMANCE_RESULTS"), "kube-conformance-results"))
+	d, err := filepath.Abs(cmp.Or(os.Getenv("GROUNDFOG_KUBE_CONFORMANCE_RESULTS"), "kube-conformance-results"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -11,8 +11,8 @@ import (
 
 // Admin token transport (FR-UI-009, ADR 0006).
 const (
-	AdminTokenHeader = "X-Gcpemu-Admin-Token"
-	AdminTokenCookie = "gcpemu_admin"
+	AdminTokenHeader = "X-Groundfog-Admin-Token"
+	AdminTokenCookie = "groundfog_admin"
 	// AdminTokenQuery is the console URL parameter that sets the cookie.
 	AdminTokenQuery = "token"
 )
@@ -124,7 +124,7 @@ func (g *Gateway) checkAdmin(w http.ResponseWriter, r *http.Request) bool {
 	w.WriteHeader(http.StatusUnauthorized)
 	_ = json.NewEncoder(w).Encode(map[string]string{
 		"error": "the admin API needs the admin token because the API gateway is bound beyond loopback: send it in the " +
-			AdminTokenHeader + " header (`gcpemu admin token` prints it)",
+			AdminTokenHeader + " header (`groundfog admin token` prints it)",
 	})
 	return false
 }
@@ -144,12 +144,12 @@ func denyConsole(w http.ResponseWriter) {
 
 const consoleDenied = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>gcpemu console: admin token needed</title>
+<title>groundfog console: admin token needed</title>
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem}code{font-size:.9em}</style>
 </head><body>
 <h1>Admin token needed</h1>
 <p>This emulator's API gateway is bound beyond loopback, so the Web console needs its admin token.</p>
-<p>Open the console URL that <code>gcpemu start</code> printed, or run <code>gcpemu console</code> on the emulator's host.
-<code>gcpemu admin token</code> prints the token on its own.</p>
+<p>Open the console URL that <code>groundfog start</code> printed, or run <code>groundfog console</code> on the emulator's host.
+<code>groundfog admin token</code> prints the token on its own.</p>
 </body></html>
 `

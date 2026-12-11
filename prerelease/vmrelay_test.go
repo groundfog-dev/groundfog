@@ -14,8 +14,8 @@ import (
 )
 
 // vmRelay is step 7 of both suites: the VM relay's own tests, which CI
-// runs only on Linux with GCPEMU_VM_RELAY forcing the relay on (#653).
-// With GCPEMU_VM_RELAY cleared, gcpemu on the host must decide the relay
+// runs only on Linux with GROUNDFOG_VM_RELAY forcing the relay on (#653).
+// With GROUNDFOG_VM_RELAY cleared, groundfog on the host must decide the relay
 // is on, not forced, as a user's Instance would (ADR 0056), and
 // every test of the package must pass against the runtime: a skip means
 // it didn't run.
@@ -40,11 +40,11 @@ func relayProbedOn(doctorOut string) error {
 			continue
 		}
 		if status != "[ok  ] " || !strings.HasPrefix(d, "on (") || strings.Contains(d, "forced") {
-			return fmt.Errorf("gcpemu doctor reports the VM relay %s, not on and unforced:\n%s", d, doctorOut)
+			return fmt.Errorf("groundfog doctor reports the VM relay %s, not on and unforced:\n%s", d, doctorOut)
 		}
 		return nil
 	}
-	return fmt.Errorf("gcpemu doctor does not report the VM relay:\n%s", doctorOut)
+	return fmt.Errorf("groundfog doctor does not report the VM relay:\n%s", doctorOut)
 }
 
 // packageFailures reads go test -json's output for a package and says why

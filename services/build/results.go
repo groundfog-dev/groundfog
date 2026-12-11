@@ -70,7 +70,7 @@ func (s *Service) pushImages(ctx context.Context, rt *runtime.Manager, r *liveBu
 		return err
 	}
 	if cfg != nil {
-		dir := "/gcpemu-auth/" + b.GetId()
+		dir := "/groundfog-auth/" + b.GetId()
 		if err := rt.CopyTo(ctx, daemon, "/", []runtime.File{{Name: strings.TrimPrefix(dir, "/") + "/config.json", Mode: 0o600, Data: cfg}}); err != nil {
 			return err
 		}
@@ -211,7 +211,7 @@ func (s *Service) uploadArtifacts(ctx context.Context, rt *runtime.Manager, r *l
 	start := timestamppb.New(s.now())
 	var manifest bytes.Buffer
 	n := 0
-	err := s.withFetcher(ctx, rt, b, vols, runtime.ContainerSpec{Image: agentImage, Entrypoint: []string{"/.gcpemu-unused"}}, func(id string) error {
+	err := s.withFetcher(ctx, rt, b, vols, runtime.ContainerSpec{Image: agentImage, Entrypoint: []string{"/.groundfog-unused"}}, func(id string) error {
 		pr, pw := io.Pipe()
 		go func() { pw.CloseWithError(rt.ArchiveFrom(ctx, id, workspace, pw)) }()
 		defer pr.Close()

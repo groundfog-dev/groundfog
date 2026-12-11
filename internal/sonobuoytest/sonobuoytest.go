@@ -1,5 +1,5 @@
 // Package sonobuoytest runs Kubernetes conformance, Sonobuoy's quick mode,
-// for gcpemu's own tests: the Autopilot acceptance (e2e) on Autopilot
+// for groundfog's own tests: the Autopilot acceptance (e2e) on Autopilot
 // clusters and TestKubeConformance (compat) on Standard clusters.
 //
 // Only the e2e plugin runs, on Standard and Autopilot clusters alike: the systemd-logs

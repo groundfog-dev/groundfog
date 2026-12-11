@@ -9,7 +9,7 @@ it('explains how to enable a disabled Service a deep link points at', async () =
   expect(
     await screen.findByRole('heading', { name: 'Service sql is not enabled on this Instance' }),
   ).toBeInTheDocument()
-  expect(screen.getByText('gcpemu start --services iam,gcs,pubsub,sql')).toBeInTheDocument()
+  expect(screen.getByText('groundfog start --services iam,gcs,pubsub,sql')).toBeInTheDocument()
 })
 
 it('lists only enabled Services in the sidebar, carrying the view state', async () => {

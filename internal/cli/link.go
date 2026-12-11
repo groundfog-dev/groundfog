@@ -19,7 +19,7 @@ import (
 	"groundfog.dev/internal/link"
 )
 
-// linkCmd implements `gcpemu link`: Pairing with other Instances, so that
+// linkCmd implements `groundfog link`: Pairing with other Instances, so that
 // each accepts the other's asserted Principals over a link (ADR 0027).
 func (o *rootOpts) linkCmd() *cobra.Command {
 	root := &cobra.Command{
@@ -37,7 +37,7 @@ func (o *rootOpts) linkCmd() *cobra.Command {
 	return root
 }
 
-// linkPairCmd is `gcpemu link pair`.
+// linkPairCmd is `groundfog link pair`.
 func (o *rootOpts) linkPairCmd() *cobra.Command {
 	var name string
 	var yes bool
@@ -67,11 +67,11 @@ func (o *rootOpts) linkPairCmd() *cobra.Command {
 				fmt.Fprintf(out, "This Instance's CA fingerprint, which the other side will show: %s\n", own)
 			}
 			if !yes {
-				if err := confirm(cmd, "Pair with it? Check the fingerprint with its owner; `gcpemu link requests` there shows this Instance's."); err != nil {
+				if err := confirm(cmd, "Pair with it? Check the fingerprint with its owner; `groundfog link requests` there shows this Instance's."); err != nil {
 					return err
 				}
 			}
-			fmt.Fprintf(out, "Waiting for Instance %q to approve: run `gcpemu link approve` there.\n", id.Name)
+			fmt.Fprintf(out, "Waiting for Instance %q to approve: run `groundfog link approve` there.\n", id.Name)
 			var p link.Link
 			body := map[string]string{"address": addr, "fingerprint": id.Fingerprint, "name": name}
 			if err := o.linkCall(cmd, http.MethodPost, "/_emu/v1/links", body, link.DefaultApprovalTimeout+30*time.Second, &p); err != nil {
@@ -86,14 +86,14 @@ func (o *rootOpts) linkPairCmd() *cobra.Command {
 	return cmd
 }
 
-// linkDiscoverCmd is `gcpemu link discover`.
+// linkDiscoverCmd is `groundfog link discover`.
 func (o *rootOpts) linkDiscoverCmd() *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
 		Use:   "discover",
 		Short: "List the Instances on the LAN that advertise their --link-bind, and those at --link-discover addresses",
 		Long: "Browses the LAN over mDNS/DNS-SD for Instances started with --link-bind, and asks the Instances\n" +
-			"at the --link-discover addresses who they are. It pairs nothing: `gcpemu link pair NAME` asks one\n" +
+			"at the --link-discover addresses who they are. It pairs nothing: `groundfog link pair NAME` asks one\n" +
 			"of them to pair, which its owner still approves.",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -189,12 +189,12 @@ func (o *rootOpts) discoveredByName(cmd *cobra.Command, arg string) (*link.Disco
 		}
 		return nil, fmt.Errorf("%d Discovered Instances are named %q: name one of %s", len(names), arg, strings.Join(names, ", "))
 	case strings.Contains(arg, "@"):
-		return nil, fmt.Errorf("no Discovered Instance is named %q; `gcpemu link discover` lists them", arg)
+		return nil, fmt.Errorf("no Discovered Instance is named %q; `groundfog link discover` lists them", arg)
 	}
 	return nil, nil
 }
 
-// linkListCmd is `gcpemu link list`.
+// linkListCmd is `groundfog link list`.
 func (o *rootOpts) linkListCmd() *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
@@ -215,7 +215,7 @@ func (o *rootOpts) linkListCmd() *cobra.Command {
 				return json.NewEncoder(out).Encode(r)
 			}
 			if len(r.Links) == 0 {
-				fmt.Fprintln(out, "no links; pair with another Instance with `gcpemu link pair`")
+				fmt.Fprintln(out, "no links; pair with another Instance with `groundfog link pair`")
 				return nil
 			}
 			tw := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
@@ -253,7 +253,7 @@ func (o *rootOpts) linkListCmd() *cobra.Command {
 	return cmd
 }
 
-// linkUnpairCmd is `gcpemu link unpair`.
+// linkUnpairCmd is `groundfog link unpair`.
 func (o *rootOpts) linkUnpairCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "unpair NAME",
@@ -300,7 +300,7 @@ func printRequest(w io.Writer, r link.Request) {
 	}
 }
 
-// linkRequestsCmd is `gcpemu link requests`.
+// linkRequestsCmd is `groundfog link requests`.
 func (o *rootOpts) linkRequestsCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "requests",
@@ -325,7 +325,7 @@ func (o *rootOpts) linkRequestsCmd() *cobra.Command {
 	}
 }
 
-// linkApproveCmd is `gcpemu link approve`.
+// linkApproveCmd is `groundfog link approve`.
 func (o *rootOpts) linkApproveCmd() *cobra.Command {
 	var name string
 	var yes bool
@@ -347,7 +347,7 @@ func (o *rootOpts) linkApproveCmd() *cobra.Command {
 			}
 			switch {
 			case len(args) > 0 && len(picked) == 0:
-				return fmt.Errorf("no Pairing request %q is waiting; `gcpemu link requests` lists them", args[0])
+				return fmt.Errorf("no Pairing request %q is waiting; `groundfog link requests` lists them", args[0])
 			case len(picked) == 0:
 				fmt.Fprintln(out, "no Pairing requests are waiting")
 				return nil
@@ -376,7 +376,7 @@ func (o *rootOpts) linkApproveCmd() *cobra.Command {
 	return cmd
 }
 
-// linkRejectCmd is `gcpemu link reject`.
+// linkRejectCmd is `groundfog link reject`.
 func (o *rootOpts) linkRejectCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "reject REQUEST",
@@ -392,7 +392,7 @@ func (o *rootOpts) linkRejectCmd() *cobra.Command {
 	}
 }
 
-// linkShareCmd is `gcpemu link share`.
+// linkShareCmd is `groundfog link share`.
 func (o *rootOpts) linkShareCmd() *cobra.Command {
 	var with string
 	cmd := &cobra.Command{
@@ -407,7 +407,7 @@ func (o *rootOpts) linkShareCmd() *cobra.Command {
 			if with != "" {
 				to = fmt.Sprintf("link %q", with)
 			}
-			fmt.Fprintf(cmd.OutOrStdout(), "Shared Project %s with %s; delegate it there with `gcpemu link delegate %s --to NAME`.\n", args[0], to, args[0])
+			fmt.Fprintf(cmd.OutOrStdout(), "Shared Project %s with %s; delegate it there with `groundfog link delegate %s --to NAME`.\n", args[0], to, args[0])
 			return nil
 		},
 	}
@@ -415,7 +415,7 @@ func (o *rootOpts) linkShareCmd() *cobra.Command {
 	return cmd
 }
 
-// linkUnshareCmd is `gcpemu link unshare`.
+// linkUnshareCmd is `groundfog link unshare`.
 func (o *rootOpts) linkUnshareCmd() *cobra.Command {
 	var with string
 	cmd := &cobra.Command{
@@ -438,7 +438,7 @@ func (o *rootOpts) linkUnshareCmd() *cobra.Command {
 	return cmd
 }
 
-// linkDelegateCmd is `gcpemu link delegate`.
+// linkDelegateCmd is `groundfog link delegate`.
 func (o *rootOpts) linkDelegateCmd() *cobra.Command {
 	var to string
 	cmd := &cobra.Command{
@@ -463,7 +463,7 @@ func (o *rootOpts) linkDelegateCmd() *cobra.Command {
 	return cmd
 }
 
-// linkUndelegateCmd is `gcpemu link undelegate`.
+// linkUndelegateCmd is `groundfog link undelegate`.
 func (o *rootOpts) linkUndelegateCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "undelegate PROJECT",
@@ -515,7 +515,7 @@ func confirm(cmd *cobra.Command, question string) error {
 
 // printLinkedFrontends lists the Load balancing frontends of the Linked Instances
 // a front Instance delegates to, from GET /_emu/v1/links/lb-frontends, at
-// the --lb-bind addresses `gcpemu env` names (#715), and each link it
+// the --lb-bind addresses `groundfog env` names (#715), and each link it
 // could not ask.
 func printLinkedFrontends(out io.Writer, b []byte) {
 	var r struct{ Links []link.LinkFrontends }

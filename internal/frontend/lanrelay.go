@@ -41,7 +41,7 @@ type lanRelay interface {
 }
 
 // LANRelayName names the LAN front-end relay's container,
-// gcpemu-<id>-gfe-lan.
+// groundfog-<id>-gfe-lan.
 const LANRelayName = "gfe-lan"
 
 // relayRetry are the waits between runtime checks after a transient

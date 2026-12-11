@@ -302,8 +302,8 @@ func TestGKE(t *testing.T) {
 	t.Logf("cluster create → RUNNING took %v", took)
 	// NFR-PERF-003 targets an otherwise idle runner; under `go test -race
 	// ./...` the host is loaded, so the bound is only enforced with
-	// GCPEMU_PERF_TESTS=1 (the CI perf job), as for Cloud SQL.
-	if took > 60*time.Second && os.Getenv("GCPEMU_PERF_TESTS") == "1" {
+	// GROUNDFOG_PERF_TESTS=1 (the CI perf job), as for Cloud SQL.
+	if took > 60*time.Second && os.Getenv("GROUNDFOG_PERF_TESTS") == "1" {
 		t.Errorf("NFR-PERF-003: create took %v (> 60 s)", took)
 	}
 	c, err := cm.GetCluster(ctx, &containerpb.GetClusterRequest{Name: parent + "/clusters/c1"})
@@ -633,7 +633,7 @@ sleep 1; done`
 	}
 }
 
-// testRealGoogleAPIs is issue #427: a pod labelled gcpemu.dev/googleapis=real
+// testRealGoogleAPIs is issue #427: a pod labelled groundfog.dev/googleapis=real
 // (and so the containers it starts, which inherit its resolv.conf) resolves
 // *.googleapis.com through Cloud DNS on the cluster's network, as on GCP,
 // instead of to the emulator; an unlabelled pod still gets the emulator,
@@ -658,7 +658,7 @@ func testRealGoogleAPIs(t *testing.T, e *env) {
 g=$(nslookup container.googleapis.com 2>&1 | grep -o -e 10.9.9.10 -e 169.254.169.254 | head -1)
 k=N; nslookup kubernetes.default.svc.cluster.local 2>&1 | grep -Fqw 34.118.224.1 && k=Y
 echo "R google=$g kube=$k"; sleep 1; done`
-	for name, labels := range map[string]map[string]string{"apis-real": {"gcpemu.dev/googleapis": "real"}, "apis-emulated": nil} {
+	for name, labels := range map[string]map[string]string{"apis-real": {"groundfog.dev/googleapis": "real"}, "apis-emulated": nil} {
 		e.mustKube("POST", "/api/v1/namespaces/default/pods", map[string]any{
 			"apiVersion": "v1", "kind": "Pod",
 			"metadata": map[string]any{"name": name, "namespace": "default", "labels": labels},

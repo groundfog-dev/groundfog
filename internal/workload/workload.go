@@ -23,7 +23,7 @@ import (
 // it replaces.
 const (
 	CABundleKey      = "ca-certificates.crt"
-	CABundleDir      = "/etc/gcpemu/certs"
+	CABundleDir      = "/etc/groundfog/certs"
 	CABundlePath     = CABundleDir + "/" + CABundleKey
 	SystemBundlePath = "/etc/ssl/certs/ca-certificates.crt"
 )

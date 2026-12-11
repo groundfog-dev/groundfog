@@ -4,7 +4,7 @@
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues on `linuxuser586/gcpemu`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues are tracked in GitHub Issues on `groundfog-dev/groundfog`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

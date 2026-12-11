@@ -157,7 +157,7 @@ func hostJSON(t *testing.T, s *Service) hostServicesJSON {
 // cluster has the Service.
 func TestHostServices(t *testing.T) {
 	if !loopback.Aliases() {
-		t.Skip("needs loopback aliases (sudo gcpemu loopback install)")
+		t.Skip("needs loopback aliases (sudo groundfog loopback install)")
 	}
 	s := hostFixture(t)
 	ctx := context.Background()

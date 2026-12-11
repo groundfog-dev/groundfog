@@ -66,7 +66,7 @@ func prepareRestore(pgdata, dir string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	conf := "# Point-in-time recovery by gcpemu; reset once recovery is done.\n" +
+	conf := "# Point-in-time recovery by groundfog; reset once recovery is done.\n" +
 		"restore_command = 'cp " + filepath.Join(restore, "wal") + "/%f \"%p\"'\n" +
 		"recovery_target_time = '" + strings.TrimSpace(string(target)) + "'\n" +
 		"recovery_target_action = 'promote'\n"

@@ -40,7 +40,7 @@ func TestALiveInstanceIsConfirmedWithAStalledRuntime(t *testing.T) {
 	}()
 	t.Setenv("DOCKER_HOST", "tcp://"+stalled.Addr().String())
 	t.Setenv("DOCKER_CONTEXT", "")
-	t.Setenv("GCPEMU_ADMIN_TOKEN", "")
+	t.Setenv("GROUNDFOG_ADMIN_TOKEN", "")
 	// Below the probe's 3 seconds, as hung endpoints exceed the real limit.
 	old := liveCheckTimeout
 	liveCheckTimeout = 2 * time.Second

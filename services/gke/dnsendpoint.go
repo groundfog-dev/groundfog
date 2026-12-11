@@ -21,7 +21,7 @@ import (
 )
 
 // Serving the DNS endpoints. The emulated DNS answers a host query for a
-// cluster's DNS endpoint (under gke.goog, which `gcpemu dns install
+// cluster's DNS endpoint (under gke.goog, which `groundfog dns install
 // --suffix gke.goog` routes to it) with one Loopback alias, taken from the
 // Loopback alias pool forwarding rules, Cloud SQL instances and Kubernetes Services share
 // on the first query. There the emulator listens on port 443, as clients

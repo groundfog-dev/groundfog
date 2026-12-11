@@ -4,10 +4,10 @@
 //
 // # Design
 //
-// gcpemu runs unprivileged, so it can neither bind port 443 on the host
+// groundfog runs unprivileged, so it can neither bind port 443 on the host
 // nor edit /etc/hosts or the system resolver. Instead, `--host-mode`
-// starts one small labelled container ("gcpemu-<id>-hostmode", image
-// busybox running the gcpemu agent "host-frontend") on the instance's
+// starts one small labelled container ("groundfog-<id>-hostmode", image
+// busybox running the groundfog agent "host-frontend") on the instance's
 // external network, which the Linux host reaches directly at the
 // container's IP. The container:
 //
@@ -25,8 +25,8 @@
 // The user then points name resolution at it, either per domain with
 // systemd-resolved (`resolvectl dns <bridge> <ip>` and `resolvectl domain
 // <bridge> ~googleapis.com ~pkg.dev`), or with the /etc/hosts block
-// printed by `gcpemu hosts`, and trusts the CA with `gcpemu ca install`
-// (or SSL_CERT_FILE from `gcpemu env --trust`). `gcpemu env` prints these
+// printed by `groundfog hosts`, and trusts the CA with `groundfog ca install`
+// (or SSL_CERT_FILE from `groundfog env --trust`). `groundfog env` prints these
 // instructions (to stderr) when host mode is on. On macOS and Windows the
 // container IP is not routable from the host, so host mode is Linux-only:
 // an Instance elsewhere refuses it at start (UnsupportedOn), as does a
@@ -59,7 +59,7 @@ import (
 const Image = "busybox:1.38"
 
 // ErrLinuxOnly is why host mode is refused off Linux.
-var ErrLinuxOnly = errors.New("host mode is Linux-only: the host cannot reach container IPs inside a VM runtime; point clients at the emulator with `eval \"$(gcpemu env)\"` instead")
+var ErrLinuxOnly = errors.New("host mode is Linux-only: the host cannot reach container IPs inside a VM runtime; point clients at the emulator with `eval \"$(groundfog env)\"` instead")
 
 // UnsupportedOn reports why host mode cannot run on goos, or nil on Linux.
 func UnsupportedOn(goos string) error {
@@ -75,13 +75,13 @@ func UnsupportedOn(goos string) error {
 var ErrVMRuntime = errors.New("host mode needs a host that can route to container networks, and this Containerized Instance is on a VM runtime")
 
 // UnsupportedVM reports why host mode cannot run on the VM runtime d
-// describes, naming d's reason so the user sees which GCPEMU_VM_RUNTIME
+// describes, naming d's reason so the user sees which GROUNDFOG_VM_RUNTIME
 // override applies, or nil when d is off.
 func UnsupportedVM(d runtime.VMDecision) error {
 	if !d.On {
 		return nil
 	}
-	return fmt.Errorf("%w (%s); point clients at the emulator with `eval \"$(gcpemu env)\"` instead", ErrVMRuntime, d.Reason)
+	return fmt.Errorf("%w (%s); point clients at the emulator with `eval \"$(groundfog env)\"` instead", ErrVMRuntime, d.Reason)
 }
 
 // ErrVMRelay is why an emulator on the host refuses host mode when its VM
@@ -92,12 +92,12 @@ var ErrVMRelay = errors.New("host mode needs a host that can route to container 
 
 // UnsupportedRelay reports why host mode cannot run with the VM relay
 // decision d, naming d's reason, or nil unless d is Unroutable: a relay
-// forced on by GCPEMU_VM_RELAY, as on Linux CI, leaves the host routing.
+// forced on by GROUNDFOG_VM_RELAY, as on Linux CI, leaves the host routing.
 func UnsupportedRelay(d vmrelay.Decision) error {
 	if !d.Unroutable() {
 		return nil
 	}
-	return fmt.Errorf("%w (VM relay %s); point clients at the emulator with `eval \"$(gcpemu env)\"` instead", ErrVMRelay, d.Reason)
+	return fmt.Errorf("%w (VM relay %s); point clients at the emulator with `eval \"$(groundfog env)\"` instead", ErrVMRelay, d.Reason)
 }
 
 // RoutedDomains are the DNS domains to route to the host-mode resolver.
@@ -174,7 +174,7 @@ func (m *Manager) Start() {
 		}
 		st.Enabled, st.State, st.Domains, st.CAFile = true, StateReady, RoutedDomains, m.status.CAFile
 		m.status = st
-		m.env.Log.Info("host mode ready: route DNS for googleapis.com and pkg.dev to "+st.IP+" (see `gcpemu env`), or install the block from `gcpemu hosts`",
+		m.env.Log.Info("host mode ready: route DNS for googleapis.com and pkg.dev to "+st.IP+" (see `groundfog env`), or install the block from `groundfog hosts`",
 			"ip", st.IP, "interface", st.Interface)
 	}()
 }
@@ -294,7 +294,7 @@ func (m *Manager) run(ctx context.Context) (Status, error) {
 		Entrypoint: []string{agent.ContainerPath},
 		Env:        []string{agent.EnvVar + "=" + agentName, configEnv + "=" + string(cfgJSON)},
 		Labels:     rt.Labels("core", "hostmode", "frontend"),
-		Hostname:   "gcpemu-hostmode",
+		Hostname:   "groundfog-hostmode",
 		Networks:   []runtime.Attachment{{Network: ext.Name}, {Network: svc.Name}},
 		Init:       true,
 	})
@@ -330,7 +330,7 @@ func waitDNS(ctx context.Context, ip string, timeout time.Duration) error {
 	deadline := time.Now().Add(timeout)
 	c := &mdns.Client{Timeout: time.Second}
 	m := new(mdns.Msg)
-	m.SetQuestion("metadata.gcpemu.invalid.", mdns.TypeTXT)
+	m.SetQuestion("metadata.groundfog.invalid.", mdns.TypeTXT)
 	var err error
 	for time.Now().Before(deadline) {
 		if _, _, err = c.ExchangeContext(ctx, m, net.JoinHostPort(ip, "53")); err == nil {

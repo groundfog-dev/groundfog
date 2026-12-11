@@ -58,7 +58,7 @@ func keychainRoots() ([]byte, error) {
 // exportTrustSettings returns a domain's trust settings plist (`-d` for
 // admin, none for user), or nil when the domain has none.
 func exportTrustSettings(ctx context.Context, domain ...string) ([]byte, error) {
-	dir, err := os.MkdirTemp("", "gcpemu-trust-")
+	dir, err := os.MkdirTemp("", "groundfog-trust-")
 	if err != nil {
 		return nil, err
 	}

@@ -90,7 +90,7 @@ function Runner() {
         sqlStatement: v.readOnly ? readOnlySql(v.sql) : v.sql,
         rowLimit: /^\d+$/.test(rowLimit) && rowLimit !== '0' ? rowLimit : undefined,
         partialResultMode: 'ALLOW_PARTIAL_RESULT',
-        application: 'gcpemu-console',
+        application: 'groundfog-console',
       })
       return v.readOnly ? unwrapResults(res) : res
     },

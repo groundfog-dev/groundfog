@@ -19,7 +19,7 @@ func TestPITRSettings(t *testing.T) {
 		BackupConfiguration: &sqladmin.BackupConfiguration{PointInTimeRecoveryEnabled: true},
 	}
 	got := pgSettings(serverFlags(on))
-	if got["archive_mode"] != "on" || !strings.Contains(got["archive_command"], "/var/lib/gcpemu-archive/wal/%f") || got["work_mem"] != "4096" {
+	if got["archive_mode"] != "on" || !strings.Contains(got["archive_command"], "/var/lib/groundfog-archive/wal/%f") || got["work_mem"] != "4096" {
 		t.Fatalf("PITR settings = %v", got)
 	}
 	if s := pgSettings(serverFlags(off)); s["archive_mode"] != "" || s["archive_command"] != "" {

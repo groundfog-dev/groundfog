@@ -45,10 +45,10 @@ func TestInfoNodeLimit(t *testing.T) {
 }
 
 // TestNodeLimitFromConfig: the quota checks enforce the Config's Node
-// limit, whatever GCPEMU_GKE_MAX_NODES says in the process environment,
+// limit, whatever GROUNDFOG_GKE_MAX_NODES says in the process environment,
 // and their error names the flag and the variable (#1068).
 func TestNodeLimitFromConfig(t *testing.T) {
-	t.Setenv("GCPEMU_GKE_MAX_NODES", "100") // ignored: only Config counts
+	t.Setenv("GROUNDFOG_GKE_MAX_NODES", "100") // ignored: only Config counts
 	cfg := config.Defaults()
 	cfg.GKEMaxNodes = 3
 	s := &Service{env: &emu.Env{Config: &cfg}}
@@ -63,7 +63,7 @@ func TestNodeLimitFromConfig(t *testing.T) {
 	if !errors.As(err, &ae) || ae.Reason != "QUOTA_EXCEEDED" {
 		t.Errorf("limitFor error %v, want reason QUOTA_EXCEEDED", err)
 	}
-	for _, want := range []string{"--gke-max-nodes", "GCPEMU_GKE_MAX_NODES", "of 3 are in use"} {
+	for _, want := range []string{"--gke-max-nodes", "GROUNDFOG_GKE_MAX_NODES", "of 3 are in use"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("limitFor error %q does not mention %s", err, want)
 		}

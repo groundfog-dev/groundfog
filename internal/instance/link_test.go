@@ -77,7 +77,7 @@ func linkNames(t *testing.T, in *Instance) []string {
 	return out
 }
 
-// Two Instances pair through their Admin APIs, as `gcpemu link` drives
+// Two Instances pair through their Admin APIs, as `groundfog link` drives
 // them, and the Pairings are configuration: Reset and a restart of a
 // Persistent Instance keep them (ADR 0027).
 func TestLinkPairingThroughAdminAPI(t *testing.T) {

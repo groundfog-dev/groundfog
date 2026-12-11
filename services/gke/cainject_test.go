@@ -39,9 +39,9 @@ func TestInjectPatch(t *testing.T) {
 	ops := injectPatch(parsePod(t, `{"spec":{"containers":[{"name":"a"}],"initContainers":[{"name":"i","env":[{"name":"X"}]}]}}`), "ns")
 	got := renderPatch(ops)
 	for _, want := range []string{
-		`{"op":"add","path":"/spec/volumes","value":[{"configMap":{"items":[{"key":"ca-certificates.crt","path":"ca-certificates.crt"}],"name":"gcpemu-ca-bundle","optional":true},"name":"gcpemu-ca-bundle"}]}`,
-		`"path":"/spec/containers/0/volumeMounts","value":[{"mountPath":"/etc/gcpemu/certs","name":"gcpemu-ca-bundle","readOnly":true},{"mountPath":"/etc/ssl/certs/ca-certificates.crt","name":"gcpemu-ca-bundle","readOnly":true,"subPath":"ca-certificates.crt"}]`,
-		`"path":"/spec/containers/0/env","value":[{"name":"SSL_CERT_FILE","value":"/etc/gcpemu/certs/ca-certificates.crt"}`,
+		`{"op":"add","path":"/spec/volumes","value":[{"configMap":{"items":[{"key":"ca-certificates.crt","path":"ca-certificates.crt"}],"name":"groundfog-ca-bundle","optional":true},"name":"groundfog-ca-bundle"}]}`,
+		`"path":"/spec/containers/0/volumeMounts","value":[{"mountPath":"/etc/groundfog/certs","name":"groundfog-ca-bundle","readOnly":true},{"mountPath":"/etc/ssl/certs/ca-certificates.crt","name":"groundfog-ca-bundle","readOnly":true,"subPath":"ca-certificates.crt"}]`,
+		`"path":"/spec/containers/0/env","value":[{"name":"SSL_CERT_FILE","value":"/etc/groundfog/certs/ca-certificates.crt"}`,
 		`{"name":"GCE_METADATA_HOST","value":"169.254.169.254"}`,
 		`{"op":"add","path":"/spec/initContainers/0/env/-","value":{"name":"SSL_CERT_FILE"`,
 	} {
@@ -59,10 +59,10 @@ func TestInjectPatch(t *testing.T) {
 	}
 
 	// Opt-out and idempotence.
-	if ops := injectPatch(parsePod(t, `{"metadata":{"labels":{"gcpemu.dev/inject":"disabled"}},"spec":{"containers":[{}]}}`), "ns"); ops != nil {
+	if ops := injectPatch(parsePod(t, `{"metadata":{"labels":{"groundfog.dev/inject":"disabled"}},"spec":{"containers":[{}]}}`), "ns"); ops != nil {
 		t.Errorf("opted-out pod patched: %v", ops)
 	}
-	if ops := injectPatch(parsePod(t, `{"spec":{"volumes":[{"name":"gcpemu-ca-bundle"}],"containers":[{}]}}`), "ns"); ops != nil {
+	if ops := injectPatch(parsePod(t, `{"spec":{"volumes":[{"name":"groundfog-ca-bundle"}],"containers":[{}]}}`), "ns"); ops != nil {
 		t.Errorf("injected pod patched again: %v", ops)
 	}
 }
@@ -70,7 +70,7 @@ func TestInjectPatch(t *testing.T) {
 func TestInjectPatchRealGoogleAPIs(t *testing.T) {
 	// A labelled pod resolves through the node's googleapis resolver,
 	// keeping the cluster's search path.
-	got := renderPatch(injectPatch(parsePod(t, `{"metadata":{"labels":{"gcpemu.dev/googleapis":"real"}},"spec":{"containers":[{}]}}`), "ci"))
+	got := renderPatch(injectPatch(parsePod(t, `{"metadata":{"labels":{"groundfog.dev/googleapis":"real"}},"spec":{"containers":[{}]}}`), "ci"))
 	for _, want := range []string{
 		`{"op":"add","path":"/spec/dnsPolicy","value":"None"}`,
 		`{"op":"add","path":"/spec/dnsConfig","value":{"nameservers":["169.254.169.253"],"options":[{"name":"ndots","value":"5"}],"searches":["ci.svc.cluster.local","svc.cluster.local","cluster.local"]}}`,
@@ -82,7 +82,7 @@ func TestInjectPatchRealGoogleAPIs(t *testing.T) {
 	}
 
 	// Already injected (reinvocation): only the DNS settings are added.
-	got = renderPatch(injectPatch(parsePod(t, `{"metadata":{"labels":{"gcpemu.dev/googleapis":"real"}},"spec":{"volumes":[{"name":"gcpemu-ca-bundle"}],"containers":[{}]}}`), "ci"))
+	got = renderPatch(injectPatch(parsePod(t, `{"metadata":{"labels":{"groundfog.dev/googleapis":"real"}},"spec":{"volumes":[{"name":"groundfog-ca-bundle"}],"containers":[{}]}}`), "ci"))
 	if !strings.Contains(got, `"/spec/dnsPolicy"`) || strings.Contains(got, `"/spec/volumes`) {
 		t.Errorf("patch = %s", got)
 	}
@@ -90,8 +90,8 @@ func TestInjectPatchRealGoogleAPIs(t *testing.T) {
 	// A pod with its own DNS (or patched already), or without the label,
 	// is left alone.
 	for _, pod := range []string{
-		`{"metadata":{"labels":{"gcpemu.dev/googleapis":"real"}},"spec":{"dnsPolicy":"None","volumes":[{"name":"gcpemu-ca-bundle"}],"containers":[{}]}}`,
-		`{"metadata":{"labels":{"gcpemu.dev/googleapis":"emulated"}},"spec":{"volumes":[{"name":"gcpemu-ca-bundle"}],"containers":[{}]}}`,
+		`{"metadata":{"labels":{"groundfog.dev/googleapis":"real"}},"spec":{"dnsPolicy":"None","volumes":[{"name":"groundfog-ca-bundle"}],"containers":[{}]}}`,
+		`{"metadata":{"labels":{"groundfog.dev/googleapis":"emulated"}},"spec":{"volumes":[{"name":"groundfog-ca-bundle"}],"containers":[{}]}}`,
 	} {
 		if ops := injectPatch(parsePod(t, pod), "ci"); ops != nil {
 			t.Errorf("%s patched: %s", pod, renderPatch(ops))
@@ -99,7 +99,7 @@ func TestInjectPatchRealGoogleAPIs(t *testing.T) {
 	}
 
 	// A dnsConfig of the pod's own is kept after the resolver's settings.
-	got = renderPatch(injectPatch(parsePod(t, `{"metadata":{"labels":{"gcpemu.dev/googleapis":"real"}},"spec":{"volumes":[{"name":"gcpemu-ca-bundle"}],
+	got = renderPatch(injectPatch(parsePod(t, `{"metadata":{"labels":{"groundfog.dev/googleapis":"real"}},"spec":{"volumes":[{"name":"groundfog-ca-bundle"}],
 		"dnsConfig":{"nameservers":["10.0.0.53"],"searches":["corp.internal"],"options":[{"name":"ndots","value":"2"},{"name":"edns0"}]},"containers":[{}]}}`), "ci"))
 	if want := `{"op":"add","path":"/spec/dnsConfig","value":{"nameservers":["169.254.169.253","10.0.0.53"],"options":[{"name":"ndots","value":"2"},{"name":"edns0"}],"searches":["ci.svc.cluster.local","svc.cluster.local","cluster.local","corp.internal"]}}`; !strings.Contains(got, want) {
 		t.Errorf("patch lacks %s\n%s", want, got)
@@ -293,15 +293,15 @@ func TestPodAdmissionRefusedWithoutBundle(t *testing.T) {
 	if resp.Allowed || resp.Patch != "" {
 		t.Fatalf("admitted with the API server failing: %+v", resp)
 	}
-	if resp.Status == nil || !strings.Contains(resp.Status.Message, "gcpemu-ca-bundle") || !strings.Contains(resp.Status.Message, "timed out") || resp.Status.Code != 503 {
-		t.Errorf("status = %+v, want 503 naming the gcpemu-ca-bundle ConfigMap and the cause", resp.Status)
+	if resp.Status == nil || !strings.Contains(resp.Status.Message, "groundfog-ca-bundle") || !strings.Contains(resp.Status.Message, "timed out") || resp.Status.Code != 503 {
+		t.Errorf("status = %+v, want 503 naming the groundfog-ca-bundle ConfigMap and the cause", resp.Status)
 	}
 
 	// The request's context ending (the API server gave up) refuses too.
 	h.failing.Store(false)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if resp := h.admit(ctx, "web", plainPod); resp.Allowed || resp.Status == nil || !strings.Contains(resp.Status.Message, "gcpemu-ca-bundle") {
+	if resp := h.admit(ctx, "web", plainPod); resp.Allowed || resp.Status == nil || !strings.Contains(resp.Status.Message, "groundfog-ca-bundle") {
 		t.Errorf("admitted after the request ended: %+v", resp)
 	}
 
@@ -323,7 +323,7 @@ func TestPodAdmissionCachesBundle(t *testing.T) {
 	if resp := h.admit(ctx, "web", plainPod); !resp.Allowed || resp.Patch == "" {
 		t.Fatalf("first admission = %+v", resp)
 	}
-	if h.kube.get("/api/v1/namespaces/web/configmaps/gcpemu-ca-bundle") == nil {
+	if h.kube.get("/api/v1/namespaces/web/configmaps/groundfog-ca-bundle") == nil {
 		t.Fatal("bundle ConfigMap not created")
 	}
 
@@ -344,13 +344,13 @@ func TestPodAdmissionCachesBundle(t *testing.T) {
 
 	// After caBundleTTL the ConfigMap is read again, and a missing one recreated.
 	h.calls.Store(0)
-	h.kube.remove("/api/v1/namespaces/web/configmaps/gcpemu-ca-bundle")
+	h.kube.remove("/api/v1/namespaces/web/configmaps/groundfog-ca-bundle")
 	h.now = h.now.Add(2 * time.Second) // caBundleTTL + 1s since it was confirmed
 	h.admit(ctx, "web", plainPod)
 	if n := h.calls.Load(); n == 0 {
 		t.Error("admission after caBundleTTL made no API server request")
 	}
-	if h.kube.get("/api/v1/namespaces/web/configmaps/gcpemu-ca-bundle") == nil {
+	if h.kube.get("/api/v1/namespaces/web/configmaps/groundfog-ca-bundle") == nil {
 		t.Error("deleted bundle ConfigMap not recreated after caBundleTTL")
 	}
 }
@@ -361,7 +361,7 @@ func TestPodAdmissionRefreshesBundleAfterCARotation(t *testing.T) {
 	h := newAdmitHarness(t)
 	ctx := context.Background()
 	h.admit(ctx, "web", plainPod)
-	const path = "/api/v1/namespaces/web/configmaps/gcpemu-ca-bundle"
+	const path = "/api/v1/namespaces/web/configmaps/groundfog-ca-bundle"
 	bundle := func() string {
 		data, _ := h.kube.get(path)["data"].(map[string]any)
 		b, _ := data[caBundleKey].(string)
@@ -390,14 +390,14 @@ func TestPodAdmissionRefreshesBundleAfterCARotation(t *testing.T) {
 }
 
 // The ways out are unchanged and cost no API server request: kube-system,
-// and gcpemu.dev/inject=disabled on the pod or, through the webhook's
+// and groundfog.dev/inject=disabled on the pod or, through the webhook's
 // namespaceSelector, its namespace.
 func TestPodAdmissionOptOutsMakeNoRequest(t *testing.T) {
 	h := newAdmitHarness(t)
 	h.failing.Store(true) // any request would refuse the pod
 	for _, c := range []struct{ ns, pod string }{
 		{"kube-system", plainPod},
-		{"web", `{"metadata":{"labels":{"gcpemu.dev/inject":"disabled"}},"spec":{"containers":[{"name":"a"}]}}`},
+		{"web", `{"metadata":{"labels":{"groundfog.dev/inject":"disabled"}},"spec":{"containers":[{"name":"a"}]}}`},
 	} {
 		if resp := h.admit(context.Background(), c.ns, c.pod); !resp.Allowed || resp.Patch != "" {
 			t.Errorf("%s %s: %+v, want admitted unchanged", c.ns, c.pod, resp)
@@ -409,7 +409,7 @@ func TestPodAdmissionOptOutsMakeNoRequest(t *testing.T) {
 
 	hook := caInjectorHook()
 	sel, _ := json.Marshal(hook["namespaceSelector"])
-	for _, want := range []string{`"values":["kube-system"]`, `{"key":"gcpemu.dev/inject","operator":"NotIn","values":["disabled"]}`} {
+	for _, want := range []string{`"values":["kube-system"]`, `{"key":"groundfog.dev/inject","operator":"NotIn","values":["disabled"]}`} {
 		if !strings.Contains(string(sel), want) {
 			t.Errorf("namespaceSelector %s lacks %s", sel, want)
 		}
@@ -423,8 +423,8 @@ func TestPodAdmissionOptOutsMakeNoRequest(t *testing.T) {
 // pod, which its controller retries.
 func TestPodAdmissionRefreshIsConditional(t *testing.T) {
 	h := newAdmitHarness(t)
-	const path = "/api/v1/namespaces/web/configmaps/gcpemu-ca-bundle"
-	h.kube.put(`{"apiVersion":"v1","kind":"ConfigMap","metadata":{"namespace":"web","name":"gcpemu-ca-bundle","resourceVersion":"1"},"data":{"ca-certificates.crt":"stale"}}`)
+	const path = "/api/v1/namespaces/web/configmaps/groundfog-ca-bundle"
+	h.kube.put(`{"apiVersion":"v1","kind":"ConfigMap","metadata":{"namespace":"web","name":"groundfog-ca-bundle","resourceVersion":"1"},"data":{"ca-certificates.crt":"stale"}}`)
 	h.beforePatch = func() {
 		cm := h.kube.objs[path]
 		cm["metadata"].(map[string]any)["resourceVersion"] = "2"

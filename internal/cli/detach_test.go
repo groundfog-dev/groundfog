@@ -18,33 +18,33 @@ import (
 	"groundfog.dev/internal/instance"
 )
 
-// TestMain lets the test binary stand in for the gcpemu that `start
-// --detach` runs: with GCPEMU_TEST_FAKE set it acts as the fake instead of
+// TestMain lets the test binary stand in for the groundfog that `start
+// --detach` runs: with GROUNDFOG_TEST_FAKE set it acts as the fake instead of
 // running the tests. A Go binary runs on every OS, unlike a #!/bin/sh fake.
 func TestMain(m *testing.M) {
-	if mode := os.Getenv("GCPEMU_TEST_FAKE"); mode != "" {
-		fakeGcpemu(mode)
+	if mode := os.Getenv("GROUNDFOG_TEST_FAKE"); mode != "" {
+		fakeGroundfog(mode)
 		return
 	}
 	os.Exit(m.Run())
 }
 
-// fakeGcpemu is the detached child. "exit" fails at startup. "stopped"
+// fakeGroundfog is the detached child. "exit" fails at startup. "stopped"
 // exits cleanly, as one stopped during startup does. "stopped-seeding" runs
-// a real `gcpemu start`, stopped during Seeding. "starting"
-// publishes the gateway in GCPEMU_TEST_GATEWAY and never becomes ready.
+// a real `groundfog start`, stopped during Seeding. "starting"
+// publishes the gateway in GROUNDFOG_TEST_GATEWAY and never becomes ready.
 // It lives until it is signalled or, on Windows (no signals), the test
 // closes that gateway, so it no longer holds the log open when the test's
 // temp dir is removed.
-func fakeGcpemu(mode string) {
+func fakeGroundfog(mode string) {
 	switch mode {
 	case "exit":
 		fmt.Println(`level=ERROR msg="not ready" err="gke: no container runtime"`)
 		fmt.Println("Error: gke: no container runtime")
 		os.Exit(1)
 	case "starting":
-		gw := os.Getenv("GCPEMU_TEST_GATEWAY")
-		if err := os.WriteFile(filepath.Join(os.Getenv("GCPEMU_TEST_DIR"), "endpoints.json"), []byte(`{"gateway":"`+gw+`"}`), 0o600); err != nil {
+		gw := os.Getenv("GROUNDFOG_TEST_GATEWAY")
+		if err := os.WriteFile(filepath.Join(os.Getenv("GROUNDFOG_TEST_DIR"), "endpoints.json"), []byte(`{"gateway":"`+gw+`"}`), 0o600); err != nil {
 			os.Exit(2)
 		}
 		for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
@@ -54,16 +54,16 @@ func fakeGcpemu(mode string) {
 			}
 			resp.Body.Close()
 		}
-	case "stopped-seeding": // a real `gcpemu start`, stopped during Seeding
+	case "stopped-seeding": // a real `groundfog start`, stopped during Seeding
 		if err := New(shutDownWhileSeeding()).Execute(); err != nil {
 			os.Exit(1)
 		}
 	case "sleep": // an Instance's process, until it is killed
 		time.Sleep(time.Minute)
-	case "touch": // a command `gcpemu run` runs
-		_ = os.WriteFile(os.Getenv("GCPEMU_TEST_MARKER"), nil, 0o600)
-	case "env": // a command `gcpemu run` runs, recording its environment
-		_ = os.WriteFile(os.Getenv("GCPEMU_TEST_MARKER"), []byte(strings.Join(os.Environ(), "\n")), 0o600)
+	case "touch": // a command `groundfog run` runs
+		_ = os.WriteFile(os.Getenv("GROUNDFOG_TEST_MARKER"), nil, 0o600)
+	case "env": // a command `groundfog run` runs, recording its environment
+		_ = os.WriteFile(os.Getenv("GROUNDFOG_TEST_MARKER"), []byte(strings.Join(os.Environ(), "\n")), 0o600)
 	}
 	os.Exit(0)
 }
@@ -77,8 +77,8 @@ func TestDetachFailureReasons(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		t.Setenv("GCPEMU_TEST_FAKE", mode)
-		t.Setenv("GCPEMU_TEST_DIR", dir)
+		t.Setenv("GROUNDFOG_TEST_FAKE", mode)
+		t.Setenv("GROUNDFOG_TEST_DIR", dir)
 		old := detachExe
 		detachExe = func() (string, error) { return exe, nil }
 		t.Cleanup(func() { detachExe = old })
@@ -105,7 +105,7 @@ func TestDetachFailureReasons(t *testing.T) {
 
 	t.Run("exit", func(t *testing.T) {
 		cfg := cfgFor(t)
-		_ = os.WriteFile(filepath.Join(cfg.DataDir, "gcpemu.log"), []byte("an older run\n"), 0o600)
+		_ = os.WriteFile(filepath.Join(cfg.DataDir, "groundfog.log"), []byte("an older run\n"), 0o600)
 		fake(t, "exit", cfg.DataDir)
 		err := startDetached(cmd, cfg)
 		if err == nil || !strings.Contains(err.Error(), "Error: gke: no container runtime") || strings.Contains(err.Error(), "an older run") {
@@ -124,7 +124,7 @@ func TestDetachFailureReasons(t *testing.T) {
 			_, _ = io.WriteString(w, `{"ready":false,"services":{"gcs":{"ready":true},"sql":{"ready":false,"reason":"pulling postgres:17"}}}`)
 		}))
 		defer srv.Close()
-		t.Setenv("GCPEMU_TEST_GATEWAY", strings.TrimPrefix(srv.URL, "http://"))
+		t.Setenv("GROUNDFOG_TEST_GATEWAY", strings.TrimPrefix(srv.URL, "http://"))
 		fake(t, "starting", cfg.DataDir)
 		err := startDetached(cmd, cfg)
 		if err == nil || !strings.Contains(err.Error(), "sql: pulling postgres:17") || strings.Contains(err.Error(), "gcs") {
@@ -136,7 +136,7 @@ func TestDetachFailureReasons(t *testing.T) {
 	t.Run("ready", func(t *testing.T) {
 		cfg := cfgFor(t)
 		writeDataFile(t, cfg.DataDir, instance.IDFile, "mine")
-		t.Setenv("GCPEMU_TEST_GATEWAY", instanceAPIGateway(t, "mine", ""))
+		t.Setenv("GROUNDFOG_TEST_GATEWAY", instanceAPIGateway(t, "mine", ""))
 		fake(t, "starting", cfg.DataDir)
 		var out strings.Builder
 		cmd := &cobra.Command{}
@@ -148,7 +148,7 @@ func TestDetachFailureReasons(t *testing.T) {
 	t.Run("another Instance is not ready", func(t *testing.T) {
 		cfg := cfgFor(t)
 		writeDataFile(t, cfg.DataDir, instance.IDFile, "mine")
-		t.Setenv("GCPEMU_TEST_GATEWAY", instanceAPIGateway(t, "theirs", ""))
+		t.Setenv("GROUNDFOG_TEST_GATEWAY", instanceAPIGateway(t, "theirs", ""))
 		fake(t, "starting", cfg.DataDir)
 		err := startDetached(cmd, cfg)
 		if err == nil || !strings.Contains(err.Error(), "not ready") {

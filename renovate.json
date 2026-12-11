@@ -193,10 +193,10 @@
       "groupName": "console packages"
     },
     {
-      "description": "setup-gcpemu packages: patch and minor updates in one PR.",
-      "matchFileNames": ["setup-gcpemu/**"],
+      "description": "setup-groundfog packages: patch and minor updates in one PR.",
+      "matchFileNames": ["setup-groundfog/**"],
       "matchUpdateTypes": ["minor", "patch", "digest"],
-      "groupName": "setup-gcpemu packages"
+      "groupName": "setup-groundfog packages"
     },
     {
       "description": "The compat suite's Maven POM: patch and minor updates in one PR.",
@@ -241,7 +241,7 @@
       "allowedVersions": "<7"
     },
     {
-      "description": "#904: setup-gcpemu runs on the node24 action runtime, the newest the runner accepts. Renovate does not manage runs.using in setup-gcpemu/action.yml, so this holds the Node 24 that CI tests the action on.",
+      "description": "#904: setup-groundfog runs on the node24 action runtime, the newest the runner accepts. Renovate does not manage runs.using in setup-groundfog/action.yml, so this holds the Node 24 that CI tests the action on.",
       "matchManagers": ["github-actions"],
       "matchFileNames": [".github/workflows/ci.yml"],
       "matchDepNames": ["node"],

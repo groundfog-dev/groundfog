@@ -16,7 +16,7 @@ import (
 
 // ServiceType is the DNS-SD service type Instances advertise their
 // --link-bind listeners under.
-const ServiceType = "_gcpemu._tcp"
+const ServiceType = "_groundfog._tcp"
 
 // Sources of a Discovered Instance.
 const (
@@ -34,7 +34,7 @@ const (
 )
 
 // Discovered is a Discovered Instance: one found on the LAN because it
-// advertises itself, or at a static link address, which `gcpemu link pair`
+// advertises itself, or at a static link address, which `groundfog link pair`
 // takes by Name. Discovery never pairs it.
 type Discovered struct {
 	// Name is "<Instance name>@<host>", host being the machine it
@@ -79,7 +79,7 @@ func (m *Manager) Advertise(addrs []string) error {
 	}
 	v := m.cfg.Versions
 	svc := mdns.Service{
-		Instance: m.cfg.Instance + "@" + hostLabel(), Type: ServiceType, Host: "gcpemu-" + m.cfg.ID, Port: port, Addrs: ips,
+		Instance: m.cfg.Instance + "@" + hostLabel(), Type: ServiceType, Host: "groundfog-" + m.cfg.ID, Port: port, Addrs: ips,
 		TXT: []string{
 			"txtvers=1", txtName + "=" + m.cfg.Instance, txtID + "=" + m.cfg.ID,
 			txtVersion + "=" + strconv.Itoa(v.Max), txtMinVersion + "=" + strconv.Itoa(v.Min),
@@ -99,7 +99,7 @@ func (m *Manager) Advertise(addrs []string) error {
 	}
 	m.responders = append(m.responders, r)
 	m.mu.Unlock()
-	m.cfg.Log.Info("advertised over mDNS for `gcpemu link discover`", "name", svc.Instance, "addresses", addrs)
+	m.cfg.Log.Info("advertised over mDNS for `groundfog link discover`", "name", svc.Instance, "addresses", addrs)
 	return nil
 }
 

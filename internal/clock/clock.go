@@ -1,7 +1,7 @@
 // Package clock provides the Emulator clock (NFR-REL-002): real by default,
 // or under --deterministic a fake clock that moves once per API request.
-// Both can be advanced with `gcpemu time advance`, and set back to their
-// base with `gcpemu time reset`.
+// Both can be advanced with `groundfog time advance`, and set back to their
+// base with `groundfog time reset`.
 package clock
 
 import (

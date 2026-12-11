@@ -626,12 +626,12 @@ func (g *Gateway) Middleware(service string, h http.Handler) http.Handler {
 // isAPIRequest reports whether an HTTP request to a service handler is a
 // GCP API call, which moves a deterministic clock one step (ADR 0020).
 // Service-owned admin routes and internal endpoints (/_emu/...) and
-// in-container agent callbacks (/_agent/..., .../_gcpemu/...) arrive on
+// in-container agent callbacks (/_agent/..., .../_groundfog/...) arrive on
 // wall-clock schedules and do not. path is as the service handler sees
 // it, so a mount's API prefix may already be stripped.
 func isAPIRequest(path string) bool {
 	return !strings.HasPrefix(path, "/_emu/") && !strings.HasPrefix(path, "/_agent/") &&
-		!strings.Contains(path, "/_gcpemu/")
+		!strings.Contains(path, "/_groundfog/")
 }
 
 // teeBody copies what the handler reads of a request body to c.

@@ -368,7 +368,7 @@ func (n SubnetNet) AliasScript(ip, cip string, routes ...string) string {
 
 // aliasVLANFailed marks AliasScript's output when creating the VLAN link
 // failed, so AliasError can tell that step from the others.
-const aliasVLANFailed = "gcpemu: creating the VLAN link failed"
+const aliasVLANFailed = "groundfog: creating the VLAN link failed"
 
 // noVLAN are what ip prints when the kernel cannot create a VLAN link
 // (no 8021q).

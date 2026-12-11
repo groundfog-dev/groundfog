@@ -106,7 +106,7 @@ func TestLoad(t *testing.T) {
 				mkdir(t, dir)
 				writeTestFile(t, filepath.Join(dir, CertFile), srcCert)
 			},
-			wantErr: []string{"no " + KeyFile, "{dir}", "gcpemu ca install"},
+			wantErr: []string{"no " + KeyFile, "{dir}", "groundfog ca install"},
 		},
 		{
 			name: "only ca-key.pem",
@@ -114,7 +114,7 @@ func TestLoad(t *testing.T) {
 				mkdir(t, dir)
 				writeTestFile(t, filepath.Join(dir, KeyFile), srcKey)
 			},
-			wantErr: []string{"no " + CertFile, "{dir}", "gcpemu ca install"},
+			wantErr: []string{"no " + CertFile, "{dir}", "groundfog ca install"},
 		},
 		{
 			name: "files from different CAs",
@@ -124,7 +124,7 @@ func TestLoad(t *testing.T) {
 				}
 				writeTestFile(t, filepath.Join(dir, CertFile), srcCert)
 			},
-			wantErr: []string{CertFile + " in {dir} does not match " + KeyFile, "gcpemu ca install"},
+			wantErr: []string{CertFile + " in {dir} does not match " + KeyFile, "groundfog ca install"},
 		},
 		{
 			name: "ca-key.pem unreadable",
@@ -238,7 +238,7 @@ func TestIsInstanceCA(t *testing.T) {
 		t.Error("a leaf the Instance CA issued is taken for an Instance CA")
 	}
 	other := *c.Certificate()
-	other.Subject.CommonName = "gcpemu local CA"
+	other.Subject.CommonName = "groundfog local CA"
 	if IsInstanceCA(&other) {
 		t.Error("a CA without the Instance's name is taken for an Instance CA")
 	}

@@ -12,7 +12,7 @@ import (
 )
 
 // Linked Load balancing frontends (ADR 0027, #715): a front Instance's
-// `gcpemu env` names each Delegated Project's forwarding rules and
+// `groundfog env` names each Delegated Project's forwarding rules and
 // LoadBalancer Services at the --lb-bind addresses its Linked Instance
 // tells a LAN caller, since their Declared addresses reach only that
 // Instance's machine.
@@ -69,13 +69,13 @@ func (in *Instance) linkedFrontends(ctx context.Context) (eps map[string]string,
 		}
 	}
 	if unreachable {
-		notes = append(notes, "while a link is unreachable, no GCPEMU_LB_<NAME> is printed, since its forwarding rules may share the name; "+
-			"use GCPEMU_LB_<PROJECT>_<REGION|GLOBAL>_<NAME>. A GCPEMU_GKE_* variable may collide with one of its LoadBalancer Services")
+		notes = append(notes, "while a link is unreachable, no GROUNDFOG_LB_<NAME> is printed, since its forwarding rules may share the name; "+
+			"use GROUNDFOG_LB_<PROJECT>_<REGION|GLOBAL>_<NAME>. A GROUNDFOG_GKE_* variable may collide with one of its LoadBalancer Services")
 	}
 	return eps, notes, unreachable
 }
 
-// withoutShort removes from vars each forwarding rule's GCPEMU_LB_<NAME>
+// withoutShort removes from vars each forwarding rule's GROUNDFOG_LB_<NAME>
 // among endpoints: while a Linked Instance is unreachable, its rules
 // might share the name, and a short variable is never pointed at one of
 // several rules (ADR 0013).
@@ -89,7 +89,7 @@ func withoutShort(vars, endpoints map[string]string) {
 
 // withheldNotes says which variables lbenv withheld because Load
 // balancing frontends of more than one Instance would print them; a collision among this
-// Instance's own is reported by `gcpemu doctor` instead.
+// Instance's own is reported by `groundfog doctor` instead.
 func withheldNotes(ws []lbenv.Withheld) []string {
 	var notes []string
 	for _, w := range ws {
@@ -112,7 +112,7 @@ func withheldNotes(ws []lbenv.Withheld) []string {
 
 // serveLinkedFrontends is GET /_emu/v1/links/lb-frontends: the Load
 // balancing frontends of each Linked Instance this Instance delegates to, which
-// `gcpemu status` lists.
+// `groundfog status` lists.
 func (in *Instance) serveLinkedFrontends(w http.ResponseWriter, r *http.Request) {
 	links := []link.LinkFrontends{}
 	if in.link.Delegating() {

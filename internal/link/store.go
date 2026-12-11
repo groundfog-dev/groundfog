@@ -32,7 +32,7 @@ type Link struct {
 	Fingerprint string `json:"fingerprint"`
 	CA          string `json:"ca"`
 	// LocalFingerprint is this Instance's CA at Pairing; once it no longer
-	// is, `gcpemu ca rotate` has broken the Link.
+	// is, `groundfog ca rotate` has broken the Link.
 	LocalFingerprint string `json:"localFingerprint"`
 	// Version is the link protocol version negotiated at Pairing.
 	Version  int       `json:"version"`

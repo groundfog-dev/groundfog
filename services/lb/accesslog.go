@@ -168,7 +168,7 @@ func (l *accessLogger) log(rs *reqState, w *respWriter) {
 	}
 	e.HTTPRequest.ResponseSize = strconv.FormatInt(w.bytes, 10)
 	if rs.cdnOn {
-		e.JSONPayload["cacheId"] = "gcpemu"
+		e.JSONPayload["cacheId"] = "groundfog"
 		if rs.cdnStatus == "hit" {
 			e.JSONPayload["cacheDecision"] = []string{"RESPONSE_HAS_CONTENT_TYPE", "CACHE_MODE"}
 		}

@@ -7,7 +7,7 @@ import "fmt"
 // fix for a host of goos (#632): a rootful Podman machine, or cpuset
 // delegated to the user on rootless Linux. Both are "" when the runtime
 // has the controller or did not say. On Linux a Podman runtime may still
-// be a machine, gcpemu running in a container on it, so both fixes are
+// be a machine, groundfog running in a container on it, so both fixes are
 // given.
 func CPUSetProblem(in Info, goos string) (problem, fix string) {
 	if !in.NoCPUSet {

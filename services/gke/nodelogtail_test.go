@@ -74,7 +74,7 @@ func removeOneNode(t *testing.T, d *logDocker) string {
 	if err := s.env.Store.Update(func(tx store.Tx) error { return putCluster(tx, rec) }); err != nil {
 		t.Fatal(err)
 	}
-	d.name = "gcpemu-i1-gke-c-id1-n0"
+	d.name = "groundfog-i1-gke-c-id1-n0"
 	srv := httptest.NewServer(http.HandlerFunc(d.serve))
 	t.Cleanup(srv.Close)
 	cl, err := runtime.New("tcp://" + strings.TrimPrefix(srv.URL, "http://"))

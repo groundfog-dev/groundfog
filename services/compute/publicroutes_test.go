@@ -140,14 +140,14 @@ func TestNatRulesUnreachablePools(t *testing.T) {
 		"ip route replace unreachable 34.120.0.0/14 proto 245\n",
 	}
 	poolExempt := []string{
-		"-A GCPEMU-PRE -s 10.0.0.0/24 -d 34.16.0.0/12 -j RETURN\n",
-		"-A GCPEMU-PRE -s 10.0.0.0/24 -d 34.120.0.0/14 -j RETURN\n",
+		"-A GROUNDFOG-PRE -s 10.0.0.0/24 -d 34.16.0.0/12 -j RETURN\n",
+		"-A GROUNDFOG-PRE -s 10.0.0.0/24 -d 34.120.0.0/14 -j RETURN\n",
 	}
 	has := func(r string, lines ...string) bool {
-		redirect := strings.Index(r, "-A GCPEMU-PRE -s 10.0.0.0/24 -p tcp -j REDIRECT")
+		redirect := strings.Index(r, "-A GROUNDFOG-PRE -s 10.0.0.0/24 -p tcp -j REDIRECT")
 		for _, l := range lines {
 			i := strings.Index(r, l)
-			if i < 0 || (strings.HasPrefix(l, "-A GCPEMU-PRE") && redirect < i) {
+			if i < 0 || (strings.HasPrefix(l, "-A GROUNDFOG-PRE") && redirect < i) {
 				return false
 			}
 		}

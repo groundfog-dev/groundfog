@@ -101,24 +101,24 @@ func readCAFile(dir, name string) (b []byte, ok bool, err error) {
 
 // errHalfPresent reports an Instance CA in dir that has only its present file.
 func errHalfPresent(dir, missing, present string) error {
-	return fmt.Errorf("the Instance CA in %s has %s but no %s: restore %s, or remove %s to create a new Instance CA (then run `gcpemu ca install` again)",
+	return fmt.Errorf("the Instance CA in %s has %s but no %s: restore %s, or remove %s to create a new Instance CA (then run `groundfog ca install` again)",
 		dir, present, missing, missing, present)
 }
 
 // errMismatch reports an Instance CA in dir whose files don't belong together.
 func errMismatch(dir string) error {
-	return fmt.Errorf("%s in %s does not match %s: restore the matching file, or remove both to create a new Instance CA (then run `gcpemu ca install` again)",
+	return fmt.Errorf("%s in %s does not match %s: restore the matching file, or remove both to create a new Instance CA (then run `groundfog ca install` again)",
 		CertFile, dir, KeyFile)
 }
 
-// An Instance CA's subject is O=gcpemu, CN=gcpemu local CA (INSTANCE).
+// An Instance CA's subject is O=groundfog, CN=groundfog local CA (INSTANCE).
 const (
-	caOrganization = "gcpemu"
-	caNamePrefix   = "gcpemu local CA ("
+	caOrganization = "groundfog"
+	caNamePrefix   = "groundfog local CA ("
 )
 
 // Name is the common name of instance's Instance CA, which the OS
-// certificate store shows it by: gcpemu local CA (INSTANCE).
+// certificate store shows it by: groundfog local CA (INSTANCE).
 func Name(instance string) string { return caNamePrefix + instance + ")" }
 
 // IsInstanceCA reports whether c is an Instance CA, of any Instance: a CA
@@ -129,7 +129,7 @@ func IsInstanceCA(c *x509.Certificate) bool {
 		strings.HasPrefix(c.Subject.CommonName, caNamePrefix) && strings.HasSuffix(c.Subject.CommonName, ")")
 }
 
-// Rotate replaces the root CA with a new one (`gcpemu ca rotate`). Leaf
+// Rotate replaces the root CA with a new one (`groundfog ca rotate`). Leaf
 // certificates issued by the old root stop verifying once clients trust
 // only the new one.
 func (c *CA) Rotate(instance string) error {

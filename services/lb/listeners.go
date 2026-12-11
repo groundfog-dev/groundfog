@@ -46,8 +46,8 @@ import (
 // fallback port otherwise.
 //
 // Each mapping is recorded as Service endpoint "lb:<project>/<region|global>/<name>"
-// (printed by `gcpemu env` as GCPEMU_LB_<PROJECT>_<REGION|GLOBAL>_<NAME>,
-// and as GCPEMU_LB_<NAME> while the name is unique; envvars.go), except
+// (printed by `groundfog env` as GROUNDFOG_LB_<PROJECT>_<REGION|GLOBAL>_<NAME>,
+// and as GROUNDFOG_LB_<NAME> while the name is unique; envvars.go), except
 // in a Containerized Instance, which records the host side of the rule's
 // Published port instead (published.go), and
 // the emulated DNS answers A queries for a forwarding rule IP with the

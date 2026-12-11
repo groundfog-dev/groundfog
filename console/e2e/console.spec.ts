@@ -204,7 +204,7 @@ test('a deep link to a disabled Service says how to enable it', async ({ page, r
   await expect(
     page.getByRole('heading', { name: `Service ${off} is not enabled on this Instance` }),
   ).toBeVisible()
-  await expect(page.getByText(new RegExp(`gcpemu start --services .*${off}`))).toBeVisible()
+  await expect(page.getByText(new RegExp(`groundfog start --services .*${off}`))).toBeVisible()
 })
 
 test('FR-UI-012 Operations: live status, duration and the resulting resource or error', async ({

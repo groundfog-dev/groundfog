@@ -16,7 +16,7 @@ import (
 // container network holding workloads vm-0.. at ips, as the runtime would.
 func seedWorkloads(t *testing.T, inst *emutest.Instance, sp, cidr string, ips ...string) {
 	t.Helper()
-	name := "gcpemu-test-nodes"
+	name := "groundfog-test-nodes"
 	st, _ := json.Marshal(map[string]any{"name": name, "subnet": cidr, "range": cidr,
 		"network": "projects/" + proj + "/global/networks/vpc", "region": "us-central1", "subnetwork": sp})
 	err := inst.Internal().Env.Store.Update(func(tx store.Tx) error {

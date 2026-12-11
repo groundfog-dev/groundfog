@@ -42,7 +42,7 @@ func parseVersions(s string) Versions {
 func Negotiate(ours, theirs Versions, who string) (int, error) {
 	v := min(ours.Max, theirs.Max)
 	if theirs.Min < 1 || v < max(ours.Min, theirs.Min) {
-		return 0, fmt.Errorf("incompatible link protocol: this Instance speaks version %s and %s speaks version %s; upgrade the older gcpemu", ours, who, theirs)
+		return 0, fmt.Errorf("incompatible link protocol: this Instance speaks version %s and %s speaks version %s; upgrade the older groundfog", ours, who, theirs)
 	}
 	return v, nil
 }

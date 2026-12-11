@@ -11,7 +11,7 @@ import (
 )
 
 // Lifecycle rules (FR-GCS-008), evaluated against the emulator clock so
-// `gcpemu time advance` makes objects age.
+// `groundfog time advance` makes objects age.
 
 const day = 24 * time.Hour
 
@@ -115,7 +115,7 @@ func anyAffix(list []string, name string, f func(string, string) bool) bool {
 }
 
 // EvaluateLifecycle applies every bucket's lifecycle rules once, using the
-// emulator clock. The core can call it after `gcpemu time advance`; it also
+// emulator clock. The core can call it after `groundfog time advance`; it also
 // runs periodically in the background.
 func (s *Service) EvaluateLifecycle(ctx context.Context) error {
 	if s.blobs == nil {

@@ -16,10 +16,10 @@ const (
 )
 
 // twoSums is a release's SHA256SUMS with two binaries.
-const twoSums = digestA + "  gcpemu-linux-amd64\n" + digestB + "  gcpemu-windows-amd64.exe\n"
+const twoSums = digestA + "  groundfog-linux-amd64\n" + digestB + "  groundfog-windows-amd64.exe\n"
 
 // twoFiles is twoSums, parsed.
-var twoFiles = []summedFile{{digest: digestA, name: "gcpemu-linux-amd64"}, {digest: digestB, name: "gcpemu-windows-amd64.exe"}}
+var twoFiles = []summedFile{{digest: digestA, name: "groundfog-linux-amd64"}, {digest: digestB, name: "groundfog-windows-amd64.exe"}}
 
 // sigstoreBundle is a Sigstore bundle whose DSSE envelope holds an in-toto
 // statement of predicateType over subjects, each "name=digest". Its
@@ -45,10 +45,10 @@ const (
 )
 
 func TestProvenanceBundlesKeepsOnlyTheProvenance(t *testing.T) {
-	prov := sigstoreBundle(slsa, "gcpemu-linux-amd64="+digestA, "gcpemu-windows-amd64.exe="+digestB)
+	prov := sigstoreBundle(slsa, "groundfog-linux-amd64="+digestA, "groundfog-windows-amd64.exe="+digestB)
 	found := map[string][]json.RawMessage{
-		digestA: {sigstoreBundle(spdx, "gcpemu-linux-amd64="+digestA), prov},
-		digestB: {prov, sigstoreBundle(spdx, "gcpemu-windows-amd64.exe="+digestB)},
+		digestA: {sigstoreBundle(spdx, "groundfog-linux-amd64="+digestA), prov},
+		digestB: {prov, sigstoreBundle(spdx, "groundfog-windows-amd64.exe="+digestB)},
 	}
 	got, err := provenanceBundles(twoFiles, found)
 	if err != nil {
@@ -74,22 +74,22 @@ func compactJSON(t *testing.T, raw json.RawMessage) string {
 func TestProvenanceBundlesRefusesAnUncoveredBinary(t *testing.T) {
 	cases := map[string]map[string][]json.RawMessage{
 		"no attestations": {
-			digestA: {sigstoreBundle(slsa, "gcpemu-linux-amd64="+digestA)},
+			digestA: {sigstoreBundle(slsa, "groundfog-linux-amd64="+digestA)},
 		},
 		"only an SBOM": {
-			digestA: {sigstoreBundle(slsa, "gcpemu-linux-amd64="+digestA)},
-			digestB: {sigstoreBundle(spdx, "gcpemu-windows-amd64.exe="+digestB)},
+			digestA: {sigstoreBundle(slsa, "groundfog-linux-amd64="+digestA)},
+			digestB: {sigstoreBundle(spdx, "groundfog-windows-amd64.exe="+digestB)},
 		},
 		"provenance for another digest": {
-			digestA: {sigstoreBundle(slsa, "gcpemu-linux-amd64="+digestA)},
-			digestB: {sigstoreBundle(slsa, "gcpemu-linux-amd64="+digestA)},
+			digestA: {sigstoreBundle(slsa, "groundfog-linux-amd64="+digestA)},
+			digestB: {sigstoreBundle(slsa, "groundfog-linux-amd64="+digestA)},
 		},
 	}
 	for name, found := range cases {
 		t.Run(name, func(t *testing.T) {
 			_, err := provenanceBundles(twoFiles, found)
-			if err == nil || !strings.Contains(err.Error(), "gcpemu-windows-amd64.exe") {
-				t.Errorf("err = %v, want one naming gcpemu-windows-amd64.exe", err)
+			if err == nil || !strings.Contains(err.Error(), "groundfog-windows-amd64.exe") {
+				t.Errorf("err = %v, want one naming groundfog-windows-amd64.exe", err)
 			}
 		})
 	}
@@ -109,8 +109,8 @@ func TestParseSums(t *testing.T) {
 // refused rather than skipped.
 func TestParseSumsRefusesAnUnreadableLine(t *testing.T) {
 	for name, line := range map[string]string{
-		"one space":    digestA + " gcpemu-linux-amd64",
-		"short digest": "abc123  gcpemu-linux-amd64",
+		"one space":    digestA + " groundfog-linux-amd64",
+		"short digest": "abc123  groundfog-linux-amd64",
 		"no name":      digestA + "  ",
 		"blank line":   "",
 	} {

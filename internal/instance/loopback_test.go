@@ -34,7 +34,7 @@ func TestWarnLoopbackNetmask(t *testing.T) {
 			continue
 		}
 		if strings.Count(got, "\n") != 1 || !strings.Contains(got, "level=WARN") ||
-			!strings.Contains(got, "sudo gcpemu loopback install") || !strings.Contains(got, "mDNSResponder") {
+			!strings.Contains(got, "sudo groundfog loopback install") || !strings.Contains(got, "mDNSResponder") {
 			t.Errorf("%s %v: logged %q, want one warning naming the fix", tc.goos, tc.aliases, got)
 		}
 	}

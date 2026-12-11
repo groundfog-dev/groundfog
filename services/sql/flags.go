@@ -370,7 +370,7 @@ func unionKeys(a, b map[string]string) []string {
 
 // pitrFlag marks, among the server flags, that point-in-time recovery
 // is enabled: PostgreSQL then archives its WAL (pitr.go).
-const pitrFlag = "gcpemu.pitr"
+const pitrFlag = "groundfog.pitr"
 
 // archiveCommand stores a completed WAL segment %f in the archive volume
 // as %f.gz, compressed with gzip -1 (busybox's, in every postgres:*-alpine

@@ -115,7 +115,7 @@ test('Load Balancer: build a load balancer, test URLs and edit its URL map', asy
   await create(page, id, 'backendServices', async () => {
     await page.getByLabel('Name').fill('api')
     await page.getByLabel('Backends').selectOption({ label: 'web-neg (us-central1-a)' })
-    await page.getByLabel('Custom response headers').fill('X-Served-By:gcpemu')
+    await page.getByLabel('Custom response headers').fill('X-Served-By:groundfog')
   })
   await expect(page.getByRole('heading', { name: 'api' })).toBeVisible()
   const endpoint = page.getByTestId('endpoint')

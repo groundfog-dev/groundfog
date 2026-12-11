@@ -50,13 +50,13 @@ func writeELF(t *testing.T, path, arch string) string {
 
 // fakeImages serves the published image's binary from a map of refs.
 type fakeImages struct {
-	files map[string][]byte // ref → /gcpemu
+	files map[string][]byte // ref → /groundfog
 	pulls []string          // ref@platform
 }
 
 func (f *fakeImages) ImageFile(_ context.Context, ref, platform, file string) ([]byte, error) {
 	f.pulls = append(f.pulls, ref+"@"+platform)
-	if file != "/gcpemu" {
+	if file != "/groundfog" {
 		return nil, errors.New("unexpected file " + file)
 	}
 	b, ok := f.files[ref]
@@ -66,7 +66,7 @@ func (f *fakeImages) ImageFile(_ context.Context, ref, platform, file string) ([
 	return b, nil
 }
 
-// env is a darwin host with gcpemu at dir/bin/gcpemu.
+// env is a darwin host with groundfog at dir/bin/groundfog.
 type env struct {
 	dir, exe string
 	vars     map[string]string
@@ -78,7 +78,7 @@ func newEnv(t *testing.T) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := &env{dir: dir, exe: filepath.Join(dir, "bin", "gcpemu"), vars: map[string]string{}, images: &fakeImages{files: map[string][]byte{}}}
+	e := &env{dir: dir, exe: filepath.Join(dir, "bin", "groundfog"), vars: map[string]string{}, images: &fakeImages{files: map[string][]byte{}}}
 	if err := os.MkdirAll(filepath.Dir(e.exe), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -98,12 +98,12 @@ func (e *env) resolver(arch, version string) *Resolver {
 }
 
 func (e *env) cached(version, arch string) string {
-	return filepath.Join(e.dir, "cache", version, "linux-"+arch, "gcpemu")
+	return filepath.Join(e.dir, "cache", version, "linux-"+arch, "groundfog")
 }
 
 func TestReleasePullsAndCaches(t *testing.T) {
 	e := newEnv(t)
-	e.images.files["ghcr.io/linuxuser586/gcpemu:1.2.3"] = fakeELF(elf.EM_AARCH64, false)
+	e.images.files["ghcr.io/groundfog-dev/groundfog:1.2.3"] = fakeELF(elf.EM_AARCH64, false)
 	p, err := e.resolver("arm64", "v1.2.3").Binary(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -111,7 +111,7 @@ func TestReleasePullsAndCaches(t *testing.T) {
 	if want := e.cached("v1.2.3", "arm64"); p != want {
 		t.Fatalf("path = %s, want %s", p, want)
 	}
-	if got := strings.Join(e.images.pulls, ","); got != "ghcr.io/linuxuser586/gcpemu:1.2.3@linux/arm64" {
+	if got := strings.Join(e.images.pulls, ","); got != "ghcr.io/groundfog-dev/groundfog:1.2.3@linux/arm64" {
 		t.Fatalf("pulls = %s", got)
 	}
 	// Windows has no exec bit; the tar header into the container sets
@@ -119,7 +119,7 @@ func TestReleasePullsAndCaches(t *testing.T) {
 	if fi, err := os.Stat(p); err != nil || runtime.GOOS != "windows" && fi.Mode().Perm()&0o111 == 0 {
 		t.Fatalf("cached binary not executable: %v %v", fi, err)
 	}
-	if left, _ := filepath.Glob(filepath.Join(filepath.Dir(p), ".gcpemu-*")); len(left) > 0 {
+	if left, _ := filepath.Glob(filepath.Join(filepath.Dir(p), ".groundfog-*")); len(left) > 0 {
 		t.Fatalf("temporary files left: %v", left)
 	}
 
@@ -135,7 +135,7 @@ func TestReleasePullsAndCaches(t *testing.T) {
 
 func TestReleaseFallsBackToDockerHub(t *testing.T) {
 	e := newEnv(t)
-	e.images.files["docker.io/linuxuser586/gcpemu:1.2.3"] = fakeELF(elf.EM_X86_64, false)
+	e.images.files["docker.io/linuxuser586/groundfog:1.2.3"] = fakeELF(elf.EM_X86_64, false)
 	p, err := e.resolver("amd64", "v1.2.3").Binary(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -143,7 +143,7 @@ func TestReleaseFallsBackToDockerHub(t *testing.T) {
 	if p != e.cached("v1.2.3", "amd64") {
 		t.Fatalf("path = %s", p)
 	}
-	want := "ghcr.io/linuxuser586/gcpemu:1.2.3@linux/amd64,docker.io/linuxuser586/gcpemu:1.2.3@linux/amd64"
+	want := "ghcr.io/groundfog-dev/groundfog:1.2.3@linux/amd64,docker.io/linuxuser586/groundfog:1.2.3@linux/amd64"
 	if got := strings.Join(e.images.pulls, ","); got != want {
 		t.Fatalf("pulls = %s, want %s", got, want)
 	}
@@ -157,7 +157,7 @@ func TestReleasePullFailsNamesBothImages(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 	// A failure is not remembered.
-	e.images.files["ghcr.io/linuxuser586/gcpemu:1.2.3"] = fakeELF(elf.EM_AARCH64, false)
+	e.images.files["ghcr.io/groundfog-dev/groundfog:1.2.3"] = fakeELF(elf.EM_AARCH64, false)
 	if _, err := r.Binary(context.Background()); err != nil {
 		t.Fatalf("retry: %v", err)
 	}
@@ -165,7 +165,7 @@ func TestReleasePullFailsNamesBothImages(t *testing.T) {
 
 func TestPulledBinaryWrongArchIsNotCached(t *testing.T) {
 	e := newEnv(t)
-	e.images.files["ghcr.io/linuxuser586/gcpemu:1.2.3"] = fakeELF(elf.EM_X86_64, false)
+	e.images.files["ghcr.io/groundfog-dev/groundfog:1.2.3"] = fakeELF(elf.EM_X86_64, false)
 	_, err := e.resolver("arm64", "v1.2.3").Binary(context.Background())
 	if err == nil || !strings.Contains(err.Error(), "linux/amd64") || !strings.Contains(err.Error(), "linux/arm64") {
 		t.Fatalf("err = %v", err)
@@ -177,7 +177,7 @@ func TestPulledBinaryWrongArchIsNotCached(t *testing.T) {
 
 func TestReleaseOffline(t *testing.T) {
 	e := newEnv(t)
-	e.images.files["ghcr.io/linuxuser586/gcpemu:1.2.3"] = fakeELF(elf.EM_AARCH64, false)
+	e.images.files["ghcr.io/groundfog-dev/groundfog:1.2.3"] = fakeELF(elf.EM_AARCH64, false)
 	r := e.resolver("arm64", "v1.2.3")
 	r.Offline = true
 	if _, err := r.Binary(context.Background()); err == nil || !strings.Contains(err.Error(), "--offline") {
@@ -190,9 +190,9 @@ func TestReleaseOffline(t *testing.T) {
 
 func TestSiblingBeforeCacheAndPull(t *testing.T) {
 	e := newEnv(t)
-	sib := writeELF(t, filepath.Join(e.dir, "bin", "gcpemu-linux-arm64"), "arm64")
+	sib := writeELF(t, filepath.Join(e.dir, "bin", "groundfog-linux-arm64"), "arm64")
 	writeELF(t, e.cached("v1.2.3", "arm64"), "arm64")
-	e.images.files["ghcr.io/linuxuser586/gcpemu:1.2.3"] = fakeELF(elf.EM_AARCH64, false)
+	e.images.files["ghcr.io/groundfog-dev/groundfog:1.2.3"] = fakeELF(elf.EM_AARCH64, false)
 	p, err := e.resolver("arm64", "v1.2.3").Binary(context.Background())
 	if err != nil || p != sib {
 		t.Fatalf("path = %s, %v; want %s", p, err, sib)
@@ -204,8 +204,8 @@ func TestSiblingBeforeCacheAndPull(t *testing.T) {
 
 func TestSiblingOfSymlinkTarget(t *testing.T) {
 	e := newEnv(t)
-	sib := writeELF(t, filepath.Join(e.dir, "bin", "gcpemu-linux-arm64"), "arm64")
-	link := filepath.Join(e.dir, "links", "gcpemu")
+	sib := writeELF(t, filepath.Join(e.dir, "bin", "groundfog-linux-arm64"), "arm64")
+	link := filepath.Join(e.dir, "links", "groundfog")
 	_ = os.MkdirAll(filepath.Dir(link), 0o755)
 	if err := os.Symlink(e.exe, link); err != nil {
 		t.Skip(err)
@@ -219,8 +219,8 @@ func TestSiblingOfSymlinkTarget(t *testing.T) {
 
 func TestEnvBeforeSibling(t *testing.T) {
 	e := newEnv(t)
-	writeELF(t, filepath.Join(e.dir, "bin", "gcpemu-linux-arm64"), "arm64")
-	e.vars[BinaryEnv] = writeELF(t, filepath.Join(e.dir, "env", "gcpemu"), "arm64")
+	writeELF(t, filepath.Join(e.dir, "bin", "groundfog-linux-arm64"), "arm64")
+	e.vars[BinaryEnv] = writeELF(t, filepath.Join(e.dir, "env", "groundfog"), "arm64")
 	p, err := e.resolver("arm64", "dev").Binary(context.Background())
 	if err != nil || p != e.vars[BinaryEnv] {
 		t.Fatalf("path = %s, %v", p, err)
@@ -245,9 +245,9 @@ func TestArchMismatch(t *testing.T) {
 			e := newEnv(t)
 			switch tc.name {
 			case "env":
-				e.vars[BinaryEnv] = writeELF(t, filepath.Join(e.dir, "env", "gcpemu"), "amd64")
+				e.vars[BinaryEnv] = writeELF(t, filepath.Join(e.dir, "env", "groundfog"), "amd64")
 			case "sibling":
-				writeELF(t, filepath.Join(e.dir, "bin", "gcpemu-linux-arm64"), "amd64")
+				writeELF(t, filepath.Join(e.dir, "bin", "groundfog-linux-arm64"), "amd64")
 			case "cache":
 				writeELF(t, e.cached("v1.2.3", "arm64"), "amd64")
 			}
@@ -265,7 +265,7 @@ func TestArchMismatch(t *testing.T) {
 
 func TestDynamicSiblingRefused(t *testing.T) {
 	e := newEnv(t)
-	p := filepath.Join(e.dir, "bin", "gcpemu-linux-arm64")
+	p := filepath.Join(e.dir, "bin", "groundfog-linux-arm64")
 	if err := os.WriteFile(p, fakeELF(elf.EM_AARCH64, true), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -277,7 +277,7 @@ func TestDynamicSiblingRefused(t *testing.T) {
 func TestDevBuildHintsTaskAgent(t *testing.T) {
 	for _, v := range []string{"dev", "v1.2.3-4-gabcdef0", "v1.2.3-dirty", "abcdef0"} {
 		e := newEnv(t)
-		e.images.files["ghcr.io/linuxuser586/gcpemu:"+v] = fakeELF(elf.EM_AARCH64, false)
+		e.images.files["ghcr.io/groundfog-dev/groundfog:"+v] = fakeELF(elf.EM_AARCH64, false)
 		_, err := e.resolver("arm64", v).Binary(context.Background())
 		if err == nil || !strings.Contains(err.Error(), "just agent") || !strings.Contains(err.Error(), BinaryEnv) {
 			t.Fatalf("%s: err = %v", v, err)
@@ -290,7 +290,7 @@ func TestDevBuildHintsTaskAgent(t *testing.T) {
 
 func TestLinuxHostSameArchUsesExecutable(t *testing.T) {
 	e := newEnv(t)
-	e.exe = writeELF(t, filepath.Join(e.dir, "bin", "gcpemu"), runtime.GOARCH)
+	e.exe = writeELF(t, filepath.Join(e.dir, "bin", "groundfog"), runtime.GOARCH)
 	r := e.resolver(runtime.GOARCH, "dev")
 	r.goos = "linux"
 	if p, err := r.Binary(context.Background()); err != nil || p != e.exe {
@@ -304,8 +304,8 @@ func TestLinuxHostOtherArchUsesSibling(t *testing.T) {
 		other = "amd64"
 	}
 	e := newEnv(t)
-	e.exe = writeELF(t, filepath.Join(e.dir, "bin", "gcpemu"), runtime.GOARCH)
-	sib := writeELF(t, filepath.Join(e.dir, "bin", "gcpemu-linux-"+other), other)
+	e.exe = writeELF(t, filepath.Join(e.dir, "bin", "groundfog"), runtime.GOARCH)
+	sib := writeELF(t, filepath.Join(e.dir, "bin", "groundfog-linux-"+other), other)
 	r := e.resolver(other, "dev")
 	r.goos = "linux"
 	if p, err := r.Binary(context.Background()); err != nil || p != sib {

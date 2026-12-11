@@ -24,7 +24,7 @@ func freeGiB(dir string) (uint64, error) {
 	return st.Bavail * uint64(st.Bsize) >> 30, nil
 }
 
-// exitStatus is the exit code of a command that `gcpemu run` ran: 128+n
+// exitStatus is the exit code of a command that `groundfog run` ran: 128+n
 // when signal n killed it, as a shell reports it.
 func exitStatus(ps *os.ProcessState) int {
 	if ws, ok := ps.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
@@ -34,7 +34,7 @@ func exitStatus(ps *os.ProcessState) int {
 }
 
 // groupGetsCtrlC reports whether a Ctrl+C reaches the commands that
-// `gcpemu run` runs without it: the terminal sends SIGINT to its whole
+// `groundfog run` runs without it: the terminal sends SIGINT to its whole
 // foreground process group, which they share with this process.
 func groupGetsCtrlC() bool {
 	f, err := os.Open("/dev/tty")

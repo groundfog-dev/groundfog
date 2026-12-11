@@ -489,9 +489,9 @@ const wardenWebhook = "warden-validating.common-webhooks.networking.gke.io"
 
 // Names of the webhook configurations an Autopilot cluster gets.
 const (
-	autopilotPodsName       = "gcpemu-autopilot-restrictions"
-	autopilotNamespacesName = "gcpemu-autopilot-managed-namespaces"
-	autopilotResourcesName  = "gcpemu-autopilot-resources"
+	autopilotPodsName       = "groundfog-autopilot-restrictions"
+	autopilotNamespacesName = "groundfog-autopilot-managed-namespaces"
+	autopilotResourcesName  = "groundfog-autopilot-resources"
 )
 
 // notSystemWriter is systemWriter's negation in CEL, so that the cluster's
@@ -552,7 +552,7 @@ func autopilotWebhooks(hooks string, caPEM []byte) []map[string]any {
 		return map[string]any{
 			"apiVersion": "admissionregistration.k8s.io/v1",
 			"kind":       kind,
-			"metadata":   map[string]any{"name": name, "labels": map[string]string{"app.kubernetes.io/managed-by": "gcpemu"}},
+			"metadata":   map[string]any{"name": name, "labels": map[string]string{"app.kubernetes.io/managed-by": "groundfog"}},
 			"webhooks":   []map[string]any{wh},
 		}
 	}
@@ -574,7 +574,7 @@ func autopilotWebhooks(hooks string, caPEM []byte) []map[string]any {
 		"operations": []string{"CREATE", "UPDATE"}, "resources": []string{"*/*"}, "scope": "Namespaced",
 	}}, inKubeSystem("In"))
 	namespaces["matchConditions"] = []map[string]any{{"name": "not-system", "expression": notSystemWriter}}
-	resources := webhook("autopilot-default-resources-mutator.gcpemu.dev", hookResources, podCreate, inKubeSystem("NotIn"))
+	resources := webhook("autopilot-default-resources-mutator.groundfog.dev", hookResources, podCreate, inKubeSystem("NotIn"))
 	// Rerun after webhooks that add containers, such as Istio's injector.
 	resources["reinvocationPolicy"] = "IfNeeded"
 	return []map[string]any{

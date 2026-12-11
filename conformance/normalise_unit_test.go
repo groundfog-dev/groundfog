@@ -94,9 +94,9 @@ func TestPlaceholdersStayConsistentWithinATest(t *testing.T) {
 func TestRunIdentifiersAndHostsArePlaceholders(t *testing.T) {
 	got := normaliseAll(t, []Exchange{
 		ok(t, "/b?project=my-proj", `{
-			"name": "gcpemu-k2x9ab-b",
+			"name": "groundfog-k2x9ab-b",
 			"projectNumber": "123456789012",
-			"selfLink": "https://storage.googleapis.com/storage/v1/b/gcpemu-k2x9ab-b",
+			"selfLink": "https://storage.googleapis.com/storage/v1/b/groundfog-k2x9ab-b",
 			"topic": "projects/my-proj/topics/t"}`),
 	})
 	r := got.Exchanges[0]
@@ -104,9 +104,9 @@ func TestRunIdentifiersAndHostsArePlaceholders(t *testing.T) {
 		t.Errorf("path = %q", r.Request.Path)
 	}
 	want := map[string]any{
-		"name":          "gcpemu-<suffix>-b",
+		"name":          "groundfog-<suffix>-b",
 		"projectNumber": "<project-number>",
-		"selfLink":      "<host>/storage/v1/b/gcpemu-<suffix>-b",
+		"selfLink":      "<host>/storage/v1/b/groundfog-<suffix>-b",
 		"topic":         "projects/<project>/topics/t",
 	}
 	assertJSON(t, r.Response.Body, want)
@@ -323,10 +323,10 @@ func assertMismatches(t *testing.T, ms []Mismatch, paths ...string) {
 
 func TestRunOnlyKeepsThisRunsElements(t *testing.T) {
 	got := normaliseAll(t, []Exchange{
-		ok(t, "/topics", `{"topics": [{"name": "projects/my-proj/topics/gcpemu-old000-t"}, {"name": "projects/my-proj/topics/gcpemu-k2x9ab-t"}]}`),
+		ok(t, "/topics", `{"topics": [{"name": "projects/my-proj/topics/groundfog-old000-t"}, {"name": "projects/my-proj/topics/groundfog-k2x9ab-t"}]}`),
 	}, RunOnly("topics"))
 	assertJSON(t, got.Exchanges[0].Response.Body, map[string]any{
-		"topics": []any{map[string]any{"name": "projects/<project>/topics/gcpemu-<suffix>-t"}},
+		"topics": []any{map[string]any{"name": "projects/<project>/topics/groundfog-<suffix>-t"}},
 	})
 }
 
@@ -355,11 +355,11 @@ func TestPluralGeneratedKeysShareTheSingularsPlaceholders(t *testing.T) {
 
 func TestAnIDMadeFromTheTestsNameIsKept(t *testing.T) {
 	got := normaliseAll(t, []Exchange{
-		ok(t, "/b", `{"id": "gcpemu-k2x9ab-b", "name": "gcpemu-k2x9ab-b"}`),
-		ok(t, "/o", `{"id": "gcpemu-k2x9ab-b/o/1700000000123456", "generation": "1700000000123456"}`),
+		ok(t, "/b", `{"id": "groundfog-k2x9ab-b", "name": "groundfog-k2x9ab-b"}`),
+		ok(t, "/o", `{"id": "groundfog-k2x9ab-b/o/1700000000123456", "generation": "1700000000123456"}`),
 	})
-	assertJSON(t, got.Exchanges[0].Response.Body, map[string]any{"id": "gcpemu-<suffix>-b", "name": "gcpemu-<suffix>-b"})
-	assertJSON(t, got.Exchanges[1].Response.Body, map[string]any{"generation": "<generation:1>", "id": "gcpemu-<suffix>-b/o/<generation:1>"})
+	assertJSON(t, got.Exchanges[0].Response.Body, map[string]any{"id": "groundfog-<suffix>-b", "name": "groundfog-<suffix>-b"})
+	assertJSON(t, got.Exchanges[1].Response.Body, map[string]any{"generation": "<generation:1>", "id": "groundfog-<suffix>-b/o/<generation:1>"})
 }
 
 func TestSuffixDatesTheRun(t *testing.T) {

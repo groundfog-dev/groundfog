@@ -24,7 +24,7 @@ const ClusterOpTimeout = 16 * time.Minute
 // ClusterSlotsEnv sets how many tests of the user's test binaries may run
 // GKE clusters at once (default 2): every k3s server competes for CPU and
 // disk, and too many on a CI runner crash the API server (#396).
-const ClusterSlotsEnv = "GCPEMU_TEST_CLUSTERS"
+const ClusterSlotsEnv = "GROUNDFOG_TEST_CLUSTERS"
 
 const defaultClusterSlots = 2
 
@@ -50,7 +50,7 @@ func HoldClusterSlot(t testing.TB) {
 	}
 	paths := make([]string, n)
 	for i := range paths {
-		paths[i] = filepath.Join(os.TempDir(), fmt.Sprintf("gcpemu-test-cluster-%d.lock", i))
+		paths[i] = filepath.Join(os.TempDir(), fmt.Sprintf("groundfog-test-cluster-%d.lock", i))
 	}
 	release, err := filelock.Acquire(paths, testDeadline(t))
 	if errors.Is(err, filelock.ErrHeld) {

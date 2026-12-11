@@ -39,7 +39,7 @@ func TestDeclaredAddressesOverlap(t *testing.T) {
 		t.Fatal(err)
 	}
 	block := func(rng string) {
-		name := fmt.Sprintf("gcpemu-test-overlap-%d", rand.Uint32())
+		name := fmt.Sprintf("groundfog-test-overlap-%d", rand.Uint32())
 		if err := emutestx.HostNetwork(t, cl, runtime.NetworkSpec{Name: name, Subnet: rng}); err != nil {
 			t.Logf("creating %s on %s: %v (the range is in use, which overlaps it too)", name, rng, err)
 		}

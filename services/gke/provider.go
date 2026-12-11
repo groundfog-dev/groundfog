@@ -51,7 +51,7 @@ func serveProvider(ctx context.Context, emu string) error {
 }
 
 func (p *csiProvider) Version(ctx context.Context, req *v1alpha1.VersionRequest) (*v1alpha1.VersionResponse, error) {
-	return &v1alpha1.VersionResponse{Version: "v1alpha1", RuntimeName: "gcpemu-gke", RuntimeVersion: "v1"}, nil
+	return &v1alpha1.VersionResponse{Version: "v1alpha1", RuntimeName: "groundfog-gke", RuntimeVersion: "v1"}, nil
 }
 
 func (p *csiProvider) Mount(ctx context.Context, req *v1alpha1.MountRequest) (*v1alpha1.MountResponse, error) {

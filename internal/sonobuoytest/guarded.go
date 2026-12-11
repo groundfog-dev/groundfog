@@ -59,7 +59,7 @@ func (g Guarded) Sonobuoy(errorf func(format string, args ...any)) func(time.Dur
 
 // canaryHost is the API server Canary's kubeconfig names: not on this
 // machine, so the guard must refuse it.
-const canaryHost = "kube-conformance.gcpemu.invalid"
+const canaryHost = "kube-conformance.groundfog.invalid"
 
 // Canary asks for the server version of a cluster at canaryHost, writing
 // its kubeconfig in dir, and returns an error unless the guard refuses

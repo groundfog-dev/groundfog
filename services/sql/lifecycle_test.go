@@ -66,8 +66,8 @@ func TestInstanceLifecycle(t *testing.T) {
 	})
 	// NFR-PERF-002 targets an otherwise idle runner; under a parallel
 	// `go test ./...` the host is loaded, so the bound is only enforced
-	// with GCPEMU_PERF_TESTS=1 (as for the lb performance targets).
-	if d := time.Since(start); d > 10*time.Second && os.Getenv("GCPEMU_PERF_TESTS") == "1" {
+	// with GROUNDFOG_PERF_TESTS=1 (as for the lb performance targets).
+	if d := time.Since(start); d > 10*time.Second && os.Getenv("GROUNDFOG_PERF_TESTS") == "1" {
 		t.Errorf("insert → RUNNABLE took %v, want ≤ 10s (NFR-PERF-002)", d)
 	} else {
 		t.Logf("insert → RUNNABLE took %v (NFR-PERF-002 target ≤ 10s)", d)

@@ -19,7 +19,7 @@ import (
 // whose owner lock t holds, holding a fresh Instance ID that labels the
 // network (runtime.LabelInstance) with the dir (runtime.LabelDir), added
 // to spec.Labels. A killed run's network is then an Abandoned Instance ID's:
-// doctor reports it, and `gcpemu prune` and the emutest sweep of a later
+// doctor reports it, and `groundfog prune` and the emutest sweep of a later
 // test process that starts an Instance remove it. A running test's
 // network, whose lock is held, is left alone.
 //

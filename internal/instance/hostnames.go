@@ -13,7 +13,7 @@ import (
 )
 
 // Real hostnames: the Google frontend (FR-INT-007), host mode
-// (FR-CORE-043) and CA trust hints for `gcpemu env` (FR-CORE-004).
+// (FR-CORE-043) and CA trust hints for `groundfog env` (FR-CORE-004).
 
 // startHostNames writes the combined CA bundle and starts host mode when
 // configured. Neither can fail instance start.
@@ -82,13 +82,13 @@ func (in *Instance) HostMode() hostmode.Status { return in.hostManager().Status(
 // FrontendHosts returns the real hostnames the Google frontend serves.
 func (in *Instance) FrontendHosts() []string { return in.fe.Hosts() }
 
-// hostNameEnvVars adds the CA and host-mode variables to `gcpemu env`.
+// hostNameEnvVars adds the CA and host-mode variables to `groundfog env`.
 func (in *Instance) hostNameEnvVars(out map[string]string) {
 	if in.Env.CA != nil {
-		out["GCPEMU_CA_FILE"] = in.Env.CA.Path()
+		out["GROUNDFOG_CA_FILE"] = in.Env.CA.Path()
 	}
 	if st := in.HostMode(); st.State == hostmode.StateReady {
-		out["GCPEMU_HOST_MODE_IP"] = st.IP
+		out["GROUNDFOG_HOST_MODE_IP"] = st.IP
 	}
 }
 
@@ -127,7 +127,7 @@ func (in *Instance) serveHostMode(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, in.HostMode())
 }
 
-// ADCKeyFile is the key file, in the data directory, that `gcpemu env`
+// ADCKeyFile is the key file, in the data directory, that `groundfog env`
 // points GOOGLE_APPLICATION_CREDENTIALS at when gcloud's
 // application-default credentials would otherwise win over the metadata
 // server (ADR 0010).

@@ -1,14 +1,14 @@
-// Starts an Ephemeral Instance from bin/gcpemu (built with the real console
+// Starts an Ephemeral Instance from bin/groundfog (built with the real console
 // by `just build`): the shared one Playwright's webServer runs
 // (emulator.ts), and private ones for tests that change all of an
 // Instance's state (state.spec.ts) or need their Request log entries kept
 // (requests.spec.ts), or link with each other (links.spec.ts).
 //
 // Each Instance runs in a Test data dir under testDirRoot whose owner lock
-// bin/gcpemu-testdir holds for this process (ADR 0077). Nothing here
+// bin/groundfog-testdir holds for this process (ADR 0077). Nothing here
 // relies on running when the run ends: on Windows, Playwright ends the
 // webServer's process tree with taskkill /T /F. The lock then drops with
-// the helper, and the next run's reclaimEnded, `gcpemu prune` or an
+// the helper, and the next run's reclaimEnded, `groundfog prune` or an
 // emutest sweep reclaims the dir and its Instance (#1035).
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -18,23 +18,23 @@ import { createInterface } from 'node:readline'
 
 const exe = process.platform === 'win32' ? '.exe' : ''
 export const bin =
-  process.env.GCPEMU_BIN ?? path.resolve(import.meta.dirname, `../../bin/gcpemu${exe}`)
+  process.env.GROUNDFOG_BIN ?? path.resolve(import.meta.dirname, `../../bin/groundfog${exe}`)
 const testdirBin =
-  process.env.GCPEMU_TESTDIR_BIN ??
-  path.resolve(import.meta.dirname, `../../bin/gcpemu-testdir${exe}`)
+  process.env.GROUNDFOG_TESTDIR_BIN ??
+  path.resolve(import.meta.dirname, `../../bin/groundfog-testdir${exe}`)
 
 /** testDirRoot holds the Test data dirs of the console e2e runs. */
-export const testDirRoot = path.join(os.tmpdir(), 'gcpemu-console-e2e')
+export const testDirRoot = path.join(os.tmpdir(), 'groundfog-console-e2e')
 
-// How long stop waits for `gcpemu stop`, then for the Instance to exit
-// once killed, and how long the run-start reclaim may take: gcpemu-testdir
+// How long stop waits for `groundfog stop`, then for the Instance to exit
+// once killed, and how long the run-start reclaim may take: groundfog-testdir
 // gives up after 45 s, inside the time playwright.config.ts gives the
 // webServer to start.
 const stopTimeout = 60_000
 const killTimeout = 10_000
 const reclaimTimeout = 60_000
 
-// heldLine is the line `gcpemu-testdir hold` prints once it holds the lock.
+// heldLine is the line `groundfog-testdir hold` prints once it holds the lock.
 const heldLine = 'held'
 
 export interface Instance {
@@ -56,7 +56,7 @@ export interface TestDir {
 
 /**
  * newTestDir makes a Test data dir under testDirRoot and takes its owner
- * lock through `gcpemu-testdir hold`, which keeps it until its stdin, a
+ * lock through `groundfog-testdir hold`, which keeps it until its stdin, a
  * pipe from this process, closes.
  */
 export async function newTestDir(): Promise<TestDir> {
@@ -103,8 +103,8 @@ export function reclaimEnded() {
   }
 }
 
-/** runGcpemu runs gcpemu with args and resolves once it exits, or at timeout ms. */
-function runGcpemu(args: string[], env: NodeJS.ProcessEnv, timeout: number) {
+/** runGroundfog runs groundfog with args and resolves once it exits, or at timeout ms. */
+function runGroundfog(args: string[], env: NodeJS.ProcessEnv, timeout: number) {
   return new Promise<void>((resolve) => {
     const p = spawn(bin, args, { stdio: ['ignore', 'ignore', 'inherit'], env, timeout })
     p.once('exit', () => resolve())
@@ -124,8 +124,8 @@ function within(p: Promise<unknown>, ms: number) {
 }
 
 /**
- * stopInstance ends child, the gcpemu Instance in testDir: through
- * `gcpemu stop`, so that it removes what it made, then with a kill. It
+ * stopInstance ends child, the groundfog Instance in testDir: through
+ * `groundfog stop`, so that it removes what it made, then with a kill. It
  * then lets go of testDir's lock and removes testDir, unless the Instance
  * did not exit cleanly: whatever it left, its dir records, so the next
  * run's reclaim removes both (ADR 0077).
@@ -139,7 +139,7 @@ export async function stopInstance(
   const running = child.pid !== undefined && child.exitCode === null && child.signalCode === null
   if (running) {
     const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()))
-    await runGcpemu(['stop', '--data-dir', testDir.dir], env, stopTimeout)
+    await runGroundfog(['stop', '--data-dir', testDir.dir], env, stopTimeout)
     if (!(await within(exited, killTimeout))) {
       child.kill('SIGKILL')
       await within(exited, killTimeout)
@@ -156,7 +156,7 @@ export async function stopInstance(
 }
 
 /**
- * startInstance runs `gcpemu start` with services and extra flags, on
+ * startInstance runs `groundfog start` with services and extra flags, on
  * dynamic ports in a new Test data dir, and resolves once it is ready.
  * onExit is called if it exits before stop.
  */
@@ -211,5 +211,5 @@ export async function startInstance(
     if (ready?.ok) return { url: `http://${gateway}`, dir, link, stop }
   }
   await stop()
-  throw new Error('gcpemu did not become ready within 60 s')
+  throw new Error('groundfog did not become ready within 60 s')
 }

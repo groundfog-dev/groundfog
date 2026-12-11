@@ -24,7 +24,7 @@ import (
 // fakeAliases makes the host have Loopback aliases, or not, and serves DNS
 // endpoints on a free port rather than 443. Serving binds a real alias, so
 // a test that needs them skips on a host without them, such as macOS
-// without `sudo gcpemu loopback install`.
+// without `sudo groundfog loopback install`.
 func fakeAliases(t *testing.T, on bool) {
 	if on && !loopback.Aliases() {
 		t.Skipf("no loopback aliases on this host (%s)", loopback.InstallHint)

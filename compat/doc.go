@@ -2,21 +2,21 @@
 // IF-009): the real gcloud, the aws CLI v2, the Python, Node and Java
 // client libraries, kubectl with gke-gcloud-auth-plugin, Helm, Docker,
 // crane, ko, psql, the Cloud SQL Auth Proxy v2 and dig run against a
-// detached gcpemu instance with only endpoint configuration.
+// detached groundfog instance with only endpoint configuration.
 //
 //	go test -tags compat ./compat -v -timeout 30m
 //
 // gcloud (with the gke-gcloud-auth-plugin component), the aws CLI, kubectl,
 // dig and Docker come from PATH; their tests skip when one is missing.
 // Helm, crane, ko and the Auth Proxy are downloaded at pinned,
-// checksum-verified versions into $GCPEMU_COMPAT_CACHE (default <user cache
-// dir>/gcpemu-compat), and psql runs from the PostgreSQL image. Cloud SQL,
+// checksum-verified versions into $GROUNDFOG_COMPAT_CACHE (default <user cache
+// dir>/groundfog-compat), and psql runs from the PostgreSQL image. Cloud SQL,
 // GKE and the Docker steps need a container runtime, which native Windows
 // cannot use (ADR 0008), so only crane and ko are pinned for Windows. Some steps (crane
 // copy from Docker Hub, ko's base image) need the internet. gcloud runs
 // behind an Escape guard (internal/escapeguard), so a gcloud request that
 // no endpoint override covers fails the step instead of reaching Google.
-// GCPEMU_COMPAT_REQUIRE=1, which the Linux CI jobs set, fails a test whose
+// GROUNDFOG_COMPAT_REQUIRE=1, which the Linux CI jobs set, fails a test whose
 // client toolchain is missing or won't install instead of skipping it.
 //
 // The gcloud/storage subtests (#599) also sync a tree up with gcloud
@@ -48,7 +48,7 @@
 //
 // The flows subtests (#601, IF-008) run sdk/flows.py and sdk/flows.js,
 // with the same pinned libraries plus Node Cloud Storage, configured only
-// by `gcpemu env` and the scheme its STORAGE_EMULATOR_HOST leaves out
+// by `groundfog env` and the scheme its STORAGE_EMULATOR_HOST leaves out
 // (Node takes it as an apiEndpoint): each creates a bucket, writes, reads back, lists and
 // deletes an object of binary content, and creates a topic and a
 // subscription, publishes a message with an attribute and receives it

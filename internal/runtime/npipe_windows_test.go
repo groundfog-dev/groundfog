@@ -17,7 +17,7 @@ import (
 
 // testPipe returns a fresh pipe name and its npipe:// endpoint.
 func testPipe() (name, endpoint string) {
-	name = fmt.Sprintf(`\\.\pipe\gcpemu-test-%d`, time.Now().UnixNano())
+	name = fmt.Sprintf(`\\.\pipe\groundfog-test-%d`, time.Now().UnixNano())
 	return name, "npipe://" + strings.ReplaceAll(name, `\`, "/")
 }
 
@@ -181,7 +181,7 @@ func TestNamedPipeDaemon(t *testing.T) {
 				t.Errorf("Info = %+v, want a version", in)
 			}
 			// The engine answers an upgrade for an exec it doesn't know.
-			_, _, release, err := cl.hijack(ctx, "/exec/gcpemu-no-such-exec/start", []byte(`{"Detach":false,"Tty":false}`))
+			_, _, release, err := cl.hijack(ctx, "/exec/groundfog-no-such-exec/start", []byte(`{"Detach":false,"Tty":false}`))
 			if err == nil {
 				release()
 			}

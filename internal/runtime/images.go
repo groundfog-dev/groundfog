@@ -30,7 +30,7 @@ func (c *Client) ImageFile(ctx context.Context, ref, platform, file string) ([]b
 		return nil, err
 	}
 	id, err := c.CreateContainer(ctx, ContainerSpec{
-		Name:     fmt.Sprintf("gcpemu-image-file-%08x", rand.Uint32()),
+		Name:     fmt.Sprintf("groundfog-image-file-%08x", rand.Uint32()),
 		Image:    ref,
 		Platform: platform,
 	})

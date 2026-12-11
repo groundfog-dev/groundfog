@@ -61,7 +61,7 @@ func notAnInstance(t *testing.T) string {
 // names gw, and which holds the Admin token "kept".
 func dataDir(t *testing.T, gw string) string {
 	t.Helper()
-	t.Setenv("GCPEMU_ADMIN_TOKEN", "")
+	t.Setenv("GROUNDFOG_ADMIN_TOKEN", "")
 	dir := t.TempDir()
 	for name, body := range map[string]string{
 		instance.IDFile:         "mine",
@@ -80,7 +80,7 @@ func dataDir(t *testing.T, gw string) string {
 // dir's Instance.
 func TestAdminTokenAsksTheInstance(t *testing.T) {
 	t.Run("Live Instance", func(t *testing.T) {
-		out, err := gcpemu(t, "--data-dir", dataDir(t, instanceAPIGateway(t, "mine", "kept")), "admin", "token")
+		out, err := groundfog(t, "--data-dir", dataDir(t, instanceAPIGateway(t, "mine", "kept")), "admin", "token")
 		if err != nil || strings.TrimSpace(out) != "kept" {
 			t.Errorf("admin token = %q, %v", out, err)
 		}
@@ -91,7 +91,7 @@ func TestAdminTokenAsksTheInstance(t *testing.T) {
 		"not an Instance":  {notAnInstance(t), "did not say which Instance"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			out, err := gcpemu(t, "--data-dir", dataDir(t, tt.gw), "admin", "token")
+			out, err := groundfog(t, "--data-dir", dataDir(t, tt.gw), "admin", "token")
 			if err == nil || strings.Contains(out, "kept") {
 				t.Fatalf("admin token = %q, %v, want no token and an error", out, err)
 			}
@@ -148,8 +148,8 @@ func TestDNSPortAsksTheInstance(t *testing.T) {
 // TestDNSInstallNeedsALiveInstanceForAPickedPort is #1018: a port an
 // Instance left behind is not one Resolver routes can go to.
 func TestDNSInstallNeedsALiveInstanceForAPickedPort(t *testing.T) {
-	t.Setenv("GCPEMU_PORTS", "dns=0")
-	_, err := gcpemu(t, "--data-dir", dataDir(t, deadAPIGateway(t)), "dns", "install", "--dry-run")
+	t.Setenv("GROUNDFOG_PORTS", "dns=0")
+	_, err := groundfog(t, "--data-dir", dataDir(t, deadAPIGateway(t)), "dns", "install", "--dry-run")
 	if err == nil || !strings.Contains(err.Error(), "start the Instance first") {
 		t.Errorf("err = %v, want it to say start the Instance first", err)
 	}
@@ -201,7 +201,7 @@ func TestDoctorAsksTheInstance(t *testing.T) {
 			_, _ = io.WriteString(w, `{"id":"mine"}`)
 		}))
 		defer srv.Close()
-		out, _ := gcpemu(t, "--data-dir", dataDir(t, strings.TrimPrefix(srv.URL, "http://")), "doctor")
+		out, _ := groundfog(t, "--data-dir", dataDir(t, strings.TrimPrefix(srv.URL, "http://")), "doctor")
 		if !strings.Contains(out, skipped) || portChecked(out) || strings.Contains(out, "left behind") {
 			t.Errorf("doctor:\n%s", out)
 		}
@@ -214,7 +214,7 @@ func TestDoctorAsksTheInstance(t *testing.T) {
 		if err := os.Remove(filepath.Join(dir, instance.EndpointsFile)); err != nil {
 			t.Fatal(err)
 		}
-		out, _ := gcpemu(t, "--data-dir", dir, "doctor")
+		out, _ := groundfog(t, "--data-dir", dir, "doctor")
 		if strings.Contains(out, skipped) || !portChecked(out) || strings.Contains(out, "left behind") {
 			t.Errorf("doctor:\n%s", out)
 		}
@@ -225,7 +225,7 @@ func TestDoctorAsksTheInstance(t *testing.T) {
 		"token refused":    {instanceAPIGateway(t, "mine", "other"), "refused this data dir's Admin token"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			out, _ := gcpemu(t, "--data-dir", dataDir(t, tt.gw), "doctor")
+			out, _ := groundfog(t, "--data-dir", dataDir(t, tt.gw), "doctor")
 			if strings.Contains(out, skipped) || !portChecked(out) {
 				t.Errorf("doctor did not check ports:\n%s", out)
 			}
@@ -241,7 +241,7 @@ func TestDoctorAsksTheInstance(t *testing.T) {
 		})
 	}
 	t.Run("the file alone is no problem", func(t *testing.T) {
-		out, err := gcpemu(t, "--data-dir", dataDir(t, deadAPIGateway(t)), "doctor")
+		out, err := groundfog(t, "--data-dir", dataDir(t, deadAPIGateway(t)), "doctor")
 		if strings.Contains(out, "[FAIL]") {
 			t.Skipf("this host has problems of its own:\n%s", out)
 		}
@@ -255,8 +255,8 @@ func TestDoctorAsksTheInstance(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer l.Close()
-		t.Setenv("GCPEMU_PORTS", fmt.Sprintf("gateway=%d", l.Addr().(*net.TCPAddr).Port))
-		out, err := gcpemu(t, "--data-dir", dataDir(t, deadAPIGateway(t)), "doctor")
+		t.Setenv("GROUNDFOG_PORTS", fmt.Sprintf("gateway=%d", l.Addr().(*net.TCPAddr).Port))
+		out, err := groundfog(t, "--data-dir", dataDir(t, deadAPIGateway(t)), "doctor")
 		if err == nil || !strings.Contains(out, "[FAIL] port") || !strings.Contains(out, "(gateway) free") {
 			t.Errorf("err = %v, want the held gateway port reported:\n%s", err, out)
 		}
@@ -292,7 +292,7 @@ func countingAPIGateway(t *testing.T, id, token string) (string, *atomic.Int64) 
 func TestCommandsReportOneReason(t *testing.T) {
 	t.Run("Live Instance", func(t *testing.T) {
 		gw, acted := countingAPIGateway(t, "mine", "kept")
-		out, err := gcpemu(t, "--data-dir", dataDir(t, gw), "reset")
+		out, err := groundfog(t, "--data-dir", dataDir(t, gw), "reset")
 		if err != nil || !strings.Contains(out, "state reset") || acted.Load() != 1 {
 			t.Errorf("reset = %q, %v, with %d requests, want it reset", out, err, acted.Load())
 		}
@@ -302,7 +302,7 @@ func TestCommandsReportOneReason(t *testing.T) {
 		if err := os.Remove(filepath.Join(dir, instance.EndpointsFile)); err != nil {
 			t.Fatal(err)
 		}
-		_, err := gcpemu(t, "--data-dir", dir, "reset")
+		_, err := groundfog(t, "--data-dir", dir, "reset")
 		const want = `instance "default" has no endpoints.json in `
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("err = %v, want it to say %q", err, want)
@@ -313,7 +313,7 @@ func TestCommandsReportOneReason(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, instance.EndpointsFile), []byte("{"), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		_, err := gcpemu(t, "--data-dir", dir, "reset")
+		_, err := groundfog(t, "--data-dir", dir, "reset")
 		const want = `instance "default" has an unreadable endpoints.json: `
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("err = %v, want it to say %q", err, want)
@@ -324,7 +324,7 @@ func TestCommandsReportOneReason(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, instance.EndpointsFile), []byte("{}"), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		_, err := gcpemu(t, "--data-dir", dir, "reset")
+		_, err := groundfog(t, "--data-dir", dir, "reset")
 		const want = `instance "default" has no API gateway address in endpoints.json`
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("err = %v, want it to say %q", err, want)
@@ -343,7 +343,7 @@ func TestCommandsReportOneReason(t *testing.T) {
 		"token refused":    {refused, `cannot tell whether instance "default" is running: the API gateway at ` + refused + ` refused this data dir's Admin token`, refusedActed},
 	} {
 		t.Run(name, func(t *testing.T) {
-			out, err := gcpemu(t, "--data-dir", dataDir(t, tt.gw), "reset")
+			out, err := groundfog(t, "--data-dir", dataDir(t, tt.gw), "reset")
 			if err == nil || strings.Contains(out, "state reset") {
 				t.Fatalf("reset = %q, %v, want an error", out, err)
 			}
@@ -376,7 +376,7 @@ func TestAnotherInstanceIsNotActedOn(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			gw, acted := countingAPIGateway(t, "theirs", "")
-			out, err := gcpemu(t, append([]string{"--data-dir", dataDir(t, gw)}, args...)...)
+			out, err := groundfog(t, append([]string{"--data-dir", dataDir(t, gw)}, args...)...)
 			if err == nil || !strings.Contains(err.Error(), want) {
 				t.Errorf("err = %v, want it to say %q", err, want)
 			}
@@ -398,7 +398,7 @@ func TestStatusAndWaitSayWhy(t *testing.T) {
 		"wait":   {"wait", "--for", "gke/cluster=p/z/c", "--timeout", "1s"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := gcpemu(t, append([]string{"--data-dir", dataDir(t, deadAPIGateway(t))}, args...)...)
+			_, err := groundfog(t, append([]string{"--data-dir", dataDir(t, deadAPIGateway(t))}, args...)...)
 			if err == nil || !strings.Contains(err.Error(), "is not running: nothing answers at") {
 				t.Errorf("err = %v, want the reason", err)
 			}
@@ -413,7 +413,7 @@ func TestRefusedTokenNeverSaysNotRunning(t *testing.T) {
 	const want = `cannot tell whether instance "default" is running: the API gateway at `
 	gw := instanceAPIGateway(t, "mine", "other")
 	t.Run("admin token", func(t *testing.T) {
-		out, err := gcpemu(t, "--data-dir", dataDir(t, gw), "admin", "token")
+		out, err := groundfog(t, "--data-dir", dataDir(t, gw), "admin", "token")
 		if err == nil || strings.Contains(out, "kept") {
 			t.Fatalf("admin token = %q, %v, want no token and an error", out, err)
 		}
@@ -422,13 +422,13 @@ func TestRefusedTokenNeverSaysNotRunning(t *testing.T) {
 		}
 	})
 	t.Run("status", func(t *testing.T) {
-		_, err := gcpemu(t, "--data-dir", dataDir(t, gw), "status")
+		_, err := groundfog(t, "--data-dir", dataDir(t, gw), "status")
 		if err == nil || !strings.Contains(err.Error(), want) || strings.Contains(err.Error(), "is not running") {
 			t.Errorf("err = %v", err)
 		}
 	})
 	t.Run("doctor", func(t *testing.T) {
-		out, _ := gcpemu(t, "--data-dir", dataDir(t, gw), "doctor")
+		out, _ := groundfog(t, "--data-dir", dataDir(t, gw), "doctor")
 		if !strings.Contains(out, want) || strings.Contains(out, "is not running") {
 			t.Errorf("doctor:\n%s", out)
 		}
@@ -478,7 +478,7 @@ func TestCARotateAsksTheInstance(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			out, err := gcpemu(t, "--data-dir", dir, "ca", "rotate")
+			out, err := groundfog(t, "--data-dir", dir, "ca", "rotate")
 			after, readErr := os.ReadFile(filepath.Join(dir, ca.CertFile))
 			if readErr != nil {
 				t.Fatal(readErr)

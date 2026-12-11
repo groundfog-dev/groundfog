@@ -160,8 +160,8 @@ func TestShutdownRequestDuringStart(t *testing.T) {
 		t.Errorf("events = %q, want %q", got, want)
 	}
 	noRuntimeFiles(t, in)
-	if strings.Contains(logs.String(), "gcpemu started") {
-		t.Error(`a stopped Start logged "gcpemu started"`)
+	if strings.Contains(logs.String(), "groundfog started") {
+		t.Error(`a stopped Start logged "groundfog started"`)
 	}
 }
 

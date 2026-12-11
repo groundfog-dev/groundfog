@@ -22,8 +22,8 @@ import (
 // The child test process of the reclaim tests: reclaimChildEnv names the
 // kind of Instance it starts, reclaimChildDirEnv its data dir.
 const (
-	reclaimChildEnv    = "GCPEMU_TEST_RECLAIM_CHILD"
-	reclaimChildDirEnv = "GCPEMU_TEST_RECLAIM_DIR"
+	reclaimChildEnv    = "GROUNDFOG_TEST_RECLAIM_CHILD"
+	reclaimChildDirEnv = "GROUNDFOG_TEST_RECLAIM_DIR"
 )
 
 // reclaimImage is a busybox tag no Helper image uses, so the reclaim tests'
@@ -301,13 +301,13 @@ func TestSweepReclaimsDeletedTempDir(t *testing.T) {
 	vols := map[string]map[string]string{
 		"gone" + suffix:       {runtime.LabelInstance: "gone" + suffix, runtime.LabelDir: filepath.Join(t.TempDir(), "gone")},
 		"unverified" + suffix: {runtime.LabelInstance: "unverified" + suffix},
-		"outside" + suffix:    {runtime.LabelInstance: "outside" + suffix, runtime.LabelDir: "/gcpemu-no-such-dir/" + suffix},
+		"outside" + suffix:    {runtime.LabelInstance: "outside" + suffix, runtime.LabelDir: "/groundfog-no-such-dir/" + suffix},
 	}
 	for id, labels := range vols {
-		if err := cl.CreateVolume(ctx, "gcpemu-"+id, labels); err != nil {
+		if err := cl.CreateVolume(ctx, "groundfog-"+id, labels); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { _ = cl.RemoveVolume(context.Background(), "gcpemu-"+id) })
+		t.Cleanup(func() { _ = cl.RemoveVolume(context.Background(), "groundfog-"+id) })
 	}
 	sweep(ctx, cl, mustNotLog(t))
 	if got := objects(t, cl, "gone"+suffix); len(got) != 0 {

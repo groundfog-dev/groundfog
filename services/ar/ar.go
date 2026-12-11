@@ -52,7 +52,7 @@
 // remaining manifest uses, and blob files go once nothing in the registry
 // refers to them. A periodic pass (cleanup.go) frees links that no
 // manifest uses after a grace period on the Emulator clock, and abandoned
-// uploads; in a Deterministic Instance it runs only on `gcpemu time
+// uploads; in a Deterministic Instance it runs only on `groundfog time
 // advance`.
 //
 // # Registry auth (FR-AR-003)
@@ -382,7 +382,7 @@ func (s *Service) EnvVars(gw string, endpoints map[string]string) map[string]str
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_ARTIFACTREGISTRY": "http://" + gw + "/artifactregistry/",
 	}
 	if reg := endpoints["ar"]; reg != "" {
-		out["GCPEMU_REGISTRY"] = reg
+		out["GROUNDFOG_REGISTRY"] = reg
 	}
 	return out
 }

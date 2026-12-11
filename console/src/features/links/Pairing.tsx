@@ -115,7 +115,7 @@ function PairDialog({
         {send.isPending && (
           <p role="status" className="text-sm text-muted-foreground">
             Waiting for {target.label} to approve. Approve it there under Links, Pairing requests,
-            or with <span className="font-mono">gcpemu link approve</span>.
+            or with <span className="font-mono">groundfog link approve</span>.
           </p>
         )}
         {error && (

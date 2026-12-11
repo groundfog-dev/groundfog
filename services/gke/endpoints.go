@@ -160,7 +160,7 @@ func applyEndpointsUpdate(proj string, c *containerpb.Cluster, u *containerpb.Cl
 	}
 	// With IP endpoints off, no public one is offered, whatever is asked.
 	if pub == "" && !privateEndpoint(c) && (ipc.Enabled == nil || *ipc.Enabled) {
-		return apierr.FailedPrecondition("gcpemu cannot add a public endpoint to cluster %s, whose control plane was created without an external address; recreate the cluster.", c.Name)
+		return apierr.FailedPrecondition("groundfog cannot add a public endpoint to cluster %s, whose control plane was created without an external address; recreate the cluster.", c.Name)
 	}
 	recordEndpoints(proj, c, priv, pub)
 	return nil

@@ -305,7 +305,7 @@ func (e *env) probeSource() *cloudbuildpb.Source {
 			probeErr = err
 			return
 		}
-		out := filepath.Join(os.TempDir(), "gcpemu-gcsprobe-"+rt.Info.Arch)
+		out := filepath.Join(os.TempDir(), "groundfog-gcsprobe-"+rt.Info.Arch)
 		cmd := exec.Command("go", "build", "-o", out, "./testdata/gcsprobe")
 		cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux", "GOARCH="+rt.Info.Arch)
 		if b, err := cmd.CombinedOutput(); err != nil {

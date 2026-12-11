@@ -27,7 +27,7 @@ import (
 // whose lock can be taken belongs to a test that has ended, and
 // ReclaimEnded reclaims it (ADRs 0047, 0057). The name and the locking are
 // a contract between the test processes of every emutest version.
-const OwnerLockFile = "gcpemu-test-owner.lock"
+const OwnerLockFile = "groundfog-test-owner.lock"
 
 // ownerLockWait bounds how long HoldOwnerLock waits for a reclaim that is
 // removing the dir to let go of its lock.
@@ -247,9 +247,9 @@ const (
 
 // stopProcess ends a process that still runs the Instance with ID id
 // whose data dir is dir, and reports whether there was one. It asks the
-// process to stop through dir's endpoints, as `gcpemu stop` does, once
+// process to stop through dir's endpoints, as `groundfog stop` does, once
 // they serve that Instance. If it still runs, it kills it, but only if
-// its executable is named gcpemu: a pid file that a crashed Instance left
+// its executable is named groundfog: a pid file that a crashed Instance left
 // behind may name a reused pid (ADR 0057).
 func stopProcess(ctx context.Context, dir, id string) bool {
 	b, err := os.ReadFile(filepath.Join(dir, PIDFile))
@@ -263,7 +263,7 @@ func stopProcess(ctx context.Context, dir, id string) bool {
 	if askDirShutdown(dir, id, pid) && exited(ctx, pid, stopWait) {
 		return true
 	}
-	if exe, err := exePath(pid); err != nil || !isGcpemu(exe) {
+	if exe, err := exePath(pid); err != nil || !isGroundfog(exe) {
 		return true
 	}
 	if p, err := os.FindProcess(pid); err == nil {
@@ -314,9 +314,9 @@ func exited(ctx context.Context, pid int, wait time.Duration) bool {
 	return true
 }
 
-// isGcpemu reports whether exe, an executable's path, is named gcpemu, in
+// isGroundfog reports whether exe, an executable's path, is named groundfog, in
 // any case, with or without .exe.
-func isGcpemu(exe string) bool {
+func isGroundfog(exe string) bool {
 	name := strings.ToLower(filepath.Base(filepath.FromSlash(exe)))
-	return strings.TrimSuffix(name, ".exe") == "gcpemu"
+	return strings.TrimSuffix(name, ".exe") == "groundfog"
 }

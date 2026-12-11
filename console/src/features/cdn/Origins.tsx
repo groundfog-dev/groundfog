@@ -98,7 +98,7 @@ export function Origins() {
               </Button>
             }
             title="Purge the whole cache?"
-            description="Removes every cached entry of every origin, in all Projects of this Instance, like gcpemu cdn purge. GCP has no such call: it is the emulator’s."
+            description="Removes every cached entry of every origin, in all Projects of this Instance, like groundfog cdn purge. GCP has no such call: it is the emulator’s."
             confirmLabel="Purge cache"
             onConfirm={() => purgeAll.mutateAsync()}
           />

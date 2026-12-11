@@ -24,7 +24,7 @@ const (
 	workspace = "/workspace"
 	home      = "/builder/home"
 	// scriptFile is where a step's script is written, in its container.
-	scriptFile = "/.gcpemu-build-script"
+	scriptFile = "/.groundfog-build-script"
 )
 
 // errStepTimeout stops a step that ran past its own timeout.

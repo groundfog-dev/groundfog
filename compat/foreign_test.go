@@ -96,7 +96,7 @@ func fabricatedADCHome(t *testing.T) string {
 }
 
 // testForeign covers #247: Foreign credentials send their token request
-// to real Google before a Go HTTP client checks the universe, and `gcpemu
+// to real Google before a Go HTTP client checks the universe, and `groundfog
 // env` keeps gcloud's application-default credentials from being used.
 func testForeign(t *testing.T, e *emulator) {
 	bin := filepath.Join(t.TempDir(), exe("foreigngo"))
@@ -109,9 +109,9 @@ func testForeign(t *testing.T, e *emulator) {
 		out, escaped, _ := e.exec(append(env, e.guard.Env()...), bin, project, endpoint)
 		return out, escaped
 	}
-	// gcpemuEnv runs `gcpemu env` in a shell whose home is home (see
+	// groundfogEnv runs `groundfog env` in a shell whose home is home (see
 	// homeEnv).
-	gcpemuEnv := func(t *testing.T, home string) (map[string]string, string) {
+	groundfogEnv := func(t *testing.T, home string) (map[string]string, string) {
 		t.Helper()
 		cmd := exec.Command(e.bin, "env", "--data-dir", e.dir)
 		cmd.Env = withEnv(os.Environ(), homeEnv(home), "CLOUDSDK_CONFIG", adcEnvVar)
@@ -119,7 +119,7 @@ func testForeign(t *testing.T, e *emulator) {
 		cmd.Stderr = &stderr
 		out, err := cmd.Output()
 		if err != nil {
-			t.Fatalf("gcpemu env: %v\n%s", err, stderr.String())
+			t.Fatalf("groundfog env: %v\n%s", err, stderr.String())
 		}
 		vars := map[string]string{}
 		for _, l := range strings.Split(string(out), "\n") {
@@ -147,16 +147,16 @@ func testForeign(t *testing.T, e *emulator) {
 		}
 	})
 
-	// `gcpemu env` points ADC at an emulator key instead, and reuses it.
-	t.Run("well-known-file-gcpemu-env", func(t *testing.T) {
+	// `groundfog env` points ADC at an emulator key instead, and reuses it.
+	t.Run("well-known-file-groundfog-env", func(t *testing.T) {
 		home := fabricatedADCHome(t)
-		vars, stderr := gcpemuEnv(t, home)
+		vars, stderr := groundfogEnv(t, home)
 		key := vars[adcEnvVar]
 		if key == "" {
-			t.Fatalf("gcpemu env exported no %s; stderr: %s", adcEnvVar, stderr)
+			t.Fatalf("groundfog env exported no %s; stderr: %s", adcEnvVar, stderr)
 		}
 		if !strings.Contains(stderr, "application_default_credentials.json") {
-			t.Errorf("gcpemu env said nothing about the well-known file: %q", stderr)
+			t.Errorf("groundfog env said nothing about the well-known file: %q", stderr)
 		}
 		env := withEnv(e.env, withHome(map[string]string{adcEnvVar: key}, home), "CLOUDSDK_CONFIG")
 		out, escaped := probe(t, env)
@@ -166,14 +166,14 @@ func testForeign(t *testing.T, e *emulator) {
 		if !strings.HasPrefix(out, "iam-adc OK") {
 			t.Errorf("the probe said: %s", out)
 		}
-		if again, _ := gcpemuEnv(t, home); again[adcEnvVar] != key {
-			t.Errorf("a second gcpemu env gave %q, want %q", again[adcEnvVar], key)
+		if again, _ := groundfogEnv(t, home); again[adcEnvVar] != key {
+			t.Errorf("a second groundfog env gave %q, want %q", again[adcEnvVar], key)
 		}
 	})
 
 	// A GOOGLE_APPLICATION_CREDENTIALS the user set is never overridden,
 	// only warned about.
-	t.Run("user-set-gcpemu-env", func(t *testing.T) {
+	t.Run("user-set-groundfog-env", func(t *testing.T) {
 		key := fabricatedGoogleKey(t)
 		cmd := exec.Command(e.bin, "env", "--data-dir", e.dir)
 		cmd.Env = withEnv(os.Environ(), withHome(map[string]string{adcEnvVar: key}, fabricatedADCHome(t)), "CLOUDSDK_CONFIG")
@@ -181,13 +181,13 @@ func testForeign(t *testing.T, e *emulator) {
 		cmd.Stderr = &stderr
 		out, err := cmd.Output()
 		if err != nil {
-			t.Fatalf("gcpemu env: %v\n%s", err, stderr.String())
+			t.Fatalf("groundfog env: %v\n%s", err, stderr.String())
 		}
 		if strings.Contains(string(out), adcEnvVar) {
-			t.Errorf("gcpemu env overrode a user-set %s:\n%s", adcEnvVar, out)
+			t.Errorf("groundfog env overrode a user-set %s:\n%s", adcEnvVar, out)
 		}
 		if !strings.Contains(stderr.String(), key) || !strings.Contains(stderr.String(), "googleapis.com universe") {
-			t.Errorf("gcpemu env did not warn about %s: %q", key, stderr.String())
+			t.Errorf("groundfog env did not warn about %s: %q", key, stderr.String())
 		}
 	})
 }

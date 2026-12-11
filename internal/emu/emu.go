@@ -62,7 +62,7 @@ type Informer interface {
 }
 
 // Resetter is implemented by services that hold state outside the Store
-// (blob files, in-memory queues) and must clear it on `gcpemu reset`.
+// (blob files, in-memory queues) and must clear it on `groundfog reset`.
 type Resetter interface {
 	Reset(ctx context.Context) error
 }
@@ -90,7 +90,7 @@ type Router interface {
 }
 
 // ClockObserver is implemented by services with time-driven behaviour
-// (lifecycle rules, TTLs) that must re-evaluate after `gcpemu time advance`.
+// (lifecycle rules, TTLs) that must re-evaluate after `groundfog time advance`.
 type ClockObserver interface {
 	ClockAdvanced(ctx context.Context) error
 }
@@ -344,18 +344,18 @@ type SeedExporter interface {
 
 // InvalidUniverse is the Invalid universe (see CONTEXT.md): the universe
 // domain clients are given so that an API without an endpoint override is
-// addressed as <api>.gcpemu.invalid, which never resolves (RFC 6761), and
+// addressed as <api>.groundfog.invalid, which never resolves (RFC 6761), and
 // fails instead of reaching Google.
-const InvalidUniverse = "gcpemu.invalid"
+const InvalidUniverse = "groundfog.invalid"
 
 // EnvVarer is implemented by services that contribute client environment
-// variables to `gcpemu env` (FR-CORE-004). gateway is the gateway host:port,
+// variables to `groundfog env` (FR-CORE-004). gateway is the gateway host:port,
 // endpoints the recorded listener addresses.
 type EnvVarer interface {
 	EnvVars(gateway string, endpoints map[string]string) map[string]string
 }
 
-// ADCKeyer is implemented by the service that issues the key file `gcpemu
+// ADCKeyer is implemented by the service that issues the key file `groundfog
 // env` points GOOGLE_APPLICATION_CREDENTIALS at when gcloud's
 // application-default credentials, which are Foreign credentials, would
 // otherwise win over the metadata server (ADR 0010).
@@ -426,7 +426,7 @@ type LANFrontend struct {
 	// What names it in messages ("LoadBalancer Service c/ns/web").
 	Name, What string
 	// Project is the Project it belongs to, and Endpoint the Service
-	// endpoint it is listed under, which names its `gcpemu env` variable,
+	// endpoint it is listed under, which names its `groundfog env` variable,
 	// for LANFrontendLister.
 	Project, Endpoint string
 	Port              int
@@ -445,7 +445,7 @@ type LANFrontend struct {
 // endpoints --lb-bind serves, forwarding rules' and the Load balancing
 // frontends of other Services (LANFrontends), with the addresses each
 // claimed, which a
-// Linked Instance tells a front Instance for its `gcpemu env` (ADR 0027,
+// Linked Instance tells a front Instance for its `groundfog env` (ADR 0027,
 // #715).
 type LANFrontendLister interface {
 	LANFrontendAddrs() []LANFrontendAddrs
@@ -454,7 +454,7 @@ type LANFrontendLister interface {
 // LANFrontendAddrs is a Load balancing frontend and the --lb-bind addresses it
 // claimed.
 type LANFrontendAddrs struct {
-	// Name is its Service endpoint name, which names its `gcpemu env`
+	// Name is its Service endpoint name, which names its `groundfog env`
 	// variables, and What names it in messages.
 	Name, Project, What string
 	// Addrs are the --lb-bind address:ports it claimed; with none, Error

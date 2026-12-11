@@ -38,7 +38,7 @@ func TestProxyAliasIsolated(t *testing.T) {
 			_ = json.NewEncoder(w).Encode(map[string]string{"Id": id})
 		case strings.HasSuffix(r.URL.Path, "/start"):
 			if strings.Contains(execs[execID(r.URL.Path)], "a=10.241.") {
-				msg := "Error: Unknown device type.\ngcpemu: creating the VLAN link failed\n"
+				msg := "Error: Unknown device type.\ngroundfog: creating the VLAN link failed\n"
 				hdr := make([]byte, 8)
 				hdr[0] = 2
 				binary.BigEndian.PutUint32(hdr[4:], uint32(len(msg)))
@@ -62,18 +62,18 @@ func TestProxyAliasIsolated(t *testing.T) {
 	rt := &runtime.Manager{Client: cl, Info: runtime.Info{Name: "docker", Version: "27.3.1", OS: "Colima"}}
 	s, _ := natTestService(t, nil)
 	nets := []*vpcNet{
-		{Name: "gcpemu-a", Range: "10.0.0.0/24", Subnet: "10.241.0.0/24", Fallback: true, Translated: true, Network: tNet},
-		{Name: "gcpemu-b", Range: "10.0.1.0/24", Subnet: "10.242.0.0/24", Fallback: true, Translated: true, Network: tNet},
-		{Name: "gcpemu-c", Range: "10.0.2.0/24", Subnet: "10.0.2.0/24", Network: tNet},
+		{Name: "groundfog-a", Range: "10.0.0.0/24", Subnet: "10.241.0.0/24", Fallback: true, Translated: true, Network: tNet},
+		{Name: "groundfog-b", Range: "10.0.1.0/24", Subnet: "10.242.0.0/24", Fallback: true, Translated: true, Network: tNet},
+		{Name: "groundfog-c", Range: "10.0.2.0/24", Subnet: "10.0.2.0/24", Network: tNet},
 	}
 	g := &egressProxy{s: s, network: tNet, id: "gw", extIP: "172.22.0.2", extGW: "172.22.0.1"}
 
 	g.alias(context.Background(), rt, nets)
 	var nv *emu.NoVLANError
-	if err := g.aliasError("gcpemu-a"); !errors.As(err, &nv) || !strings.Contains(err.Error(), "docker 27.3.1 (Colima)") {
-		t.Fatalf("gcpemu-a: %v; want NoVLANError naming the runtime", err)
+	if err := g.aliasError("groundfog-a"); !errors.As(err, &nv) || !strings.Contains(err.Error(), "docker 27.3.1 (Colima)") {
+		t.Fatalf("groundfog-a: %v; want NoVLANError naming the runtime", err)
 	}
-	for _, n := range []string{"gcpemu-b", "gcpemu-c"} {
+	for _, n := range []string{"groundfog-b", "groundfog-c"} {
 		if err := g.aliasError(n); err != nil {
 			t.Errorf("%s: %v", n, err)
 		}

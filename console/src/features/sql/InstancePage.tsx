@@ -224,9 +224,9 @@ export function CopyText({ label, value }: { label: string; value: string }) {
   )
 }
 
-/** hostEnvVar is the `gcpemu env` variable holding an instance's host port. */
+/** hostEnvVar is the `groundfog env` variable holding an instance's host port. */
 export const hostEnvVar = (instance: string) =>
-  `GCPEMU_SQL_${instance.toUpperCase().replaceAll('-', '_')}`
+  `GROUNDFOG_SQL_${instance.toUpperCase().replaceAll('-', '_')}`
 
 /**
  * connectionStrings are the ways to reach an instance: its published host

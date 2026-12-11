@@ -1,4 +1,4 @@
-// Package services lists the service modules compiled into gcpemu.
+// Package services lists the service modules compiled into groundfog.
 package services
 
 import (

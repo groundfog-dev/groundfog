@@ -99,7 +99,7 @@ func TestTofuProviderBeta(t *testing.T) {
 }
 
 // tofuProvider serves an instance with gke and gcs running and returns its
-// gateway URL and a runner of `gcpemu tofu-provider` against it.
+// gateway URL and a runner of `groundfog tofu-provider` against it.
 func tofuProvider(t *testing.T) (string, func(args ...string) string) {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -130,7 +130,7 @@ func TestTofuProviderUniverseDomain(t *testing.T) {
 	_, run := tofuProvider(t)
 	google, beta, _ := strings.Cut(run("--beta"), `provider "google-beta" {`)
 	for name, block := range map[string]string{"google": google, "google-beta": beta} {
-		if !strings.Contains(block, `universe_domain = "gcpemu.invalid"`) {
+		if !strings.Contains(block, `universe_domain = "groundfog.invalid"`) {
 			t.Errorf("%s block lacks universe_domain:\n%s", name, block)
 		}
 	}

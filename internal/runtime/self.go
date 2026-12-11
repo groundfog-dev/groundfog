@@ -21,7 +21,7 @@ import (
 // (`--network host`) behaves as on the host.
 
 // SelfEnv names the emulator's own container explicitly.
-const SelfEnv = "GCPEMU_SELF_CONTAINER"
+const SelfEnv = "GROUNDFOG_SELF_CONTAINER"
 
 var mountContainerID = regexp.MustCompile(`/containers/([0-9a-f]{64})/`)
 
@@ -282,6 +282,6 @@ func (c *Client) SelfPorts(ctx context.Context) (map[int]string, error) {
 }
 
 // InContainer reports, without asking the runtime, whether the emulator
-// may run in a container: GCPEMU_SELF_CONTAINER is set, or the container
+// may run in a container: GROUNDFOG_SELF_CONTAINER is set, or the container
 // marker files exist.
 func InContainer() bool { return selfCandidates() != nil }

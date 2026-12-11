@@ -41,7 +41,7 @@ it('shows a failing card inline and keeps the rest', async () => {
 it('lists Managed containers', async () => {
   fake.containers = [
     {
-      name: 'gcpemu-a1b2-sql-main',
+      name: 'groundfog-a1b2-sql-main',
       service: 'sql',
       resource: 'projects/p/instances/main',
       role: 'postgres',
@@ -50,7 +50,7 @@ it('lists Managed containers', async () => {
     },
   ]
   renderApp('/')
-  expect(await screen.findByText('gcpemu-a1b2-sql-main')).toBeInTheDocument()
+  expect(await screen.findByText('groundfog-a1b2-sql-main')).toBeInTheDocument()
 })
 
 it('lists Delegated APIs and whether their External emulators answer', async () => {
@@ -129,7 +129,7 @@ it('says when no container runtime is reachable', async () => {
   expect(screen.getByText('no container runtime found')).toBeInTheDocument()
 })
 
-it('copies the gcpemu env output', async () => {
+it('copies the groundfog env output', async () => {
   const user = userEvent.setup()
   const write = vi.spyOn(navigator.clipboard, 'writeText')
   renderApp('/')
@@ -140,7 +140,7 @@ it('copies the gcpemu env output', async () => {
   expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument()
 })
 
-it('envScript matches `gcpemu env` for bash', () => {
+it('envScript matches `groundfog env` for bash', () => {
   expect(envScript({ B: "it's", A: '1' })).toBe("export A='1'\nexport B='it'\\''s'\n")
 })
 

@@ -158,7 +158,7 @@ func TestDelegatedServiceAccountToken(t *testing.T) {
 	if !asserted {
 		t.Error("the office did not serve the request as the service account")
 	}
-	if code, body := bearerGet(t, laptop, "/pubsub/v1/projects/"+shared+"/topics", "ya29.gcpemu.not-a-token"); code != http.StatusUnauthorized {
+	if code, body := bearerGet(t, laptop, "/pubsub/v1/projects/"+shared+"/topics", "ya29.groundfog.not-a-token"); code != http.StatusUnauthorized {
 		t.Errorf("listing topics through the laptop with a token no Instance issued = %d %s, want 401", code, body)
 	}
 }

@@ -485,7 +485,7 @@ pods:
 	}
 	for _, f := range failed {
 		a.recordEvent(ctx, kc, f.p, "Warning", "FailedScaleUp", fmt.Sprintf(
-			"Node scale up in zones %s associated with this pod failed: gcpemu node limit exceeded (%d nodes; set %s to raise it). Pod is at risk of not being scheduled.",
+			"Node scale up in zones %s associated with this pod failed: groundfog node limit exceeded (%d nodes; set %s to raise it). Pod is at risk of not being scheduled.",
 			strings.Join(f.zones, ","), limit, config.GKEMaxNodesSetting))
 	}
 	if len(added) == 0 {

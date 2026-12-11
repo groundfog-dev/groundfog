@@ -233,7 +233,7 @@ function LinkList() {
       {query.data && links.length === 0 && (
         <p className="text-sm text-muted-foreground" role="status">
           No links yet. Pair with a Discovered Instance below, or run{' '}
-          <span className="font-mono">gcpemu link pair</span>.
+          <span className="font-mono">groundfog link pair</span>.
         </p>
       )}
       {links.map((l) => (

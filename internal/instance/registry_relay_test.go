@@ -56,7 +56,7 @@ func TestStartRegistryRelay(t *testing.T) {
 		{name: "no runtime", rtErr: emu.NoRuntime(errors.New("no socket")), registry: "127.0.0.1:4561", probe: vm, want: RegistryRelayOff, connected: true, reason: "no container runtime"},
 		{name: "runtime error", rtErr: errors.New("timeout"), registry: "127.0.0.1:4561", probe: vm, want: RegistryRelayFailed, connected: true, reason: "timeout"},
 		{name: "Docker on Linux", rt: docker, registry: "127.0.0.1:4561", probe: hostBridge, want: RegistryRelayOff, connected: true, reason: "shares the host's loopback"},
-		{name: "VM relay disabled", rt: docker, registry: "127.0.0.1:4561", probe: vmrelay.Decision{VM: true, Forced: true, Reason: "disabled by GCPEMU_VM_RELAY"}, want: RegistryRelayOff, connected: true, reason: "disabled by GCPEMU_VM_RELAY"},
+		{name: "VM relay disabled", rt: docker, registry: "127.0.0.1:4561", probe: vmrelay.Decision{VM: true, Forced: true, Reason: "disabled by GROUNDFOG_VM_RELAY"}, want: RegistryRelayOff, connected: true, reason: "disabled by GROUNDFOG_VM_RELAY"},
 		{name: "netplane decides otherwise", rt: docker, registry: "127.0.0.1:4561", probe: vm, plane: &hostBridge, want: RegistryRelayOff, connected: true, reason: "shares the host's loopback"},
 		{name: "port taken in the VM", rt: docker, registry: "127.0.0.1:4561", probe: vm, startErr: registryrelay.ErrPortTaken, want: RegistryRelaySkipped, connected: true, started: true, reason: "127.0.0.1:4561 is taken"},
 		{name: "start fails", rt: docker, registry: "127.0.0.1:4561", probe: vm, startErr: errors.New("boom"), want: RegistryRelayFailed, connected: true, started: true, reason: "boom"},
@@ -139,7 +139,7 @@ func TestStartRegistryRelayContainerized(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	vmOn := runtime.VMDecision{On: true, Reason: "forced by GCPEMU_VM_RUNTIME"}
+	vmOn := runtime.VMDecision{On: true, Reason: "forced by GROUNDFOG_VM_RUNTIME"}
 	vmOff := runtime.VMDecision{Reason: "runtime OS Ubuntu"}
 	tests := []struct {
 		name   string

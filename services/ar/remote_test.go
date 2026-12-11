@@ -266,11 +266,11 @@ func TestRegistriesYAML(t *testing.T) {
 	}
 }
 
-// Optional real-internet test: GCPEMU_NET_TESTS=1 pulls Docker Hub's
+// Optional real-internet test: GROUNDFOG_NET_TESTS=1 pulls Docker Hub's
 // busybox through the mirror, then again with Docker Hub unreachable.
 func TestMirrorDockerHubNet(t *testing.T) {
-	if os.Getenv("GCPEMU_NET_TESTS") != "1" {
-		t.Skip("set GCPEMU_NET_TESTS=1 to pull from Docker Hub")
+	if os.Getenv("GROUNDFOG_NET_TESTS") != "1" {
+		t.Skip("set GROUNDFOG_NET_TESTS=1 to pull from Docker Hub")
 	}
 	e := start(t)
 	rt := remote.WithTransport(&mirrorTransport{registry: e.registry(), ns: "docker.io"})

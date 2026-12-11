@@ -42,18 +42,18 @@ func TestResolverPlanLinux(t *testing.T) {
 	}
 	want := `sudo sh -s
 set -e
-ip link show gcpemu-dns0 >/dev/null 2>&1 || ip link add gcpemu-dns0 type dummy
-ip addr replace 169.254.53.1/32 dev gcpemu-dns0
-ip link set gcpemu-dns0 up
-i=0; until resolvectl status gcpemu-dns0 >/dev/null 2>&1 || [ $i -ge 50 ]; do i=$((i+1)); sleep 0.1; done
-resolvectl dns gcpemu-dns0 127.0.0.1:5353
-resolvectl domain gcpemu-dns0 '~svc.cluster.local' '~gke.internal'
-resolvectl default-route gcpemu-dns0 false
+ip link show groundfog-dns0 >/dev/null 2>&1 || ip link add groundfog-dns0 type dummy
+ip addr replace 169.254.53.1/32 dev groundfog-dns0
+ip link set groundfog-dns0 up
+i=0; until resolvectl status groundfog-dns0 >/dev/null 2>&1 || [ $i -ge 50 ]; do i=$((i+1)); sleep 0.1; done
+resolvectl dns groundfog-dns0 127.0.0.1:5353
+resolvectl domain groundfog-dns0 '~svc.cluster.local' '~gke.internal'
+resolvectl default-route groundfog-dns0 false
 `
 	if got := planText(t, c); got != want {
 		t.Errorf("plan:\n%s\nwant:\n%s", got, want)
 	}
-	if w := (resolverRecord{Suffixes: []string{"svc.cluster.local", "gke.internal"}, Port: 5353, Link: "gcpemu-dns0"}); !reflect.DeepEqual(c.record, w) {
+	if w := (resolverRecord{Suffixes: []string{"svc.cluster.local", "gke.internal"}, Port: 5353, Link: "groundfog-dns0"}); !reflect.DeepEqual(c.record, w) {
 		t.Errorf("record = %+v, want %+v", c.record, w)
 	}
 }
@@ -63,26 +63,26 @@ resolvectl default-route gcpemu-dns0 false
 func TestResolverPlanLinuxAgain(t *testing.T) {
 	h := linuxResolved()
 	h.elevated = true
-	h.links["gcpemu-dns0"] = resolvedLink{domains: []string{"~svc.cluster.local", "~gke.internal"}, dns: []string{"127.0.0.1:5353"}}
-	recs := map[string]resolverRecord{"default": {Suffixes: []string{"svc.cluster.local", "gke.internal"}, Port: 5353, Link: "gcpemu-dns0"}}
+	h.links["groundfog-dns0"] = resolvedLink{domains: []string{"~svc.cluster.local", "~gke.internal"}, dns: []string{"127.0.0.1:5353"}}
+	recs := map[string]resolverRecord{"default": {Suffixes: []string{"svc.cluster.local", "gke.internal"}, Port: 5353, Link: "groundfog-dns0"}}
 	c, err := resolverPlan(h, recs, "default", append(slices.Clone(defaultResolverSuffixes), "example.dev.test"), 5354, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := `sh -s
 set -e
-ip link show gcpemu-dns0 >/dev/null 2>&1 || ip link add gcpemu-dns0 type dummy
-ip addr replace 169.254.53.1/32 dev gcpemu-dns0
-ip link set gcpemu-dns0 up
-i=0; until resolvectl status gcpemu-dns0 >/dev/null 2>&1 || [ $i -ge 50 ]; do i=$((i+1)); sleep 0.1; done
-resolvectl dns gcpemu-dns0 127.0.0.1:5354
-resolvectl domain gcpemu-dns0 '~svc.cluster.local' '~gke.internal' '~example.dev.test'
-resolvectl default-route gcpemu-dns0 false
+ip link show groundfog-dns0 >/dev/null 2>&1 || ip link add groundfog-dns0 type dummy
+ip addr replace 169.254.53.1/32 dev groundfog-dns0
+ip link set groundfog-dns0 up
+i=0; until resolvectl status groundfog-dns0 >/dev/null 2>&1 || [ $i -ge 50 ]; do i=$((i+1)); sleep 0.1; done
+resolvectl dns groundfog-dns0 127.0.0.1:5354
+resolvectl domain groundfog-dns0 '~svc.cluster.local' '~gke.internal' '~example.dev.test'
+resolvectl default-route groundfog-dns0 false
 `
 	if got := planText(t, c); got != want {
 		t.Errorf("plan:\n%s\nwant:\n%s", got, want)
 	}
-	if w := (resolverRecord{Suffixes: []string{"svc.cluster.local", "gke.internal", "example.dev.test"}, Port: 5354, Link: "gcpemu-dns0"}); !reflect.DeepEqual(c.record, w) {
+	if w := (resolverRecord{Suffixes: []string{"svc.cluster.local", "gke.internal", "example.dev.test"}, Port: 5354, Link: "groundfog-dns0"}); !reflect.DeepEqual(c.record, w) {
 		t.Errorf("record = %+v, want %+v", c.record, w)
 	}
 }
@@ -91,8 +91,8 @@ resolvectl default-route gcpemu-dns0 false
 // link and address, and can't take a suffix the first one routes.
 func TestResolverPlanLinuxSecondInstance(t *testing.T) {
 	h := linuxResolved()
-	h.links["gcpemu-dns0"] = resolvedLink{domains: []string{"~svc.cluster.local", "~gke.internal"}}
-	recs := map[string]resolverRecord{"default": {Suffixes: []string{"svc.cluster.local", "gke.internal"}, Port: 5353, Link: "gcpemu-dns0"}}
+	h.links["groundfog-dns0"] = resolvedLink{domains: []string{"~svc.cluster.local", "~gke.internal"}}
+	recs := map[string]resolverRecord{"default": {Suffixes: []string{"svc.cluster.local", "gke.internal"}, Port: 5353, Link: "groundfog-dns0"}}
 	if _, err := resolverPlan(h, recs, "other", []string{"gke.internal", "other.test"}, 6353, true); err == nil ||
 		!strings.Contains(err.Error(), `gke.internal`) || !strings.Contains(err.Error(), `instance "default"`) {
 		t.Errorf("err = %v, want one naming gke.internal and instance default", err)
@@ -101,10 +101,10 @@ func TestResolverPlanLinuxSecondInstance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := planText(t, c); !strings.Contains(got, "ip addr replace 169.254.53.2/32 dev gcpemu-dns1\n") || !strings.Contains(got, "resolvectl domain gcpemu-dns1 '~other.test'\n") {
+	if got := planText(t, c); !strings.Contains(got, "ip addr replace 169.254.53.2/32 dev groundfog-dns1\n") || !strings.Contains(got, "resolvectl domain groundfog-dns1 '~other.test'\n") {
 		t.Errorf("plan:\n%s", got)
 	}
-	if c.record.Link != "gcpemu-dns1" {
+	if c.record.Link != "groundfog-dns1" {
 		t.Errorf("link = %q", c.record.Link)
 	}
 }
@@ -135,16 +135,16 @@ func TestResolverPlanLinuxRefuses(t *testing.T) {
 // record doesn't name is refused.
 func TestResolverPlanLinuxUninstall(t *testing.T) {
 	h := linuxResolved()
-	h.links["gcpemu-dns0"] = resolvedLink{domains: []string{"~svc.cluster.local", "~gke.internal"}}
-	recs := map[string]resolverRecord{"default": {Suffixes: []string{"svc.cluster.local", "gke.internal"}, Port: 5353, Link: "gcpemu-dns0"}}
+	h.links["groundfog-dns0"] = resolvedLink{domains: []string{"~svc.cluster.local", "~gke.internal"}}
+	recs := map[string]resolverRecord{"default": {Suffixes: []string{"svc.cluster.local", "gke.internal"}, Port: 5353, Link: "groundfog-dns0"}}
 	c, err := resolverPlan(h, recs, "default", []string{"gke.internal"}, 5353, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := planText(t, c), "sudo sh -s\nset -e\nif ip link show gcpemu-dns0 >/dev/null 2>&1; then resolvectl domain gcpemu-dns0 '~svc.cluster.local'; fi\n"; got != want {
+	if got, want := planText(t, c), "sudo sh -s\nset -e\nif ip link show groundfog-dns0 >/dev/null 2>&1; then resolvectl domain groundfog-dns0 '~svc.cluster.local'; fi\n"; got != want {
 		t.Errorf("uninstall --suffix plan:\n%s\nwant:\n%s", got, want)
 	}
-	if w := (resolverRecord{Suffixes: []string{"svc.cluster.local"}, Port: 5353, Link: "gcpemu-dns0"}); !reflect.DeepEqual(c.record, w) {
+	if w := (resolverRecord{Suffixes: []string{"svc.cluster.local"}, Port: 5353, Link: "groundfog-dns0"}); !reflect.DeepEqual(c.record, w) {
 		t.Errorf("record = %+v, want %+v", c.record, w)
 	}
 	for _, s := range [][]string{nil, {"gke.internal", "svc.cluster.local"}} {
@@ -152,7 +152,7 @@ func TestResolverPlanLinuxUninstall(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got, want := planText(t, c), "sudo sh -s\nset -e\nip link del gcpemu-dns0 2>/dev/null || true\n"; got != want {
+		if got, want := planText(t, c), "sudo sh -s\nset -e\nip link del groundfog-dns0 2>/dev/null || true\n"; got != want {
 			t.Errorf("uninstall %v plan:\n%s\nwant:\n%s", s, got, want)
 		}
 		if len(c.record.Suffixes) != 0 {
@@ -171,7 +171,7 @@ func TestResolverPlanLinuxUninstall(t *testing.T) {
 // the Instance's name, so only its own files are rewritten or removed.
 func TestResolverPlanDarwin(t *testing.T) {
 	file := func(port string) string {
-		return "# written by gcpemu (default)\nnameserver 127.0.0.1\nport " + port + "\n"
+		return "# written by groundfog (default)\nnameserver 127.0.0.1\nport " + port + "\n"
 	}
 	h := resolverHost{goos: "darwin", files: map[string]string{}}
 	c, err := resolverPlan(h, nil, "default", defaultResolverSuffixes, 5353, true)
@@ -181,8 +181,8 @@ func TestResolverPlanDarwin(t *testing.T) {
 	want := `sudo sh -s
 set -e
 mkdir -p /etc/resolver
-printf '%s\n' '# written by gcpemu (default)' 'nameserver 127.0.0.1' 'port 5353' > /etc/resolver/svc.cluster.local
-printf '%s\n' '# written by gcpemu (default)' 'nameserver 127.0.0.1' 'port 5353' > /etc/resolver/gke.internal
+printf '%s\n' '# written by groundfog (default)' 'nameserver 127.0.0.1' 'port 5353' > /etc/resolver/svc.cluster.local
+printf '%s\n' '# written by groundfog (default)' 'nameserver 127.0.0.1' 'port 5353' > /etc/resolver/gke.internal
 `
 	if got := planText(t, c); got != want {
 		t.Errorf("install plan:\n%s\nwant:\n%s", got, want)
@@ -205,7 +205,7 @@ printf '%s\n' '# written by gcpemu (default)' 'nameserver 127.0.0.1' 'port 5353'
 		t.Errorf("record = %+v, want %+v", c.record, w)
 	}
 
-	// A file gcpemu didn't write, or another Instance wrote, stops it all.
+	// A file groundfog didn't write, or another Instance wrote, stops it all.
 	for _, content := range []string{"nameserver 10.0.0.53\n", strings.Replace(file("5353"), "(default)", "(other)", 1)} {
 		h := resolverHost{goos: "darwin", files: map[string]string{"gke.internal": content}}
 		if _, err := resolverPlan(h, nil, "default", defaultResolverSuffixes, 5353, true); err == nil || !strings.Contains(err.Error(), "/etc/resolver/gke.internal") {
@@ -224,7 +224,7 @@ printf '%s\n' '# written by gcpemu (default)' 'nameserver 127.0.0.1' 'port 5353'
 	if err != nil {
 		t.Fatal(err)
 	}
-	want = "sudo sh -s\nset -e\nif grep -qxF '# written by gcpemu (default)' /etc/resolver/svc.cluster.local 2>/dev/null; then rm -f /etc/resolver/svc.cluster.local; fi\n"
+	want = "sudo sh -s\nset -e\nif grep -qxF '# written by groundfog (default)' /etc/resolver/svc.cluster.local 2>/dev/null; then rm -f /etc/resolver/svc.cluster.local; fi\n"
 	if got := planText(t, c); got != want {
 		t.Errorf("uninstall --suffix plan:\n%s\nwant:\n%s", got, want)
 	}
@@ -246,7 +246,7 @@ printf '%s\n' '# written by gcpemu (default)' 'nameserver 127.0.0.1' 'port 5353'
 // TestResolverPlanWindows: one NRPT rule per suffix, commented with the
 // Instance's name; NRPT can't name a port, so dns has to be on 53.
 func TestResolverPlanWindows(t *testing.T) {
-	const ours = "written by gcpemu (default)"
+	const ours = "written by groundfog (default)"
 	h := resolverHost{goos: "windows"}
 	if _, err := resolverPlan(h, nil, "default", defaultResolverSuffixes, 5353, true); err == nil || !strings.Contains(err.Error(), "--port dns=53") {
 		t.Errorf("install on 5353: err = %v", err)
@@ -288,7 +288,7 @@ Add-DnsClientNrptRule -Namespace '.gke.internal' -NameServers '127.0.0.1' -Comme
 		t.Errorf("second install script:\n%s\nwant:\n%s", got, want)
 	}
 
-	// A rule gcpemu didn't write stops it all, as does another Instance's record.
+	// A rule groundfog didn't write stops it all, as does another Instance's record.
 	for _, n := range []string{".corp.example", "corp.example"} {
 		h := resolverHost{goos: "windows", nrpt: []nrptRule{{Name: "{3}", Namespace: []string{".x.test", n}, Comment: "VPN"}}}
 		if _, err := resolverPlan(h, nil, "default", []string{"corp.example", "a.test"}, 53, true); err == nil || !strings.Contains(err.Error(), "NRPT rule {3}") {
@@ -361,8 +361,8 @@ func dnsHost(t *testing.T) (etc string) {
 	return etc
 }
 
-// gcpemu runs the gcpemu command line with args and returns its output.
-func gcpemu(t *testing.T, args ...string) (string, error) {
+// groundfog runs the groundfog command line with args and returns its output.
+func groundfog(t *testing.T, args ...string) (string, error) {
 	t.Helper()
 	root := New(nil)
 	var out bytes.Buffer
@@ -384,7 +384,7 @@ func TestDNSCommand(t *testing.T) {
 		return m
 	}
 
-	out, err := gcpemu(t, "dns", "install", "--dry-run", "--suffix", "Example.Dev.Test.")
+	out, err := groundfog(t, "dns", "install", "--dry-run", "--suffix", "Example.Dev.Test.")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -406,7 +406,7 @@ func TestDNSCommand(t *testing.T) {
 	w.Close()
 	stdin := os.Stdin
 	os.Stdin = pipe
-	_, err = gcpemu(t, "dns", "install")
+	_, err = groundfog(t, "dns", "install")
 	os.Stdin = stdin
 	if err == nil || !strings.Contains(err.Error(), "--yes") {
 		t.Errorf("install without --yes or a terminal: err = %v", err)
@@ -416,30 +416,30 @@ func TestDNSCommand(t *testing.T) {
 	}
 
 	for _, bad := range []string{"a b", "x;rm", "-x.test", ""} {
-		if _, err := gcpemu(t, "dns", "install", "--dry-run", "--suffix", bad); err == nil {
+		if _, err := groundfog(t, "dns", "install", "--dry-run", "--suffix", bad); err == nil {
 			t.Errorf("--suffix %q: no error", bad)
 		}
 	}
-	if _, err := gcpemu(t, "--instance", "it's", "dns", "install", "--dry-run"); err == nil {
+	if _, err := groundfog(t, "--instance", "it's", "dns", "install", "--dry-run"); err == nil {
 		t.Error("an Instance name with a quote: no error")
 	}
 
-	if _, err := gcpemu(t, "dns", "install", "--yes", "--suffix", "example.dev.test"); err != nil {
+	if _, err := groundfog(t, "dns", "install", "--yes", "--suffix", "example.dev.test"); err != nil {
 		t.Fatal(err)
 	}
 	if got, want := files(), []string{"example.dev.test", "gke.internal", "svc.cluster.local"}; !slices.Equal(got, want) {
 		t.Fatalf("files = %v, want %v", got, want)
 	}
 	b, _ := os.ReadFile(filepath.Join(resolver, "gke.internal"))
-	if want := "# written by gcpemu (default)\nnameserver 127.0.0.1\nport 5353\n"; string(b) != want {
+	if want := "# written by groundfog (default)\nnameserver 127.0.0.1\nport 5353\n"; string(b) != want {
 		t.Errorf("gke.internal:\n%s\nwant:\n%s", b, want)
 	}
 	// Another Instance can't take a suffix this one routes.
-	if _, err := gcpemu(t, "--instance", "other", "dns", "install", "--yes", "--suffix", "a.test"); err == nil || !strings.Contains(err.Error(), `instance "default"`) {
+	if _, err := groundfog(t, "--instance", "other", "dns", "install", "--yes", "--suffix", "a.test"); err == nil || !strings.Contains(err.Error(), `instance "default"`) {
 		t.Errorf("other Instance over the defaults: err = %v", err)
 	}
 
-	if _, err := gcpemu(t, "dns", "uninstall", "--yes", "--suffix", "gke.internal"); err != nil {
+	if _, err := groundfog(t, "dns", "uninstall", "--yes", "--suffix", "gke.internal"); err != nil {
 		t.Fatal(err)
 	}
 	if got, want := files(), []string{"example.dev.test", "svc.cluster.local"}; !slices.Equal(got, want) {
@@ -449,20 +449,20 @@ func TestDNSCommand(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(resolver, "example.dev.test"), []byte("nameserver 10.0.0.53\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := gcpemu(t, "dns", "uninstall", "--yes"); err != nil {
+	if _, err := groundfog(t, "dns", "uninstall", "--yes"); err != nil {
 		t.Fatal(err)
 	}
 	if got, want := files(), []string{"example.dev.test"}; !slices.Equal(got, want) {
 		t.Errorf("files after uninstall = %v, want %v", got, want)
 	}
-	if out, err := gcpemu(t, "dns", "uninstall", "--yes"); err != nil || !strings.Contains(out, "no Resolver routes") {
+	if out, err := groundfog(t, "dns", "uninstall", "--yes"); err != nil || !strings.Contains(out, "no Resolver routes") {
 		t.Errorf("uninstall again = %q, %v", out, err)
 	}
 }
 
 func TestParseResolvectl(t *testing.T) {
-	got := parseResolvectl("Global:\nLink 2 (enp0s31f6): lan\nLink 4 (virbr0):\nLink 11 (gcpemu-dns0): ~svc.cluster.local ~gke.internal\n")
-	want := map[string][]string{"Global": {}, "enp0s31f6": {"lan"}, "virbr0": {}, "gcpemu-dns0": {"~svc.cluster.local", "~gke.internal"}}
+	got := parseResolvectl("Global:\nLink 2 (enp0s31f6): lan\nLink 4 (virbr0):\nLink 11 (groundfog-dns0): ~svc.cluster.local ~gke.internal\n")
+	want := map[string][]string{"Global": {}, "enp0s31f6": {"lan"}, "virbr0": {}, "groundfog-dns0": {"~svc.cluster.local", "~gke.internal"}}
 	if len(got) != len(want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
@@ -471,17 +471,17 @@ func TestParseResolvectl(t *testing.T) {
 			t.Errorf("%s = %v, want %v", k, got[k], v)
 		}
 	}
-	if got := parseResolvectl("Link 11 (gcpemu-dns0): 127.0.0.1:5353\n"); !slices.Equal(got["gcpemu-dns0"], []string{"127.0.0.1:5353"}) {
+	if got := parseResolvectl("Link 11 (groundfog-dns0): 127.0.0.1:5353\n"); !slices.Equal(got["groundfog-dns0"], []string{"127.0.0.1:5353"}) {
 		t.Errorf("dns = %v", got)
 	}
 }
 
 func TestParseNRPT(t *testing.T) {
-	got, err := parseNRPT([]byte(`[{"Name":"{A}","Namespace":".svc.cluster.local","Comment":"written by gcpemu (default)"},{"Name":"{B}","Namespace":".a.test b.test","Comment":""}]` + "\r\n"))
+	got, err := parseNRPT([]byte(`[{"Name":"{A}","Namespace":".svc.cluster.local","Comment":"written by groundfog (default)"},{"Name":"{B}","Namespace":".a.test b.test","Comment":""}]` + "\r\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 2 || got[0].Name != "{A}" || !slices.Equal(got[1].Namespace, []string{".a.test", "b.test"}) || got[0].Comment != "written by gcpemu (default)" {
+	if len(got) != 2 || got[0].Name != "{A}" || !slices.Equal(got[1].Namespace, []string{".a.test", "b.test"}) || got[0].Comment != "written by groundfog (default)" {
 		t.Errorf("got %+v", got)
 	}
 	if got, err := parseNRPT([]byte("[]\r\n")); err != nil || len(got) != 0 {
@@ -493,15 +493,15 @@ func TestParseNRPT(t *testing.T) {
 // missing (as after a reboot on Linux) or on a stale port, on each OS.
 func TestCheckResolverRoutes(t *testing.T) {
 	marked := func(port string) string {
-		return "# written by gcpemu (default)\nnameserver 127.0.0.1\nport " + port + "\n"
+		return "# written by groundfog (default)\nnameserver 127.0.0.1\nport " + port + "\n"
 	}
-	const ours = "written by gcpemu (default)"
+	const ours = "written by groundfog (default)"
 	linux := func(dns string) resolverHost {
 		h := linuxResolved()
-		h.links["gcpemu-dns0"] = resolvedLink{domains: []string{"~svc.cluster.local"}, dns: []string{dns}}
+		h.links["groundfog-dns0"] = resolvedLink{domains: []string{"~svc.cluster.local"}, dns: []string{dns}}
 		return h
 	}
-	rec := resolverRecord{Suffixes: []string{"svc.cluster.local", "gke.internal"}, Port: 5353, Link: "gcpemu-dns0"}
+	rec := resolverRecord{Suffixes: []string{"svc.cluster.local", "gke.internal"}, Port: 5353, Link: "groundfog-dns0"}
 	for _, tc := range []struct {
 		name string
 		h    resolverHost
@@ -528,7 +528,7 @@ func TestCheckResolverRoutes(t *testing.T) {
 				t.Errorf("%s: missing %q in:\n%s", tc.name, w, got)
 			}
 		}
-		if strings.Contains(got, "WARN") && !strings.Contains(got, "run `gcpemu dns install` again") {
+		if strings.Contains(got, "WARN") && !strings.Contains(got, "run `groundfog dns install` again") {
 			t.Errorf("%s: no fix in:\n%s", tc.name, got)
 		}
 	}
@@ -553,17 +553,17 @@ func TestStatusResolverRoutes(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "endpoints.json"), []byte(`{"gateway":"`+strings.TrimPrefix(srv.URL, "http://")+`","dns":"127.0.0.1:5353"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := gcpemu(t, "--data-dir", dir, "dns", "install", "--yes", "--suffix", "example.dev.test"); err != nil {
+	if _, err := groundfog(t, "--data-dir", dir, "dns", "install", "--yes", "--suffix", "example.dev.test"); err != nil {
 		t.Fatal(err)
 	}
-	out, err := gcpemu(t, "--data-dir", dir, "status")
+	out, err := groundfog(t, "--data-dir", dir, "status")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if want := "resolver routes to 127.0.0.1:5353:\n  svc.cluster.local\n  gke.internal\n  example.dev.test\n"; !strings.Contains(out, want) {
 		t.Errorf("status:\n%s\nwant it to contain:\n%s", out, want)
 	}
-	out, err = gcpemu(t, "--data-dir", dir, "status", "--json")
+	out, err = groundfog(t, "--data-dir", dir, "status", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -587,14 +587,14 @@ func TestStatusResolverRoutes(t *testing.T) {
 	if err := os.Remove(filepath.Join(etc, "resolver", "gke.internal")); err != nil {
 		t.Fatal(err)
 	}
-	out, err = gcpemu(t, "--data-dir", dir, "status")
+	out, err = groundfog(t, "--data-dir", dir, "status")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "resolver routes to 127.0.0.1:5353:\n  svc.cluster.local\n  gke.internal (gone from the host's resolver)\n  example.dev.test\n  fix: run `gcpemu dns install` again\n"; !strings.Contains(out, want) {
+	if want := "resolver routes to 127.0.0.1:5353:\n  svc.cluster.local\n  gke.internal (gone from the host's resolver)\n  example.dev.test\n  fix: run `groundfog dns install` again\n"; !strings.Contains(out, want) {
 		t.Errorf("status:\n%s\nwant it to contain:\n%s", out, want)
 	}
-	out, err = gcpemu(t, "--data-dir", dir, "status", "--json")
+	out, err = groundfog(t, "--data-dir", dir, "status", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -608,14 +608,14 @@ func TestStatusResolverRoutes(t *testing.T) {
 
 	// A host status can't read isn't reported as having every route.
 	resolverHostNow = func(bool) (resolverHost, error) { return resolverHost{}, errors.New("no NRPT") }
-	out, err = gcpemu(t, "--data-dir", dir, "status")
+	out, err = groundfog(t, "--data-dir", dir, "status")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if want := "  example.dev.test\n  (not checked against the host's resolver: no NRPT)\n"; !strings.Contains(out, want) {
 		t.Errorf("status:\n%s\nwant it to contain:\n%s", out, want)
 	}
-	out, err = gcpemu(t, "--data-dir", dir, "status", "--json")
+	out, err = groundfog(t, "--data-dir", dir, "status", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}

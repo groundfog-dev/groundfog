@@ -19,7 +19,7 @@ type trustCert interface {
 }
 
 // certFile is a CA certificate given with --cert, such as a Containerized
-// Instance's from `docker exec gcpemu /gcpemu ca print`. It has no key and
+// Instance's from `docker exec groundfog /groundfog ca print`. It has no key and
 // no data directory; path is "" when it came from stdin, until ensurePath.
 type certFile struct {
 	pem  []byte
@@ -85,7 +85,7 @@ func (f *certFile) ensurePath(need, dryRun bool) (cleanup func(), err error) {
 		f.path = stdinCertPath
 		return func() {}, nil
 	}
-	tmp, err := os.CreateTemp("", "gcpemu-ca-*.pem")
+	tmp, err := os.CreateTemp("", "groundfog-ca-*.pem")
 	if err != nil {
 		return nil, fmt.Errorf("--cert: %w", err)
 	}

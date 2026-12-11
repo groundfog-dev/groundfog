@@ -11,7 +11,7 @@
 //     Windows, which cannot bind a multicast address), with SO_REUSEADDR
 //     and SO_REUSEPORT, so it shares multicast queries with the daemon and
 //     never receives unicast datagrams meant for the dns Service's
-//     specific address. Its host name is its own (gcpemu-…), never the
+//     specific address. Its host name is its own (groundfog-…), never the
 //     machine's, which the daemon answers for.
 //   - Browse is a one-shot querier (RFC 6762 §5.1): it queries from an
 //     ephemeral port, and responders answer it by unicast to that port, so
@@ -54,7 +54,7 @@ const (
 type Service struct {
 	// Instance is the instance's label, e.g. "default@office".
 	Instance string
-	// Type is the service type, e.g. "_gcpemu._tcp".
+	// Type is the service type, e.g. "_groundfog._tcp".
 	Type string
 	// Host is the label of the host name the service's addresses are
 	// published under, in .local; it must not be the machine's own.
@@ -367,7 +367,7 @@ func (r *Responder) send(m *dns.Msg, dst *net.UDPAddr) {
 	}
 }
 
-// Browse queries for service instances of typ (e.g. "_gcpemu._tcp") on
+// Browse queries for service instances of typ (e.g. "_groundfog._tcp") on
 // every multicast-capable interface, and returns those that answer within
 // o.Wait, by instance label.
 func Browse(ctx context.Context, typ string, o Options) ([]Entry, error) {
@@ -584,7 +584,7 @@ func isDigit(c byte) bool { return '0' <= c && c <= '9' }
 // with "no route to host" until the user allows it.
 func explain(err error) error {
 	if runtime.GOOS == "darwin" && errors.Is(err, syscall.EHOSTUNREACH) {
-		return fmt.Errorf("%w; macOS's Local Network privacy may be blocking it: allow the app running gcpemu (e.g. the terminal) under System Settings > Privacy & Security > Local Network", err)
+		return fmt.Errorf("%w; macOS's Local Network privacy may be blocking it: allow the app running groundfog (e.g. the terminal) under System Settings > Privacy & Security > Local Network", err)
 	}
 	return err
 }

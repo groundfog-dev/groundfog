@@ -32,12 +32,12 @@ type adminClient struct {
 }
 
 // readAdminToken returns the running instance's Admin token: from its
-// instance dir, else GCPEMU_ADMIN_TOKEN, else "" (FR-UI-009).
+// instance dir, else GROUNDFOG_ADMIN_TOKEN, else "" (FR-UI-009).
 func readAdminToken(cfg *config.Config) string {
 	if b, err := os.ReadFile(filepath.Join(cfg.InstanceDir(), instance.AdminTokenFile)); err == nil {
 		return strings.TrimSpace(string(b))
 	}
-	return os.Getenv("GCPEMU_ADMIN_TOKEN")
+	return os.Getenv("GROUNDFOG_ADMIN_TOKEN")
 }
 
 func readEndpoints(cfg *config.Config) (map[string]string, error) {
@@ -220,7 +220,7 @@ func (l liveCheck) refusal(cfg *config.Config) error {
 	endpoints := filepath.Join(cfg.InstanceDir(), instance.EndpointsFile)
 	if b, err := os.ReadFile(filepath.Join(cfg.InstanceDir(), instance.PIDFile)); err == nil {
 		if pid := strings.TrimSpace(string(b)); pid != "" {
-			return fmt.Errorf("%w; if PID %s is not a gcpemu using this data dir, remove %s", l.err, pid, endpoints)
+			return fmt.Errorf("%w; if PID %s is not a groundfog using this data dir, remove %s", l.err, pid, endpoints)
 		}
 	}
 	return fmt.Errorf("%w; if nothing is using this data dir, remove %s", l.err, endpoints)
@@ -302,7 +302,7 @@ func checkLive(cfg *config.Config) liveCheck {
 }
 
 // newAdminClient returns a client for the Admin API on the gateway in eps,
-// which an older gcpemu may have recorded as an unspecified address.
+// which an older groundfog may have recorded as an unspecified address.
 func newAdminClient(eps map[string]string, token string) *adminClient {
 	return &adminClient{base: "http://" + emu.Dialable(eps["gateway"]), endpoints: eps, http: &http.Client{Timeout: 10 * time.Second}, token: token}
 }

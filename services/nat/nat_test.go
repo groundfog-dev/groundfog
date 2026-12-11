@@ -60,7 +60,7 @@ func TestSinkSwitch(t *testing.T) {
 		return s
 	}
 	inst := emutest.Start(t, []string{"nat"})
-	if s := call(inst, "GET", "", 200); s != (state{false, 503, "gcpemu offline: egress blocked"}) {
+	if s := call(inst, "GET", "", 200); s != (state{false, 503, "groundfog offline: egress blocked"}) {
 		t.Fatalf("default: %+v", s)
 	}
 	if s := call(inst, "PUT", `{"enabled":true}`, 200); !s.Enabled {

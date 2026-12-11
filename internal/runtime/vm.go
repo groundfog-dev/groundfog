@@ -6,10 +6,10 @@ import "strings"
 // route into the VM, so container addresses it reports time out there;
 // it serves host clients through its own published ports instead. It
 // cannot probe the host's routing from inside its container, so it guesses
-// from the runtime's info, and GCPEMU_VM_RUNTIME overrides the guess.
+// from the runtime's info, and GROUNDFOG_VM_RUNTIME overrides the guess.
 
 // VMRuntimeEnv names the setting: "auto" (the default), "true" or "false".
-const VMRuntimeEnv = "GCPEMU_VM_RUNTIME"
+const VMRuntimeEnv = "GROUNDFOG_VM_RUNTIME"
 
 // VMDecision says whether a Containerized Instance treats its runtime as a
 // VM runtime, and why.
@@ -54,7 +54,7 @@ func DecideVM(setting string, inContainer bool, info Info) VMDecision {
 
 // LoopbackAliasesEnv names the setting for loopback aliases: "auto" (the
 // default), "true" or "false".
-const LoopbackAliasesEnv = "GCPEMU_LOOPBACK_ALIASES"
+const LoopbackAliasesEnv = "GROUNDFOG_LOOPBACK_ALIASES"
 
 // AliasDecision says whether a Containerized Instance on a VM runtime
 // publishes Cloud SQL instances on 127.0.0.2-127.0.0.254, or only on

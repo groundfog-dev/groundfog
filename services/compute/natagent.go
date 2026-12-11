@@ -29,17 +29,17 @@ func init() { agent.Register(natAgentName, runNatAgent) }
 
 func runNatAgent(ctx context.Context, _ []string) error {
 	r := &natReporter{
-		url:     os.Getenv("GCPEMU_NAT_REPORT"),
-		token:   os.Getenv("GCPEMU_NAT_TOKEN"),
-		network: os.Getenv("GCPEMU_NAT_NETWORK"),
+		url:     os.Getenv("GROUNDFOG_NAT_REPORT"),
+		token:   os.Getenv("GROUNDFOG_NAT_TOKEN"),
+		network: os.Getenv("GROUNDFOG_NAT_NETWORK"),
 		ch:      make(chan natEvent, 1024),
 	}
 	go r.run(ctx)
-	port, _ := strconv.Atoi(os.Getenv("GCPEMU_NAT_SINK_PORT"))
+	port, _ := strconv.Atoi(os.Getenv("GROUNDFOG_NAT_SINK_PORT"))
 	if port == 0 {
 		port = natSinkPort
 	}
-	status, body := parseSinkResponse(os.Getenv("GCPEMU_NAT_SINK_RESPONSE"))
+	status, body := parseSinkResponse(os.Getenv("GROUNDFOG_NAT_SINK_RESPONSE"))
 	l, err := net.Listen("tcp", ":"+strconv.Itoa(port))
 	if err != nil {
 		return err
@@ -61,7 +61,7 @@ func runNatAgent(ctx context.Context, _ []string) error {
 
 // parseSinkResponse parses natSinkResponse ("STATUS" or "STATUS:BODY").
 func parseSinkResponse(v string) (int, string) {
-	status, body := 503, "gcpemu offline: egress blocked"
+	status, body := 503, "groundfog offline: egress blocked"
 	if v == "" {
 		return status, body
 	}
@@ -95,7 +95,7 @@ func serveSink(c net.Conn, r *natReporter, status int, body string) {
 	ev.Request = string(line)
 	r.send(ev)
 	if isHTTPRequest(line) {
-		fmt.Fprintf(c, "HTTP/1.1 %d %s\r\nContent-Type: text/plain\r\nContent-Length: %d\r\nX-Gcpemu-Nat-Sink: true\r\nConnection: close\r\n\r\n%s",
+		fmt.Fprintf(c, "HTTP/1.1 %d %s\r\nContent-Type: text/plain\r\nContent-Length: %d\r\nX-Groundfog-Nat-Sink: true\r\nConnection: close\r\n\r\n%s",
 			status, http.StatusText(status), len(body), body)
 	}
 }

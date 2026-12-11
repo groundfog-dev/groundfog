@@ -137,9 +137,9 @@ func (s *Service) forCaller(ctx context.Context, key string, c *containerpb.Clus
 		ipc.PrivateEndpoint, ipc.PublicEndpoint = addr, addr
 	}
 	if addr == "" && c.StatusMessage == "" {
-		c.StatusMessage = "The Kubernetes API is not served on the LAN: start gcpemu with --gke-bind."
+		c.StatusMessage = "The Kubernetes API is not served on the LAN: start groundfog with --gke-bind."
 		if len(s.env.Config.GKEBind) > 0 {
-			c.StatusMessage = "The Kubernetes API is not served on any --gke-bind address; gcpemu's log says why."
+			c.StatusMessage = "The Kubernetes API is not served on any --gke-bind address; groundfog's log says why."
 		}
 	}
 	return c
@@ -165,7 +165,7 @@ func (s *Service) lanAddress(v string) (string, error) {
 	case v == "" || v == "false" || v == "0":
 		return "", nil
 	case len(binds) == 0:
-		return "", apierr.FailedPrecondition("the Kubernetes API is not served beyond loopback; start gcpemu with --gke-bind")
+		return "", apierr.FailedPrecondition("the Kubernetes API is not served beyond loopback; start groundfog with --gke-bind")
 	case v == "true" || v == "1":
 		return binds[0], nil
 	case slices.Contains(binds, v):

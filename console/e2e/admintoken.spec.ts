@@ -7,8 +7,8 @@ import { bin, newTestDir, stopInstance, type TestDir } from './instance'
 // runs its own Instance bound to 0.0.0.0 and opens the console URL it
 // prints, as a user would.
 
-// GCPEMU_ADMIN_TOKEN unset: the Instance makes one and prints it.
-const env = { ...process.env, GCPEMU_ADMIN_TOKEN: '' }
+// GROUNDFOG_ADMIN_TOKEN unset: the Instance makes one and prints it.
+const env = { ...process.env, GROUNDFOG_ADMIN_TOKEN: '' }
 
 let child: ChildProcess | undefined
 let testDir: TestDir | undefined
@@ -47,7 +47,7 @@ test.beforeAll(async () => {
         resolve(m[1])
       }
     })
-    proc.on('exit', (code) => reject(new Error(`gcpemu exited (${code}):\n${err}`)))
+    proc.on('exit', (code) => reject(new Error(`groundfog exited (${code}):\n${err}`)))
   })
 })
 

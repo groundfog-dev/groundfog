@@ -55,7 +55,7 @@ func startIAMLog(t *testing.T, log io.Writer, opts ...func(*config.Config)) *tes
 		o(&cfg)
 	}
 	var logOut io.Writer = io.Discard
-	if os.Getenv("GCPEMU_TEST_LOG") == "1" {
+	if os.Getenv("GROUNDFOG_TEST_LOG") == "1" {
 		logOut = os.Stderr
 		cfg.LogLevel = "debug"
 	}

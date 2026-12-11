@@ -33,7 +33,7 @@ func TestContainerized(t *testing.T) {
 		{"runtime: bridge container", "auto", true, "abc", true, nil, true, true, ""},
 		{"runtime: host network", "auto", true, "", true, nil, false, true, ""},
 		{"runtime: bridge container, set false", "false", true, "abc", true, nil, true, true, "disagrees with the container runtime"},
-		{"runtime: can't find its container", "auto", true, "", false, nil, true, true, "GCPEMU_SELF_CONTAINER"},
+		{"runtime: can't find its container", "auto", true, "", false, nil, true, true, "GROUNDFOG_SELF_CONTAINER"},
 		{"runtime: can't find its container, set true", "true", false, "", false, nil, true, true, ""},
 		{"no runtime: set false", "false", true, "", false, noRT, false, true, ""},
 		{"no runtime: auto", "auto", true, "", false, noRT, true, true, "no container runtime socket"},

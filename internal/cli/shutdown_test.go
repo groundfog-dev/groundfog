@@ -35,7 +35,7 @@ func (s *waitedSvc) Ready() error {
 	return s.notReadySvc.Ready()
 }
 
-// stoppedWhileWaiting is factories whose Instance is asked, as `gcpemu
+// stoppedWhileWaiting is factories whose Instance is asked, as `groundfog
 // stop` asks it, to shut down while it waits to become ready.
 func stoppedWhileWaiting(t *testing.T) map[string]instance.Factory {
 	t.Helper()
@@ -48,7 +48,7 @@ func stoppedWhileWaiting(t *testing.T) map[string]instance.Factory {
 	}}
 }
 
-// postShutdown asks env's Instance to shut down, as `gcpemu stop` does.
+// postShutdown asks env's Instance to shut down, as `groundfog stop` does.
 func postShutdown(env *emu.Env) error {
 	resp, err := http.Post("http://"+env.Endpoints.Get("gateway")+"/_emu/v1/shutdown", "", nil)
 	if err != nil {
@@ -85,12 +85,12 @@ func TestStartStoppedDuringStartup(t *testing.T) {
 	promptly(t, start)
 }
 
-// TestRunStoppedDuringStartup is #1000: `gcpemu run` never runs its command
+// TestRunStoppedDuringStartup is #1000: `groundfog run` never runs its command
 // on an Instance stopped during startup, and does not call that a readiness
 // failure.
 func TestRunStoppedDuringStartup(t *testing.T) {
 	start := time.Now()
-	stderr, marker, err := gcpemuRun(t, stoppedWhileWaiting(t), "touch", "--services", "gcs", "--wait-timeout", waitTimeout.String())
+	stderr, marker, err := groundfogRun(t, stoppedWhileWaiting(t), "touch", "--services", "gcs", "--wait-timeout", waitTimeout.String())
 	promptly(t, start)
 	if !errors.Is(err, instance.ErrShutDown) {
 		t.Errorf("run: %v, want ErrShutDown", err)
@@ -157,7 +157,7 @@ func (s *seedingSvc) ApplySeed(ctx context.Context, _ *yaml.Node, _ string) erro
 	return s.seed(ctx)
 }
 
-// requestShutdown asks s's Instance to shut down, as `gcpemu stop` does, and
+// requestShutdown asks s's Instance to shut down, as `groundfog stop` does, and
 // returns once its shutdown has begun.
 func (s *seedingSvc) requestShutdown() error {
 	if err := postShutdown(s.env); err != nil {
@@ -440,7 +440,7 @@ func TestHostDeadlinePassesDuringShutdown(t *testing.T) {
 	}
 }
 
-// TestStartStoppedDuringSeeding is #1009: `gcpemu start` stopped during
+// TestStartStoppedDuringSeeding is #1009: `groundfog start` stopped during
 // Seeding is a Clean stop, so it exits 0, in CI too.
 func TestStartStoppedDuringSeeding(t *testing.T) {
 	t.Setenv("CI", "true")
@@ -455,11 +455,11 @@ func TestStartStoppedDuringSeeding(t *testing.T) {
 	promptly(t, start)
 }
 
-// TestRunStoppedDuringSeeding is #1009: `gcpemu run` returns ErrShutDown
+// TestRunStoppedDuringSeeding is #1009: `groundfog run` returns ErrShutDown
 // without running its command on an Instance stopped during Seeding.
 func TestRunStoppedDuringSeeding(t *testing.T) {
 	start := time.Now()
-	_, marker, err := gcpemuRun(t, shutDownWhileSeeding(), "touch", "--services", "gcs", "--seed", seedFile(t), "--wait-timeout", waitTimeout.String())
+	_, marker, err := groundfogRun(t, shutDownWhileSeeding(), "touch", "--services", "gcs", "--seed", seedFile(t), "--wait-timeout", waitTimeout.String())
 	promptly(t, start)
 	if !errors.Is(err, instance.ErrShutDown) {
 		t.Errorf("run: %v, want ErrShutDown", err)
@@ -470,7 +470,7 @@ func TestRunStoppedDuringSeeding(t *testing.T) {
 }
 
 // TestDetachStoppedDuringSeeding is #1009: `start --detach` of an Instance
-// stopped during Seeding, whose child here is a real `gcpemu start`, reports
+// stopped during Seeding, whose child here is a real `groundfog start`, reports
 // ErrShutDown and not an emulator exit.
 func TestDetachStoppedDuringSeeding(t *testing.T) {
 	exe, err := os.Executable()
@@ -478,14 +478,14 @@ func TestDetachStoppedDuringSeeding(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("CI", "true")
-	t.Setenv("GCPEMU_TEST_FAKE", "stopped-seeding")
+	t.Setenv("GROUNDFOG_TEST_FAKE", "stopped-seeding")
 	oldExe, oldArgs := detachExe, os.Args
 	detachExe = func() (string, error) { return exe, nil }
 	t.Cleanup(func() { detachExe, os.Args = oldExe, oldArgs })
 	cfg := config.Defaults()
 	cfg.DataDir = t.TempDir()
 	cfg.WaitTimeout = waitTimeout
-	os.Args = []string{"gcpemu", "start", "--detach", "--data-dir", cfg.DataDir, "--config", os.DevNull, "--port", "0", "--services", "gcs", "--seed", seedFile(t), "--wait-timeout", waitTimeout.String()}
+	os.Args = []string{"groundfog", "start", "--detach", "--data-dir", cfg.DataDir, "--config", os.DevNull, "--port", "0", "--services", "gcs", "--seed", seedFile(t), "--wait-timeout", waitTimeout.String()}
 	cmd := &cobra.Command{}
 	cmd.SetOut(&bytes.Buffer{})
 	start := time.Now()

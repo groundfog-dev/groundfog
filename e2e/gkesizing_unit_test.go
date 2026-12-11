@@ -12,7 +12,7 @@ func TestParseDockerStats(t *testing.T) {
 		cpuMilli int64
 	}{
 		// Docker prints binary units.
-		{`{"Name":"gcpemu-1-gke-n1","MemUsage":"512.5MiB / 62.47GiB","CPUPerc":"12.34%"}`, "gcpemu-1-gke-n1", 537395200, 123},
+		{`{"Name":"groundfog-1-gke-n1","MemUsage":"512.5MiB / 62.47GiB","CPUPerc":"12.34%"}`, "groundfog-1-gke-n1", 537395200, 123},
 		{`{"Name":"s","MemUsage":"1.5GiB / 8GiB","CPUPerc":"150.00%"}`, "s", 1610612736, 1500},
 		{`{"Name":"s","MemUsage":"900KiB / 8GiB","CPUPerc":"0.00%"}`, "s", 921600, 0},
 		// Podman prints decimal units.

@@ -23,7 +23,7 @@ import (
 
 // emu.VPC: VPC subnetworks (and private services access ranges) are
 // realised as container bridge networks named
-// gcpemu-<id>-vpc-<network>-<subnet>-<hash>, with the subnetwork's range
+// groundfog-<id>-vpc-<network>-<subnet>-<hash>, with the subnetwork's range
 // and its first host address as the (host-side) gateway, like GCP's .1.
 // When the range (the Declared range) overlaps another network on the
 // host (another emulator instance, a docker network), a free Fallback
@@ -500,9 +500,9 @@ func overlapHolder(nets []runtime.Network, want cidr, self string, status func(i
 		}
 		switch abandoned, unverified := status(id); {
 		case unverified:
-			return s + " of Instance ID " + id + ", which may be Abandoned (unverified: an instance started with --data-dir elsewhere may still own it); run `gcpemu prune` to check"
+			return s + " of Instance ID " + id + ", which may be Abandoned (unverified: an instance started with --data-dir elsewhere may still own it); run `groundfog prune` to check"
 		case abandoned:
-			return s + " of Abandoned Instance ID " + id + "; run `gcpemu prune`"
+			return s + " of Abandoned Instance ID " + id + "; run `groundfog prune`"
 		}
 		return s + " of Instance ID " + id
 	}

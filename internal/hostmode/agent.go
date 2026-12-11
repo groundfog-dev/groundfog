@@ -16,10 +16,10 @@ import (
 
 const (
 	agentName = "host-frontend"
-	configEnv = "GCPEMU_HOSTMODE"
+	configEnv = "GROUNDFOG_HOSTMODE"
 )
 
-// agentConfig is passed as JSON in GCPEMU_HOSTMODE.
+// agentConfig is passed as JSON in GROUNDFOG_HOSTMODE.
 type agentConfig struct {
 	// Frontend and Gateway are emulator endpoints on the services network.
 	Frontend string `json:"frontend"`
@@ -52,7 +52,7 @@ func runAgent(ctx context.Context, _ []string) error {
 			return err
 		}
 		defer l.Close()
-		log := &frontend.UpstreamLog{Prefix: "gcpemu agent " + agentName + ": host-mode relay on port " + port}
+		log := &frontend.UpstreamLog{Prefix: "groundfog agent " + agentName + ": host-mode relay on port " + port}
 		go func() { _ = frontend.Relay(l, target, frontend.RelayLog(log)) }()
 	}
 	stop, err := frontend.ListenDNS(":53", agentDNS(cfg, ip))

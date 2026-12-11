@@ -123,7 +123,7 @@ func TestPublicEndpointMoves(t *testing.T) {
 	var holder string
 	restart(func() {
 		id, err := cl.CreateContainer(ctx, runtime.ContainerSpec{
-			Name: fmt.Sprintf("gcpemu-test-holder-%d", rand.Uint32()), Image: "busybox:1.38", Entrypoint: []string{"sleep", "600"},
+			Name: fmt.Sprintf("groundfog-test-holder-%d", rand.Uint32()), Image: "busybox:1.38", Entrypoint: []string{"sleep", "600"},
 			Networks: []runtime.Attachment{{Network: extName, IP: moved}},
 		})
 		if err != nil {

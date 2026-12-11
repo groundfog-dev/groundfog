@@ -15,18 +15,18 @@ var flowCases = []string{
 
 // canaryHosts are what the flows' canaries must send to the Escape guard:
 // Cloud Storage ignores the universe, Pub/Sub does not.
-var canaryHosts = []string{"storage.googleapis.com", "pubsub.gcpemu.invalid"}
+var canaryHosts = []string{"storage.googleapis.com", "pubsub.groundfog.invalid"}
 
 // testFlows covers #601 (IF-008): the Python and Node Cloud Storage and
 // Pub/Sub libraries write, read, list and delete an object and publish
-// and stream-pull a message, configured only by `gcpemu env` and the
+// and stream-pull a message, configured only by `groundfog env` and the
 // scheme its STORAGE_EMULATOR_HOST leaves out (see the README). Both run
 // behind the Escape guard, and each has a canary: with the emulator
 // variables removed, the guard must see the requests, so a library that
 // ignored the proxy can't pass.
 func testFlows(t *testing.T, e *emulator) {
 	// A home without gcloud's application-default credentials and no key,
-	// so the libraries find only what `gcpemu env` set.
+	// so the libraries find only what `groundfog env` set.
 	envWithoutADC := func(t *testing.T, set map[string]string) []string {
 		return withEnv(e.env, withHome(set, t.TempDir()), adcEnvVar)
 	}
@@ -51,7 +51,7 @@ func testFlows(t *testing.T, e *emulator) {
 		py := pythonLibs(t)
 		env := envWithoutADC(t, map[string]string{
 			// The Python storage client needs a scheme here, which
-			// `gcpemu env` leaves out.
+			// `groundfog env` leaves out.
 			"STORAGE_EMULATOR_HOST": "http://" + e.vars["STORAGE_EMULATOR_HOST"],
 		})
 		run(t, env, py, "-I", "sdk/flows.py") // exec adds the Escape guard

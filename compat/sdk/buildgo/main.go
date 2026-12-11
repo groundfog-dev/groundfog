@@ -3,7 +3,7 @@
 // Command buildgo probes the Go Cloud Build client (#393): it creates a
 // Build that uploads an artifact to gs://BUCKET/artifacts/, waits on the
 // Operation and prints "build OK <status> <numArtifacts>
-// <artifactManifest>", or "build ERR <error>". It dials GCPEMU_GATEWAY,
+// <artifactManifest>", or "build ERR <error>". It dials GROUNDFOG_GATEWAY,
 // which serves gRPC, without TLS.
 package main
 
@@ -35,7 +35,7 @@ func main() {
 
 func build(ctx context.Context, project, bucket string) (*cloudbuildpb.Build, error) {
 	c, err := cloudbuild.NewClient(ctx,
-		option.WithEndpoint(os.Getenv("GCPEMU_GATEWAY")),
+		option.WithEndpoint(os.Getenv("GROUNDFOG_GATEWAY")),
 		option.WithoutAuthentication(),
 		option.WithGRPCDialOption(grpc.WithTransportCredentials(insecure.NewCredentials())))
 	if err != nil {

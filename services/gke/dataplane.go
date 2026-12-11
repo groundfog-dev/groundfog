@@ -43,7 +43,7 @@ const (
 	k3sDataDir    = "/var/lib/rancher/k3s"
 	metadataIP    = "169.254.169.254"
 	registryPort  = 5000
-	webhookDir    = "/etc/gcpemu"
+	webhookDir    = "/etc/groundfog"
 	nodeReadyWait = 3 * time.Minute
 	// nodeDetailWait bounds reading what the nodes that missed
 	// nodeReadyWait were doing.
@@ -938,7 +938,7 @@ func webhookKubeconfig(url string) []byte {
 	return []byte(`apiVersion: v1
 kind: Config
 clusters:
-- name: gcpemu
+- name: groundfog
   cluster:
     server: ` + url + `
 users:
@@ -946,7 +946,7 @@ users:
 contexts:
 - name: webhook
   context:
-    cluster: gcpemu
+    cluster: groundfog
     user: kube-apiserver
 current-context: webhook
 `)
@@ -1071,7 +1071,7 @@ func (s *Service) startNode(ctx context.Context, d *deps, key string, sn emu.Sub
 	}
 	bin, err := d.rt.AgentBinary(ctx)
 	if err != nil {
-		return apierr.FailedPrecondition("GKE nodes need a linux gcpemu binary: %v", err)
+		return apierr.FailedPrecondition("GKE nodes need a linux groundfog binary: %v", err)
 	}
 	ip := node.IP
 	if ip == "" {
@@ -1107,10 +1107,10 @@ func (s *Service) startNode(ctx context.Context, d *deps, key string, sn emu.Sub
 		{Name: "etc/rancher/k3s/registries.yaml", Mode: 0o600, Data: ar.RegistriesYAML(fmt.Sprintf("%s:%d", metadataIP, registryPort), nil)},
 	}
 	if preload != "" {
-		files = append(files, runtime.File{Name: strings.TrimPrefix(k3sDataDir, "/") + "/agent/images/gcpemu-preload.tar", Mode: 0o644, Path: preload})
+		files = append(files, runtime.File{Name: strings.TrimPrefix(k3sDataDir, "/") + "/agent/images/groundfog-preload.tar", Mode: 0o644, Path: preload})
 	}
 	labels := s.labels(d, key, "node")
-	labels["gcpemu.gke.node"] = node.Name
+	labels["groundfog.gke.node"] = node.Name
 	// start creates and starts the container with address ip.
 	start := func(ip string) (string, error) {
 		nets := []runtime.Attachment{{Network: sn.Name, IP: ip}, {Network: d.svc.Name}}
@@ -1743,7 +1743,7 @@ func (s *Service) syncPoolLabels(ctx context.Context, key, pool string) error {
 }
 
 // annoUserLabels records which node labels came from the node pool config.
-const annoUserLabels = "gcpemu.io/node-pool-labels"
+const annoUserLabels = "groundfog.io/node-pool-labels"
 
 // ---- teardown ----
 

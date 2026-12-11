@@ -28,7 +28,7 @@ func hostNetworkClient(t *testing.T) *runtime.Client {
 }
 
 // testNetName is a fresh name for a network a test makes.
-func testNetName() string { return fmt.Sprintf("gcpemu-test-hostnet-%d", rand.Uint32()) }
+func testNetName() string { return fmt.Sprintf("groundfog-test-hostnet-%d", rand.Uint32()) }
 
 // tagged returns what FindTagged lists for the Instance ID that tags the
 // network name, failing the test when the network carries none.
@@ -106,7 +106,7 @@ func TestHostNetworkTagged(t *testing.T) {
 // TestHostNetworkKilledRun: a run killed before its cleanups leaves the
 // network and its dir, whose lock the OS has dropped; a reclaim then removes
 // both. Once the lock is free the dir is a real ended Test data dir, so the
-// sweep of any other test process, gcpemu-testdir reclaim or gcpemu prune may
+// sweep of any other test process, groundfog-testdir reclaim or groundfog prune may
 // reclaim it before this test does (#1121); the test checks that some reclaim
 // does.
 func TestHostNetworkKilledRun(t *testing.T) {

@@ -45,12 +45,12 @@ import (
 //     resources webhook running again after the injector added the proxy
 //     (reinvocationPolicy IfNeeded), since it runs first (#665).
 //
-// It needs internet access (GCPEMU_NET_TESTS=1) for Sonobuoy, the
+// It needs internet access (GROUNDFOG_NET_TESTS=1) for Sonobuoy, the
 // Kubernetes conformance images, Helm and Istio.
 func TestAutopilot(t *testing.T) {
 	emutest.RequireRuntime(t)
-	if os.Getenv("GCPEMU_NET_TESTS") != "1" {
-		t.Skip("GCPEMU_NET_TESTS != 1: Sonobuoy, the Kubernetes conformance images and Istio come from the internet")
+	if os.Getenv("GROUNDFOG_NET_TESTS") != "1" {
+		t.Skip("GROUNDFOG_NET_TESTS != 1: Sonobuoy, the Kubernetes conformance images and Istio come from the internet")
 	}
 	tofuBin, err := exec.LookPath("tofu")
 	if err != nil {

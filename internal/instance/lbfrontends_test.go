@@ -47,7 +47,7 @@ func enableLB(change func(*config.Config)) func(*config.Config) {
 	}
 }
 
-// envWithNotes is the front Instance's `gcpemu env`, with its notes.
+// envWithNotes is the front Instance's `groundfog env`, with its notes.
 type envWithNotes struct {
 	Vars  map[string]string
 	Notes []string
@@ -73,7 +73,7 @@ func lbDelegated(t *testing.T, lbBind bool, local map[string]string, lan ...emu.
 	return laptop, office
 }
 
-// The front Instance's `gcpemu env` names each Delegated Project's load
+// The front Instance's `groundfog env` names each Delegated Project's load
 // balancing endpoints at the --lb-bind address its Linked Instance tells a
 // LAN caller arriving on the --link-bind address, deriving the variables
 // over every Instance's endpoints together, and says on stderr why one
@@ -95,10 +95,10 @@ func TestFrontEnvNamesLinkedLBBind(t *testing.T) {
 	var env envWithNotes
 	callAdmin(t, laptop, http.MethodGet, "/_emu/v1/env?notes=true", nil, &env)
 	want := map[string]string{
-		"GCPEMU_LB_TEAM_SHARED_GLOBAL_WEB":       "127.0.0.1:8080",
-		"GCPEMU_LB_LAPTOP_OWN_GLOBAL_WEB":        "127.0.0.5:8080",
-		"GCPEMU_LB_TEAM_SHARED_US_CENTRAL1_EDGE": "127.0.0.1:443",
-		"GCPEMU_LB_EDGE":                         "127.0.0.1:443",
+		"GROUNDFOG_LB_TEAM_SHARED_GLOBAL_WEB":       "127.0.0.1:8080",
+		"GROUNDFOG_LB_LAPTOP_OWN_GLOBAL_WEB":        "127.0.0.5:8080",
+		"GROUNDFOG_LB_TEAM_SHARED_US_CENTRAL1_EDGE": "127.0.0.1:443",
+		"GROUNDFOG_LB_EDGE":                         "127.0.0.1:443",
 	}
 	for k, v := range want {
 		if env.Vars[k] != v {
@@ -108,8 +108,8 @@ func TestFrontEnvNamesLinkedLBBind(t *testing.T) {
 	// Withheld: a name on both Instances, a cluster name on both, and an
 	// endpoint with no --lb-bind address; and never a Project not
 	// delegated to the laptop.
-	for _, k := range []string{"GCPEMU_LB_WEB", "GCPEMU_GKE_DEV_DEFAULT_WEB_80", "GCPEMU_LB_TEAM_SHARED_GLOBAL_API", "GCPEMU_LB_API",
-		"GCPEMU_LB_OTHER_OWN_GLOBAL_SECRET", "GCPEMU_LB_SECRET"} {
+	for _, k := range []string{"GROUNDFOG_LB_WEB", "GROUNDFOG_GKE_DEV_DEFAULT_WEB_80", "GROUNDFOG_LB_TEAM_SHARED_GLOBAL_API", "GROUNDFOG_LB_API",
+		"GROUNDFOG_LB_OTHER_OWN_GLOBAL_SECRET", "GROUNDFOG_LB_SECRET"} {
 		if v, ok := env.Vars[k]; ok {
 			t.Errorf("%s = %q, want it withheld", k, v)
 		}
@@ -120,14 +120,14 @@ func TestFrontEnvNamesLinkedLBBind(t *testing.T) {
 		t.Errorf("notes = %q, want one naming api, the link and why", env.Notes)
 	}
 	if !slices.ContainsFunc(env.Notes, func(n string) bool {
-		return strings.Contains(n, "GCPEMU_LB_WEB") && strings.Contains(n, "lb:laptop-own/global/web") && strings.Contains(n, `link "office"`)
+		return strings.Contains(n, "GROUNDFOG_LB_WEB") && strings.Contains(n, "lb:laptop-own/global/web") && strings.Contains(n, `link "office"`)
 	}) {
-		t.Errorf("notes = %q, want GCPEMU_LB_WEB named withheld, with both rules", env.Notes)
+		t.Errorf("notes = %q, want GROUNDFOG_LB_WEB named withheld, with both rules", env.Notes)
 	}
 	if slices.ContainsFunc(env.Notes, func(n string) bool { return strings.Contains(n, "no --lb-bind") }) {
 		t.Errorf("notes = %q, want none saying the office has no --lb-bind", env.Notes)
 	}
-	if got := laptop.EnvVars()["GCPEMU_LB_TEAM_SHARED_GLOBAL_WEB"]; got != "127.0.0.1:8080" {
+	if got := laptop.EnvVars()["GROUNDFOG_LB_TEAM_SHARED_GLOBAL_WEB"]; got != "127.0.0.1:8080" {
 		t.Errorf("EnvVars() names the Delegated Project's rule %q", got)
 	}
 
@@ -149,7 +149,7 @@ func TestFrontEnvNamesLinkedLBBind(t *testing.T) {
 }
 
 // An unreachable Linked Instance leaves its variables out and is named on
-// stderr; `gcpemu env` still answers (#715).
+// stderr; `groundfog env` still answers (#715).
 func TestFrontEnvWithLinkedInstanceDown(t *testing.T) {
 	laptop, office := lbDelegated(t, false, map[string]string{"lb:laptop-own/global/web": "127.0.0.5:8080", "gke:dev/default/web/80": "127.0.0.6:80"},
 		emu.LANFrontendAddrs{Name: "lb:" + shared + "/global/api", Project: shared, What: "forwarding rule api", Addrs: []string{"127.0.0.1:8081"}})
@@ -158,11 +158,11 @@ func TestFrontEnvWithLinkedInstanceDown(t *testing.T) {
 	}
 	var env envWithNotes
 	callAdmin(t, laptop, http.MethodGet, "/_emu/v1/env?notes=true", nil, &env)
-	if env.Vars["GCPEMU_LB_LAPTOP_OWN_GLOBAL_WEB"] != "127.0.0.5:8080" || env.Vars["GCPEMU_GATEWAY"] == "" {
+	if env.Vars["GROUNDFOG_LB_LAPTOP_OWN_GLOBAL_WEB"] != "127.0.0.5:8080" || env.Vars["GROUNDFOG_GATEWAY"] == "" {
 		t.Errorf("vars = %v, want the laptop's own", env.Vars)
 	}
-	if v, ok := env.Vars["GCPEMU_LB_TEAM_SHARED_GLOBAL_API"]; ok {
-		t.Errorf("GCPEMU_LB_TEAM_SHARED_GLOBAL_API = %q with the office down", v)
+	if v, ok := env.Vars["GROUNDFOG_LB_TEAM_SHARED_GLOBAL_API"]; ok {
+		t.Errorf("GROUNDFOG_LB_TEAM_SHARED_GLOBAL_API = %q with the office down", v)
 	}
 	if !slices.ContainsFunc(env.Notes, func(n string) bool { return strings.Contains(n, `link "office"`) && strings.Contains(n, "unreachable") }) {
 		t.Errorf("notes = %q, want the office named unreachable", env.Notes)
@@ -170,16 +170,16 @@ func TestFrontEnvWithLinkedInstanceDown(t *testing.T) {
 	// The office may have a rule web too, so the short variable is
 	// withheld rather than pointed at the laptop's while it cannot be
 	// asked; a Service's only variable stays, with a warning.
-	if v, ok := env.Vars["GCPEMU_LB_WEB"]; ok {
-		t.Errorf("GCPEMU_LB_WEB = %q with the office unreachable, want it withheld", v)
+	if v, ok := env.Vars["GROUNDFOG_LB_WEB"]; ok {
+		t.Errorf("GROUNDFOG_LB_WEB = %q with the office unreachable, want it withheld", v)
 	}
-	if env.Vars["GCPEMU_GKE_DEV_DEFAULT_WEB_80"] != "127.0.0.6:80" {
-		t.Errorf("GCPEMU_GKE_DEV_DEFAULT_WEB_80 = %q, want the laptop's Service", env.Vars["GCPEMU_GKE_DEV_DEFAULT_WEB_80"])
+	if env.Vars["GROUNDFOG_GKE_DEV_DEFAULT_WEB_80"] != "127.0.0.6:80" {
+		t.Errorf("GROUNDFOG_GKE_DEV_DEFAULT_WEB_80 = %q, want the laptop's Service", env.Vars["GROUNDFOG_GKE_DEV_DEFAULT_WEB_80"])
 	}
 	if !slices.ContainsFunc(env.Notes, func(n string) bool {
-		return strings.Contains(n, "GCPEMU_LB_<NAME>") && strings.Contains(n, "GCPEMU_GKE_")
+		return strings.Contains(n, "GROUNDFOG_LB_<NAME>") && strings.Contains(n, "GROUNDFOG_GKE_")
 	}) {
-		t.Errorf("notes = %q, want the short variables named withheld and GCPEMU_GKE_* warned of", env.Notes)
+		t.Errorf("notes = %q, want the short variables named withheld and GROUNDFOG_GKE_* warned of", env.Notes)
 	}
 	var st struct{ Links []link.LinkFrontends }
 	callAdmin(t, laptop, http.MethodGet, "/_emu/v1/links/lb-frontends", nil, &st)

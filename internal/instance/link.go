@@ -119,7 +119,7 @@ func (in *Instance) startLink() {
 }
 
 // linkRoutes adds the Admin API's /_emu/v1/links routes, through which
-// `gcpemu link` and the Web console pair and unpair Instances.
+// `groundfog link` and the Web console pair and unpair Instances.
 func (in *Instance) linkRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /_emu/v1/links", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{

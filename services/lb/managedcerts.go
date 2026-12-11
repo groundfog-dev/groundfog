@@ -86,7 +86,7 @@ func (s *Service) provisionManagedCerts(ctx context.Context) {
 		var key string
 		var serve *tls.Certificate
 		if all {
-			leaf, err := s.env.CA.Issue(ca.Leaf{DNSNames: c.Managed.Domains, Organization: "gcpemu Google-managed"})
+			leaf, err := s.env.CA.Issue(ca.Leaf{DNSNames: c.Managed.Domains, Organization: "groundfog Google-managed"})
 			if err != nil {
 				s.env.Log.Warn("lb: issuing managed certificate", "certificate", path, "err", err)
 				continue

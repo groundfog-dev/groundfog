@@ -106,11 +106,11 @@ func TestAttachSelfVPC(t *testing.T) {
 	cl := testClient(t, func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == "GET" && strings.HasSuffix(r.URL.Path, "/networks/vpc"):
-			_, _ = io.WriteString(w, `{"Id":"v","Name":"vpc","Labels":{"gcpemu.role":"vpc"},
+			_, _ = io.WriteString(w, `{"Id":"v","Name":"vpc","Labels":{"groundfog.role":"vpc"},
 				"IPAM":{"Config":[{"Subnet":"10.89.9.0/24","Gateway":"10.89.9.1"}]},
 				"Containers":{"a":{"IPv4Address":"10.89.9.253/24"}}}`)
 		case r.Method == "GET" && strings.HasSuffix(r.URL.Path, "/networks/svc"):
-			_, _ = io.WriteString(w, `{"Id":"s","Name":"svc","Labels":{"gcpemu.role":"services"},
+			_, _ = io.WriteString(w, `{"Id":"s","Name":"svc","Labels":{"groundfog.role":"services"},
 				"IPAM":{"Config":[{"Subnet":"10.9.0.0/24","Gateway":"10.9.0.1"}]}}`)
 		case r.Method == "GET" && strings.HasSuffix(r.URL.Path, "/containers/json"):
 			_, _ = io.WriteString(w, `[]`)

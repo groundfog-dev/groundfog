@@ -33,11 +33,11 @@ func freeGiB(dir string) (uint64, error) {
 	return avail >> 30, nil
 }
 
-// exitStatus is the exit code of a command that `gcpemu run` ran.
+// exitStatus is the exit code of a command that `groundfog run` ran.
 func exitStatus(ps *os.ProcessState) int { return ps.ExitCode() }
 
 // groupGetsCtrlC reports whether a Ctrl+C reaches the commands that
-// `gcpemu run` runs without it: the console sends it to every process
+// `groundfog run` runs without it: the console sends it to every process
 // attached to it.
 func groupGetsCtrlC() bool { return true }
 

@@ -133,7 +133,7 @@ func TestCompressedWALArchive(t *testing.T) {
 		// empty, or the background writer may already have logged into it.
 		// A record now makes it non-empty every run: the shutdown then
 		// switches out of it and archives it with the uncompressed command.
-		exec("walgz", "SELECT pg_logical_emit_message(false, 'gcpemu', 'x')")
+		exec("walgz", "SELECT pg_logical_emit_message(false, 'groundfog', 'x')")
 		if err := sql.RestartContainer(ctx, sqlSvc, testProject, "walgz"); err != nil {
 			t.Fatal(err)
 		}

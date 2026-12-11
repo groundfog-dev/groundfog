@@ -23,7 +23,7 @@ import (
 func fakeProcess(t *testing.T) *exec.Cmd {
 	t.Helper()
 	cmd := exec.Command(os.Args[0])
-	cmd.Env = append(os.Environ(), "GCPEMU_TEST_FAKE=sleep")
+	cmd.Env = append(os.Environ(), "GROUNDFOG_TEST_FAKE=sleep")
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +37,7 @@ func fakeProcess(t *testing.T) *exec.Cmd {
 func deadPID(t *testing.T) int {
 	t.Helper()
 	cmd := exec.Command(os.Args[0])
-	cmd.Env = append(os.Environ(), "GCPEMU_TEST_FAKE=exit")
+	cmd.Env = append(os.Environ(), "GROUNDFOG_TEST_FAKE=exit")
 	_ = cmd.Run()
 	return cmd.Process.Pid
 }
@@ -82,7 +82,7 @@ func writeDataFile(t *testing.T, dir, name, content string) {
 	}
 }
 
-// stop runs `gcpemu stop` on dir, returning its stdout.
+// stop runs `groundfog stop` on dir, returning its stdout.
 func stop(dir string) (string, error) {
 	var out bytes.Buffer
 	root := New(nil)

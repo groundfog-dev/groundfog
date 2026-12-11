@@ -15,13 +15,13 @@ import (
 	"groundfog.dev/internal/config"
 )
 
-// ExitError makes main exit with Code and print nothing: `gcpemu run`'s
+// ExitError makes main exit with Code and print nothing: `groundfog run`'s
 // command has already said why it failed.
 type ExitError struct{ Code int }
 
 func (e *ExitError) Error() string { return fmt.Sprintf("exit status %d", e.Code) }
 
-// runCmd is `gcpemu run` (FR-CI-008): it hosts an Instance, as foreground
+// runCmd is `groundfog run` (FR-CI-008): it hosts an Instance, as foreground
 // `start` does, runs one command against it and tears it down.
 func (o *rootOpts) runCmd() *cobra.Command {
 	var trustCA, noUniverse bool
@@ -29,12 +29,12 @@ func (o *rootOpts) runCmd() *cobra.Command {
 		Use:   "run [flags] -- COMMAND [ARGS...]",
 		Short: "Start an Instance, run one command against it, then tear the Instance down",
 		Long: `Start an Instance in this process, run COMMAND once it is ready with the
-variables that gcpemu env prints added to its environment, then tear the
-Instance down and exit with COMMAND's exit code. It takes every gcpemu start
+variables that groundfog env prints added to its environment, then tear the
+Instance down and exit with COMMAND's exit code. It takes every groundfog start
 flag, but the Instance is Ephemeral and logs at warn by default.`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if cmd.ArgsLenAtDash() != 0 || len(args) == 0 {
-				return errors.New("run takes its command after --: gcpemu run [flags] -- COMMAND [ARGS...]")
+				return errors.New("run takes its command after --: groundfog run [flags] -- COMMAND [ARGS...]")
 			}
 			return nil
 		},
@@ -99,7 +99,7 @@ func (o *rootOpts) runCommand(cmd *cobra.Command, cfg *config.Config, child *exe
 	}
 	teardown := func() {
 		if err := shutdown(in); err != nil {
-			fmt.Fprintf(stderr, "gcpemu: warning: tearing down instance %q: %v\n", cfg.Instance, err)
+			fmt.Fprintf(stderr, "groundfog: warning: tearing down instance %q: %v\n", cfg.Instance, err)
 		}
 	}
 	vars, err := clientEnv(newAdminClient(in.Env.Endpoints.All(), in.AdminToken()), trustCA, noUniverse, stderr)

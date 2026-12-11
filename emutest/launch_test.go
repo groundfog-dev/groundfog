@@ -75,7 +75,7 @@ func TestNewFailureRemovesItsTestDataDir(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, e := range leftover {
-		if strings.HasPrefix(e.Name(), "gcpemu-test-") {
+		if strings.HasPrefix(e.Name(), "groundfog-test-") {
 			t.Errorf("data dir %s left behind", e.Name())
 		}
 	}

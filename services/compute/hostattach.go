@@ -36,7 +36,7 @@ const (
 	// nsHostAttach holds a hostAttachment per subnetwork path.
 	nsHostAttach = "compute/hostattach"
 	// hostOwner owns the Host address in the network's IP allocations.
-	hostOwner = "gcpemu-host-attachment"
+	hostOwner = "groundfog-host-attachment"
 )
 
 // hostAttachment is the persisted inward Host attachment of a subnetwork.

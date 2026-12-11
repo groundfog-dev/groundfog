@@ -559,7 +559,7 @@ func TestGatewayCRDsRemovedWithClasses(t *testing.T) {
 	ctx := context.Background()
 	crd := func(plural string) string {
 		return `{"apiVersion":"apiextensions.k8s.io/v1","kind":"CustomResourceDefinition","metadata":{"name":"` + plural +
-			`.gateway.networking.k8s.io","labels":{"gcpemu.dev/addon":"gateway-api"}},"spec":{"group":"gateway.networking.k8s.io",
+			`.gateway.networking.k8s.io","labels":{"groundfog.dev/addon":"gateway-api"}},"spec":{"group":"gateway.networking.k8s.io",
 			"names":{"plural":"` + plural + `"},"versions":[{"name":"v1","served":true}]}}`
 	}
 	var objs []map[string]any

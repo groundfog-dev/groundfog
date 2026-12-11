@@ -4,7 +4,7 @@
 // returned; this module renders the three forms.
 //
 // The gcloud command and the OpenTofu block leave the Endpoint overrides to
-// the client's environment (`gcpemu env`, `gcpemu tofu-provider`); the curl
+// the client's environment (`groundfog env`, `groundfog tofu-provider`); the curl
 // request goes straight to the Instance the console was served from.
 
 /**

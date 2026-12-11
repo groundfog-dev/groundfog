@@ -25,7 +25,7 @@ import (
 	emuruntime "groundfog.dev/internal/runtime"
 )
 
-// `gcpemu dns` adds (or removes) Resolver routes: rules in the host's
+// `groundfog dns` adds (or removes) Resolver routes: rules in the host's
 // resolver that send queries for a suffix to the Instance's dns Service
 // endpoint (#608, ADR 0026).
 
@@ -53,14 +53,14 @@ func (o *rootOpts) dnsCmd() *cobra.Command {
 				"the Instance's dns Service endpoint: emulated Cloud DNS zones and Host attachment names.\n" +
 				"svc.cluster.local and gke.internal are always included; running it again adds to the\n" +
 				"routes the Instance has and moves them all to its current dns port.\n\n" +
-				"  Linux:   routes on a dummy link gcpemu-dnsN through systemd-resolved; they last until reboot\n" +
+				"  Linux:   routes on a dummy link groundfog-dnsN through systemd-resolved; they last until reboot\n" +
 				"  macOS:   one /etc/resolver/<suffix> file per suffix\n" +
 				"  Windows: one NRPT rule per suffix; NRPT can't name a port, so start the Instance with --port dns=53",
 		}
 		if !install {
 			c.Use = "uninstall"
 			c.Short = "Remove the Instance's Resolver routes, or only each --suffix (asks for confirmation; uses sudo, or UAC on Windows)"
-			c.Long = c.Short + "\n\nOnly what `gcpemu dns install` added for this Instance is removed."
+			c.Long = c.Short + "\n\nOnly what `groundfog dns install` added for this Instance is removed."
 		}
 		c.RunE = func(cmd *cobra.Command, args []string) error {
 			cfg, err := o.load(cmd.Flags())
@@ -228,7 +228,7 @@ func (c resolverRouteCheck) print(out io.Writer, rec resolverRecord) {
 // resolverFix is how to put back Resolver routes that are gone or go to
 // the wrong port, on goos with the dns Service endpoint on port.
 func resolverFix(goos string, port int) string {
-	fix := "run `gcpemu dns install` again"
+	fix := "run `groundfog dns install` again"
 	if goos == "windows" && port != 53 {
 		fix = "start the Instance with --port dns=53, then " + fix
 	}
@@ -243,15 +243,15 @@ const resolverRecordsName = "resolver-routes.json"
 func resolverRecordsPath() (path string, owner string, err error) {
 	if home, name := nssUser(elevated()); name != "" {
 		if goruntime.GOOS == "darwin" {
-			return filepath.Join(home, "Library", "Application Support", "gcpemu", resolverRecordsName), name, nil
+			return filepath.Join(home, "Library", "Application Support", "groundfog", resolverRecordsName), name, nil
 		}
-		return filepath.Join(home, ".config", "gcpemu", resolverRecordsName), name, nil
+		return filepath.Join(home, ".config", "groundfog", resolverRecordsName), name, nil
 	}
 	dir, err := os.UserConfigDir()
 	if err != nil {
 		return "", "", err
 	}
-	return filepath.Join(dir, "gcpemu", resolverRecordsName), "", nil
+	return filepath.Join(dir, "groundfog", resolverRecordsName), "", nil
 }
 
 // readResolverRecords returns every Instance's record by name.
@@ -368,7 +368,7 @@ func resolverPlan(h resolverHost, records map[string]resolverRecord, instance st
 		e.routes = slices.Clone(e.old.Suffixes)
 		for _, s := range suffixes {
 			if owner := suffixOwner(records, instance, s); owner != "" {
-				return resolverChange{}, fmt.Errorf("instance %q has the Resolver route for %s; run `gcpemu --instance %s dns uninstall --suffix %s` first", owner, s, owner, s)
+				return resolverChange{}, fmt.Errorf("instance %q has the Resolver route for %s; run `groundfog --instance %s dns uninstall --suffix %s` first", owner, s, owner, s)
 			}
 			if !slices.Contains(e.routes, s) {
 				e.routes = append(e.routes, s)
@@ -420,7 +420,7 @@ func linuxResolverPlan(h resolverHost, records map[string]resolverRecord, e reso
 	}
 	routes, port := e.routes, e.port
 	if !h.resolved {
-		return resolverChange{}, fmt.Errorf("systemd-resolved isn't running (or resolvectl is missing), so gcpemu can't add Resolver routes; send %s to 127.0.0.1:%d in your resolver", strings.Join(routes, " "), port)
+		return resolverChange{}, fmt.Errorf("systemd-resolved isn't running (or resolvectl is missing), so groundfog can't add Resolver routes; send %s to 127.0.0.1:%d in your resolver", strings.Join(routes, " "), port)
 	}
 	n := resolverLinkNumber(h, records, e.instance)
 	link := resolverLink(n)
@@ -455,10 +455,10 @@ func linuxResolverPlan(h resolverHost, records map[string]resolverRecord, e reso
 }
 
 // resolverLink is the name of the dummy link N on Linux.
-func resolverLink(n int) string { return fmt.Sprintf("gcpemu-dns%d", n) }
+func resolverLink(n int) string { return fmt.Sprintf("groundfog-dns%d", n) }
 
-// resolverMarker marks what gcpemu wrote for instance.
-func resolverMarker(instance string) string { return "written by gcpemu (" + instance + ")" }
+// resolverMarker marks what groundfog wrote for instance.
+func resolverMarker(instance string) string { return "written by groundfog (" + instance + ")" }
 
 // darwinMarker is the line that marks instance's /etc/resolver files.
 func darwinMarker(instance string) string { return "# " + resolverMarker(instance) }
@@ -584,13 +584,13 @@ func powershellStep(elevated bool, script string) trustStep {
 	}
 }
 
-// refuseForeign is the error for configuration gcpemu didn't write that
+// refuseForeign is the error for configuration groundfog didn't write that
 // already covers suffixes, each described by one of foreign.
 func refuseForeign(foreign []string) error {
 	if len(foreign) == 0 {
 		return nil
 	}
-	return fmt.Errorf("configuration gcpemu didn't write already covers %s; remove it first (nothing was changed)", strings.Join(foreign, ", "))
+	return fmt.Errorf("configuration groundfog didn't write already covers %s; remove it first (nothing was changed)", strings.Join(foreign, ", "))
 }
 
 // suffixOwner returns the Instance other than instance whose record holds
@@ -604,12 +604,12 @@ func suffixOwner(records map[string]resolverRecord, instance, suffix string) str
 	return ""
 }
 
-// resolverLinkNumber returns N of the gcpemu-dnsN link that holds
+// resolverLinkNumber returns N of the groundfog-dnsN link that holds
 // instance's routes on Linux: the one its record names, else the lowest
 // that no other Instance's record names and no link on the host has.
 func resolverLinkNumber(h resolverHost, records map[string]resolverRecord, instance string) int {
 	var n int
-	if _, err := fmt.Sscanf(records[instance].Link, "gcpemu-dns%d", &n); err == nil {
+	if _, err := fmt.Sscanf(records[instance].Link, "groundfog-dns%d", &n); err == nil {
 		return n
 	}
 	for n = 0; ; n++ {
@@ -641,7 +641,7 @@ func sudoUnless(root bool, args ...string) []string {
 	return append([]string{"sudo"}, args...)
 }
 
-// checkResolverRoutes reports, for `gcpemu doctor`, whether each of rec's
+// checkResolverRoutes reports, for `groundfog doctor`, whether each of rec's
 // routes is still on the host and goes to port, the Instance's dns port
 // now. It checks the configuration, not live lookups.
 func checkResolverRoutes(out io.Writer, h resolverHost, instance string, rec resolverRecord, port int) {

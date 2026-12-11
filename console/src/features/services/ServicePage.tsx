@@ -19,7 +19,7 @@ export function NotEnabled({ id, enabled }: { id: string; enabled: string[] }) {
         Restart the Instance with the Service in <code className="font-mono">--services</code>:
       </p>
       <pre className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-sm">
-        gcpemu start --services {services}
+        groundfog start --services {services}
       </pre>
     </Card>
   )

@@ -143,7 +143,7 @@ func queryRRs(in []mdns.RR) []queryRR {
 
 // forwardingStatus is GET /_emu/v1/dns/forwarding's response: whether
 // names outside every zone are forwarded, and to which nameservers, for
-// `gcpemu doctor` (#1196).
+// `groundfog doctor` (#1196).
 type forwardingStatus struct {
 	NoForward   bool     `json:"noForward,omitempty"` // --dns-no-forward: REFUSED
 	Offline     bool     `json:"offline,omitempty"`   // --offline: no public fallback

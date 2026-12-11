@@ -481,7 +481,7 @@ func (s *Service) ensureGatewayClasses(ctx context.Context, kc *kubeClient) erro
 				"apiVersion": "gateway.networking.k8s.io/v1", "kind": "GatewayClass",
 				"metadata": map[string]any{"name": n, "labels": map[string]string{addonLabel: gatewayAPIAddon}},
 				"spec": map[string]any{"controllerName": gwController,
-					"description": "GKE " + strings.TrimPrefix(n, "gke-") + " (gcpemu)"},
+					"description": "GKE " + strings.TrimPrefix(n, "gke-") + " (groundfog)"},
 			}
 			err = kc.create(ctx, gwAPI+"/gatewayclasses", obj, &gc)
 		}

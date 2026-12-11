@@ -28,8 +28,8 @@ import (
 )
 
 // invalidUniverse is the suffix of hosts in the Invalid universe, which
-// `gcpemu tofu-provider` and `gcpemu env` give OpenTofu and gcloud: they
-// address an API without an endpoint as <api>.gcpemu.invalid.
+// `groundfog tofu-provider` and `groundfog env` give OpenTofu and gcloud: they
+// address an API without an endpoint as <api>.groundfog.invalid.
 const invalidUniverse = "." + emu.InvalidUniverse
 
 // gcloudDescriptorHost is where gcloud fetches the universe descriptor for
@@ -142,14 +142,14 @@ func (g *Guard) serve(w http.ResponseWriter, r *http.Request) {
 		g.seen = append(g.seen, host)
 	}
 	g.mu.Unlock()
-	http.Error(w, "gcpemu escape guard: refused "+Describe(host), http.StatusForbidden)
+	http.Error(w, "groundfog escape guard: refused "+Describe(host), http.StatusForbidden)
 }
 
 // tunnel answers a CONNECT and copies bytes between the client and addr.
 func tunnel(w http.ResponseWriter, addr string) {
 	up, err := net.DialTimeout("tcp", addr, 10*time.Second)
 	if err != nil {
-		http.Error(w, "gcpemu escape guard: "+err.Error(), http.StatusBadGateway)
+		http.Error(w, "groundfog escape guard: "+err.Error(), http.StatusBadGateway)
 		return
 	}
 	defer up.Close()
@@ -178,7 +178,7 @@ func Describe(host string) string {
 
 // DescribeGcloud explains why a request from gcloud to host escaped:
 // gcloud sends an API without a CLOUDSDK_API_ENDPOINT_OVERRIDES_<API> to
-// <api>.gcpemu.invalid, or to <api>.googleapis.com outside the Invalid
+// <api>.groundfog.invalid, or to <api>.googleapis.com outside the Invalid
 // universe.
 func DescribeGcloud(host string) string {
 	api, ok := strings.CutSuffix(host, invalidUniverse)

@@ -20,7 +20,7 @@ func TestExitedLogsUnavailable(t *testing.T) {
 	docker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case strings.HasSuffix(r.URL.Path, "/json"):
-			_ = json.NewEncoder(w).Encode(map[string]any{"Name": "/gcpemu-i1-gke-node-1",
+			_ = json.NewEncoder(w).Encode(map[string]any{"Name": "/groundfog-i1-gke-node-1",
 				"State": map[string]any{"Status": "exited", "ExitCode": 1}})
 		case strings.HasSuffix(r.URL.Path, "/logs"):
 			w.WriteHeader(http.StatusInternalServerError)
@@ -44,7 +44,7 @@ func TestExitedLogsUnavailable(t *testing.T) {
 		if err == nil {
 			t.Fatal("exited container reported as not exited")
 		}
-		for _, want := range []string{"exited with code 1", "unable to open a handle to the library", "journalctl --user CONTAINER_NAME=gcpemu-i1-gke-node-1", "podman machine ssh"} {
+		for _, want := range []string{"exited with code 1", "unable to open a handle to the library", "journalctl --user CONTAINER_NAME=groundfog-i1-gke-node-1", "podman machine ssh"} {
 			if !strings.Contains(err.Error(), want) {
 				t.Errorf("error %q; want it to contain %q", err, want)
 			}

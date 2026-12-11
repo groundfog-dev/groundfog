@@ -1,6 +1,6 @@
 // Package trust builds CA bundles that combine the host's Public roots
 // with the Instance CA (Section 7.4), for clients that read a single
-// bundle file: SSL_CERT_FILE from `gcpemu env --trust` (FR-CORE-004), the
+// bundle file: SSL_CERT_FILE from `groundfog env --trust` (FR-CORE-004), the
 // bundle injected into GKE pods (FR-INT-007) and Cloud Build steps.
 package trust
 
@@ -46,7 +46,7 @@ func load() {
 // other only by Pairing), or nil when none are found. They are read once
 // per process: a bundle file on Linux, the keychain on macOS, the ROOT
 // certificate store on Windows. SSL_CERT_FILE is ignored so that a bundle
-// produced by `gcpemu env --trust` is never folded into itself.
+// produced by `groundfog env --trust` is never folded into itself.
 func PublicRoots() []byte {
 	load()
 	return roots
@@ -91,7 +91,7 @@ func withoutInstanceCAs(bundle []byte) []byte {
 }
 
 // marker separates the Instance CA from the Public roots in a bundle.
-const marker = "# gcpemu local CA\n"
+const marker = "# groundfog local CA\n"
 
 // Bundle returns the Public roots followed by caPEM.
 func Bundle(caPEM []byte) []byte {

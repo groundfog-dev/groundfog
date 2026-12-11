@@ -39,7 +39,7 @@ const (
 	// Google's issuer accept it, and the emulator's JWKS verifies it.
 	oidcIssuer = "https://accounts.google.com"
 	// tokenPrefix marks emulator access tokens.
-	tokenPrefix = "ya29.gcpemu."
+	tokenPrefix = "ya29.groundfog."
 )
 
 // tokenRecord is a stored opaque access token.
@@ -92,7 +92,7 @@ func loadSigningKey(dir string, now time.Time) (*signingKey, error) {
 	}
 	der, _ := x509.MarshalPKIXPublicKey(&priv.PublicKey)
 	sum := sha256.Sum256(der)
-	cert, err := selfSignedCert(priv, "gcpemu-oidc", now, now.AddDate(10, 0, 0))
+	cert, err := selfSignedCert(priv, "groundfog-oidc", now, now.AddDate(10, 0, 0))
 	if err != nil {
 		return nil, err
 	}

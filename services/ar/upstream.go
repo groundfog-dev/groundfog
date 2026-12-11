@@ -216,7 +216,7 @@ func (c *upstreamClient) do(ctx context.Context, method string, u upstreamRef, p
 		for k, v := range hdr {
 			req.Header[k] = v
 		}
-		req.Header.Set("User-Agent", "gcpemu-artifact-registry/1.0")
+		req.Header.Set("User-Agent", "groundfog-artifact-registry/1.0")
 		req.Header.Set(upstreamFetchHeader, c.mark)
 		if tok := c.cachedFor(u.Base, scope); tok != "" {
 			req.Header.Set("Authorization", "Bearer "+tok)

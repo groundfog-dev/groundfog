@@ -28,7 +28,7 @@ import (
 // dials port 3307 and most send no TLS server name, so instances cannot
 // share an address: each gets its own 127.0.0.x, allocated from a hash of
 // its connection name. A host without loopback aliases (macOS before
-// `gcpemu loopback install`) has only 127.0.0.1, which one instance at a
+// `groundfog loopback install`) has only 127.0.0.1, which one instance at a
 // time holds.
 //
 // A Containerized Instance on a VM runtime starts no relay, so it
@@ -359,7 +359,7 @@ func (s *Service) closeAllLoopback() {
 	}
 }
 
-// hostInfo is how host clients reach a public instance, for `gcpemu
+// hostInfo is how host clients reach a public instance, for `groundfog
 // doctor`: GET /_emu/v1/sql/hosts on the admin API.
 type hostInfo struct {
 	Instance string `json:"instance"`

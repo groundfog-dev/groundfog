@@ -10,14 +10,14 @@ func TestTrivyIgnore(t *testing.T) {
 	const valid = `# Exceptions to the Trivy checks (ADR 0090).
 vulnerabilities:
   - id: CVE-2026-97054
-    statement: https://github.com/linuxuser586/gcpemu/issues/1 net/http, fixed in Go 1.27.4
+    statement: https://github.com/groundfog-dev/groundfog/issues/1 net/http, fixed in Go 1.27.4
     expired_at: 2026-12-31
 
 licenses:
   - id: GPL-3.0-only
     paths:
-      - setup-gcpemu/package-lock.json
-    statement: "https://github.com/linuxuser586/gcpemu/issues/2"
+      - setup-groundfog/package-lock.json
+    statement: "https://github.com/groundfog-dev/groundfog/issues/2"
     expired_at: 2026-11-21
 `
 	for _, tc := range []struct {
@@ -32,8 +32,8 @@ licenses:
 			file: strings.Replace(valid, "    expired_at: 2026-12-31\n", "", 1),
 			want: "CVE-2026-97054: expired_at must be a date"},
 		{name: "no issue",
-			file: strings.Replace(valid, "https://github.com/linuxuser586/gcpemu/issues/1 ", "", 1),
-			want: "CVE-2026-97054: statement must link a gcpemu GitHub issue"},
+			file: strings.Replace(valid, "https://github.com/groundfog-dev/groundfog/issues/1 ", "", 1),
+			want: "CVE-2026-97054: statement must link a groundfog GitHub issue"},
 		{name: "flow style",
 			file: valid + "secrets: [{id: aws-access-key-id}]\n",
 			want: "line 13: unsupported YAML"},

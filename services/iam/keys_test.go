@@ -196,7 +196,7 @@ func TestKeyFileTokenLoop(t *testing.T) {
 // universe, so a Go client authenticates with it only alongside
 // GOOGLE_CLOUD_UNIVERSE_DOMAIN, and then signs its own JWT instead of
 // calling token_uri. A call without an Endpoint override goes to
-// <api>.gcpemu.invalid instead of Google.
+// <api>.groundfog.invalid instead of Google.
 func TestKeyFileInvalidUniverse(t *testing.T) {
 	inst := startIAM(t, enforce)
 	sa := createSA(t, iamClient(t, inst), "universe")
@@ -446,7 +446,7 @@ func TestKeyFileNamesCallerHost(t *testing.T) {
 }
 
 // TestCertsAtGooglePath covers #692: Google's /robot/v1/metadata/ path
-// serves what gcpemu's /service_accounts/v1/metadata/ path does, through
+// serves what groundfog's /service_accounts/v1/metadata/ path does, through
 // the Google front end and at the API gateway's own address, disabled keys
 // left out of both.
 func TestCertsAtGooglePath(t *testing.T) {

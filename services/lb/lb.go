@@ -74,7 +74,7 @@ type Options struct {
 // New returns the service.
 func New(env *emu.Env) emu.Service {
 	s := &Service{env: env, local: http.NewServeMux(), certKick: make(chan struct{}, 1)}
-	s.opts.Store(&Options{DirectDial: os.Getenv("GCPEMU_LB_DIRECT_DIAL") == "1"})
+	s.opts.Store(&Options{DirectDial: os.Getenv("GROUNDFOG_LB_DIRECT_DIAL") == "1"})
 	s.dp = newDataplane(s)
 	return s
 }

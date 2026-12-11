@@ -42,7 +42,7 @@ func ownerCall(t *testing.T, e *emulator, method, path string, body any) []byte 
 		b, _ := json.Marshal(body)
 		r = bytes.NewReader(b)
 	}
-	req, _ := http.NewRequest(method, "http://"+e.vars["GCPEMU_GATEWAY"]+path, r)
+	req, _ := http.NewRequest(method, "http://"+e.vars["GROUNDFOG_GATEWAY"]+path, r)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer owner")
 	resp, err := (&http.Client{Timeout: 30 * time.Second}).Do(req)

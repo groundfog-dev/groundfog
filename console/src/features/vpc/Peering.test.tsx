@@ -169,7 +169,7 @@ const psaPeering: NetworkPeering = {
 const containerNet: ContainerNetwork = {
   network: `projects/${P}/global/networks/main`,
   allocation: `projects/${P}/global/addresses/psa-a`,
-  bridge: 'gcpemu-psa-main',
+  bridge: 'groundfog-psa-main',
   declaredRange: '10.120.0.0/16',
   fallbackRange: '',
   translated: false,
@@ -414,11 +414,13 @@ describe('private services access', () => {
       `/compute/global/addresses/psa-a?project=${P}`,
     )
     expect(a).toHaveTextContent('10.120.0.0/16')
-    expect(within(a).getByRole('link', { name: 'gcpemu-psa-main' })).toHaveAttribute(
+    expect(within(a).getByRole('link', { name: 'groundfog-psa-main' })).toHaveAttribute(
       'href',
-      '#container-network-gcpemu-psa-main',
+      '#container-network-groundfog-psa-main',
     )
-    expect(document.getElementById('container-network-gcpemu-psa-main')).toHaveTextContent('psa-a')
+    expect(document.getElementById('container-network-groundfog-psa-main')).toHaveTextContent(
+      'psa-a',
+    )
     expect(a).toHaveTextContent('1 Managed container')
     expect(a).toHaveTextContent('Connected')
     expect(b).toHaveTextContent('10.121.0.0/16')

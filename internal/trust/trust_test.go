@@ -19,7 +19,7 @@ import (
 func TestAppendAndWrite(t *testing.T) {
 	ca := []byte("-----BEGIN CERTIFICATE-----\nQUJD\n-----END CERTIFICATE-----\n")
 	got := Append([]byte("ROOTS"), ca)
-	if !bytes.HasPrefix(got, []byte("ROOTS\n# gcpemu local CA\n-----BEGIN")) {
+	if !bytes.HasPrefix(got, []byte("ROOTS\n# groundfog local CA\n-----BEGIN")) {
 		t.Errorf("Append = %q", got)
 	}
 	if again := Append(got, ca); !bytes.Equal(again, got) {

@@ -193,7 +193,7 @@ func (s *Set) Match(service, method, resource string) *Action {
 				Message:    fmt.Sprintf("Injected fault %s.", r.ID),
 				HTTPStatus: r.HTTPStatus,
 				Reason:     "INJECTED_FAULT",
-				Domain:     "gcpemu.dev",
+				Domain:     "groundfog.dev",
 			}
 		}
 		return a

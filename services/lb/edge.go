@@ -446,8 +446,8 @@ func (e *edge) ensureLocked(ctx context.Context) error {
 		Cmd:        []string{},
 		Env: []string{
 			agent.EnvVar + "=" + edgeagent.EdgeAgentName,
-			"GCPEMU_LB_TOKEN=" + e.token,
-			"GCPEMU_LB_SUBNET=" + n.Subnet,
+			"GROUNDFOG_LB_TOKEN=" + e.token,
+			"GROUNDFOG_LB_SUBNET=" + n.Subnet,
 		},
 		Labels:   rt.Labels("lb", "edge", "edge"),
 		Hostname: "lb-edge",

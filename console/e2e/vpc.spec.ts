@@ -129,7 +129,7 @@ test('VPC network: a subnetwork’s container network', async ({
   await reload(page)
   const details = panel.getByLabel('Container network details')
   await expect(details).toContainText('Declared range10.43.0.0/24')
-  await expect(details).toContainText(/gcpemu-.*-vpc-main-apps-/)
+  await expect(details).toContainText(/groundfog-.*-vpc-main-apps-/)
   await expect(details).toContainText('Gateway address10.43.0.1')
 
   // Its network sums it up.

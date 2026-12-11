@@ -14,7 +14,7 @@ import (
 const tRule = "projects/p/regions/us-central1/forwardingRules/fr"
 
 // tSmallNet is the container network of selfTestService's subnetwork.
-var tSmallNet = emu.SubnetNet{Name: "gcpemu-small", Subnet: "10.0.0.0/29", SubnetworkName: tSelfSubnet, NetworkName: tNet, Region: "us-central1"}
+var tSmallNet = emu.SubnetNet{Name: "groundfog-small", Subnet: "10.0.0.0/29", SubnetworkName: tSelfSubnet, NetworkName: tNet, Region: "us-central1"}
 
 // An ephemeral internal forwarding rule's address is recorded against its
 // subnetwork, so AllocateIP gives the next container another one (#825).

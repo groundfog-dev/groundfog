@@ -28,7 +28,7 @@ import (
 	emuruntime "groundfog.dev/internal/runtime"
 )
 
-// `gcpemu ca` manages the instance's local root CA (Section 7.4,
+// `groundfog ca` manages the instance's local root CA (Section 7.4,
 // FR-CORE-043): print it, add it to (or remove it from) the OS, container
 // and browser trust stores and rotate it.
 
@@ -74,7 +74,7 @@ func (o *rootOpts) caCmd() *cobra.Command {
 		Long: "Replaces the instance CA. On a running instance the certs service rotates it live and\n" +
 			"re-issues every Google-managed certificate; a stopped instance is rotated on disk and\n" +
 			"re-issues on next start. Browser (NSS) databases that trust the old CA are updated\n" +
-			"in place; re-run `gcpemu ca install` afterwards for the OS and container stores.",
+			"in place; re-run `groundfog ca install` afterwards for the OS and container stores.",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := o.load(cmd.Flags())
 			if err != nil {
@@ -95,7 +95,7 @@ func (o *rootOpts) caCmd() *cobra.Command {
 					}
 					return rotateTrust(cmd, cfg.Instance, c)
 				case code == http.StatusNotFound:
-					return fmt.Errorf("instance %q is running without the certs service; stop it (`gcpemu stop`) and rotate again", cfg.Instance)
+					return fmt.Errorf("instance %q is running without the certs service; stop it (`groundfog stop`) and rotate again", cfg.Instance)
 				}
 				return fmt.Errorf("rotate: %d %s", code, strings.TrimSpace(string(b)))
 			case !live.ruledOut():
@@ -132,10 +132,10 @@ func (o *rootOpts) caTrustCmd(install bool, loadCA func(*cobra.Command) (*config
 		Short: "Add the CA to the OS, Docker, containerd and browser (NSS) trust stores (asks for confirmation; uses sudo on Linux and macOS)",
 		Long: "Adds the instance CA to the OS, Docker, containerd and browser (NSS) trust stores.\n" +
 			"--cert FILE (- for stdin) trusts that CA certificate instead, such as a Containerized\n" +
-			"Instance's from `docker exec gcpemu /gcpemu ca print`; it needs --instance, which names\n" +
+			"Instance's from `docker exec groundfog /groundfog ca print`; it needs --instance, which names\n" +
 			"the trust entries. A real run with --cert - needs --yes, since stdin holds the certificate:\n\n" +
-			"  docker exec gcpemu /gcpemu ca print > gcpemu-ca.pem\n" +
-			"  gcpemu --instance container ca install --cert gcpemu-ca.pem",
+			"  docker exec groundfog /groundfog ca print > groundfog-ca.pem\n" +
+			"  groundfog --instance container ca install --cert groundfog-ca.pem",
 	}
 	if !install {
 		cmd.Use = "uninstall"
@@ -143,7 +143,7 @@ func (o *rootOpts) caTrustCmd(install bool, loadCA func(*cobra.Command) (*config
 		cmd.Long = "Removes the instance CA from the OS, Docker, containerd and browser (NSS) trust stores.\n" +
 			"--cert FILE (- for stdin) removes the trust `ca install --cert` added for that CA\n" +
 			"certificate under the same --instance:\n\n" +
-			"  gcpemu --instance container ca uninstall --cert gcpemu-ca.pem"
+			"  groundfog --instance container ca uninstall --cert groundfog-ca.pem"
 	}
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		h := hostTrust()
@@ -151,7 +151,7 @@ func (o *rootOpts) caTrustCmd(install bool, loadCA func(*cobra.Command) (*config
 		var c trustCert
 		if cmd.Flags().Changed("cert") {
 			if !cmd.Flags().Changed("instance") {
-				return errors.New("--cert needs --instance <name>, so its trust entries don't replace another instance's (for example: gcpemu --instance container ca " + cmd.Name() + " --cert FILE)")
+				return errors.New("--cert needs --instance <name>, so its trust entries don't replace another instance's (for example: groundfog --instance container ca " + cmd.Name() + " --cert FILE)")
 			}
 			cfg, err := o.load(cmd.Flags())
 			if err != nil {
@@ -213,7 +213,7 @@ func rotateTrust(cmd *cobra.Command, instance string, c *ca.CA) error {
 			return err
 		}
 	}
-	fmt.Fprintln(cmd.OutOrStdout(), "Run `gcpemu ca install` to trust the new CA in the OS and container stores.")
+	fmt.Fprintln(cmd.OutOrStdout(), "Run `groundfog ca install` to trust the new CA in the OS and container stores.")
 	return nil
 }
 
@@ -246,7 +246,7 @@ type trustHost struct {
 	containerd func(args ...string) ([]byte, error)
 
 	// NSS (browser) databases: home holds them, nssUser owns them when
-	// gcpemu runs as root under sudo, nssCerts counts the certificates a
+	// groundfog runs as root under sudo, nssCerts counts the certificates a
 	// database holds under a nickname.
 	home       string
 	nssUser    string
@@ -302,7 +302,7 @@ func (s trustStep) String() string {
 // trustPlan returns the commands that add (install) or remove the CA.
 func trustPlan(h trustHost, instance string, c trustCert, install bool) ([]trustStep, error) {
 	sudo := func(args ...string) []string { return sudoUnless(h.root, args...) }
-	file := "gcpemu-" + instance + ".crt"
+	file := "groundfog-" + instance + ".crt"
 	switch h.goos {
 	case "linux":
 		var dir, update []string
@@ -317,7 +317,7 @@ func trustPlan(h trustHost, instance string, c trustCert, install bool) ([]trust
 			dir = []string{"/etc/pki/ca-trust/source/anchors"}
 			update = []string{"update-ca-trust", "extract"}
 		default:
-			return nil, errors.New("no supported trust store found (need update-ca-certificates or update-ca-trust); trust the file from `gcpemu ca path` manually")
+			return nil, errors.New("no supported trust store found (need update-ca-certificates or update-ca-trust); trust the file from `groundfog ca path` manually")
 		}
 		target := path.Join(dir[0], file)
 		if install {
@@ -349,7 +349,7 @@ func trustPlan(h trustHost, instance string, c trustCert, install bool) ([]trust
 		}
 		return append(plan, del(thumbprint(c))), nil
 	}
-	return nil, fmt.Errorf("automatic trust store changes are not supported on %s; trust the file from `gcpemu ca path` manually", h.goos)
+	return nil, fmt.Errorf("automatic trust store changes are not supported on %s; trust the file from `groundfog ca path` manually", h.goos)
 }
 
 // earlierRootSteps returns del's step for each root in the OS certificate
@@ -444,8 +444,8 @@ func runPlan(cmd *cobra.Command, plan []trustStep, yes, dryRun bool) error {
 // (LOCATION-docker.pkg.dev in host mode; Section 7.4). They keep their
 // own per-registry trust, read on every pull, so no daemon restart is
 // needed. Docker reads every *.crt in certs.d/HOST, so the CA goes in as
-// gcpemu-INSTANCE.crt next to the user's files; containerd's hosts.toml
-// is written only where none exists or gcpemu wrote it. A kubelet on the
+// groundfog-INSTANCE.crt next to the user's files; containerd's hosts.toml
+// is written only where none exists or groundfog wrote it. A kubelet on the
 // host pulls through containerd's CRI, which reads those files only when
 // CRI's config_path includes /etc/containerd/certs.d, which it does by
 // default only from containerd 2.2 on Linux (checkCRIConfigPath; nerdctl
@@ -528,7 +528,7 @@ func writeVMTrust(out io.Writer, v vmTrust, install, dryRun bool) {
 		if v.shell != "" {
 			run = "run this in " + v.shell + " (PowerShell has no heredocs)"
 		}
-		fmt.Fprintf(out, "%s keeps its own container trust store inside its VM, which gcpemu does not change. To %s, %s:\n\n%s\n\n", v.what, verb, run, v.command)
+		fmt.Fprintf(out, "%s keeps its own container trust store inside its VM, which groundfog does not change. To %s, %s:\n\n%s\n\n", v.what, verb, run, v.command)
 	}
 }
 
@@ -551,7 +551,7 @@ type vmTrust struct {
 // vmTrustCommand returns how the trust store inside the VM of the runtime
 // at endpoint gains (install) or loses the CA. A VM runtime that keeps its
 // own registry trust there (Colima, Podman machine) gets the command, run
-// on the host, that installs or removes it; gcpemu never runs anything in
+// on the host, that installs or removes it; groundfog never runs anything in
 // the VM itself (#175). Docker Desktop builds its bundle from the store
 // `ca install` changes (the keychain on macOS, the Windows certificate
 // store on Windows) but only when it starts, when on Windows it also
@@ -595,11 +595,11 @@ func vmTrustCommand(endpoint, instance string, c trustCert, install bool) vmTrus
 		return vmTrust{}
 	}
 	script := certsDirScript("/etc", instance, c, dirs, false, install)
-	v.command = ssh + " sudo sh -s <<'GCPEMU_VM'\n" + script + "GCPEMU_VM"
+	v.command = ssh + " sudo sh -s <<'GROUNDFOG_VM'\n" + script + "GROUNDFOG_VM"
 	return v
 }
 
-// registryHosts are the hosts gcpemu's container runtime trust covers: the
+// registryHosts are the hosts groundfog's container runtime trust covers: the
 // registry hosts of the host mode hosts list (LOCATION-docker.pkg.dev).
 // `ca install` and doctor both use it, so they cannot disagree.
 func registryHosts() []string {
@@ -615,23 +615,23 @@ func registryHosts() []string {
 // certsDirScript is the shell script that adds (install) or removes the CA
 // for every registry host in each certs.d directory of dirs (Docker's and
 // Podman's read every *.crt in DIR/HOST) and, with containerd, in
-// containerd's hosts.toml files. The CA itself goes in etc/gcpemu.
+// containerd's hosts.toml files. The CA itself goes in etc/groundfog.
 func certsDirScript(etc, instance string, c trustCert, dirs []string, containerd, install bool) string {
 	hosts := registryHosts()
-	file := "gcpemu-" + instance + ".crt"
-	shared := etc + "/gcpemu/" + file
-	marker := "# written by gcpemu (" + instance + ")"
+	file := "groundfog-" + instance + ".crt"
+	shared := etc + "/groundfog/" + file
+	marker := "# written by groundfog (" + instance + ")"
 	var b strings.Builder
 	b.WriteString("set -e\nhosts='" + strings.Join(hosts, " ") + "'\n")
 	if install {
-		b.WriteString("mkdir -p " + etc + "/gcpemu\ncat > " + shared + " <<'GCPEMU_CA'\n" + strings.TrimSpace(string(c.PEM())) + "\nGCPEMU_CA\n")
+		b.WriteString("mkdir -p " + etc + "/groundfog\ncat > " + shared + " <<'GROUNDFOG_CA'\n" + strings.TrimSpace(string(c.PEM())) + "\nGROUNDFOG_CA\n")
 		b.WriteString("for h in $hosts; do\n")
 		for _, d := range dirs {
 			b.WriteString("  mkdir -p " + d + "/$h && cp " + shared + " " + d + "/$h/" + file + "\n")
 		}
 		if containerd {
 			b.WriteString("  f=" + etc + "/containerd/certs.d/$h/hosts.toml\n")
-			b.WriteString("  if [ ! -e $f ] || grep -q '^# written by gcpemu' $f; then\n")
+			b.WriteString("  if [ ! -e $f ] || grep -q '^# written by groundfog' $f; then\n")
 			b.WriteString("    mkdir -p " + etc + "/containerd/certs.d/$h\n")
 			b.WriteString("    printf '%s\\nserver = \"https://%s\"\\n\\n[host.\"https://%s\"]\\n  ca = \"%s\"\\n' '" + marker + "' $h $h " + shared + " > $f\n")
 			b.WriteString("  fi\n")

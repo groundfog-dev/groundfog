@@ -179,7 +179,7 @@ func TestRegionalPoolsAndRoles(t *testing.T) {
 
 // TestUpgrades is FR-GKE-002: getServerConfig offers the three most recent
 // minors, and the control plane and node pools upgrade by version change.
-// The older k3s image is pulled from Docker Hub (GCPEMU_NET_TESTS=1).
+// The older k3s image is pulled from Docker Hub (GROUNDFOG_NET_TESTS=1).
 func TestUpgrades(t *testing.T) {
 	emutest.RequireRuntime(t)
 	t.Parallel()
@@ -212,8 +212,8 @@ func TestUpgrades(t *testing.T) {
 		t.Error("upgrading a missing cluster succeeded")
 	}
 
-	if os.Getenv("GCPEMU_NET_TESTS") != "1" {
-		t.Skip("set GCPEMU_NET_TESTS=1 to pull an older k3s image and upgrade")
+	if os.Getenv("GROUNDFOG_NET_TESTS") != "1" {
+		t.Skip("set GROUNDFOG_NET_TESTS=1 to pull an older k3s image and upgrade")
 	}
 	op, err := cm.CreateCluster(ctx, &containerpb.CreateClusterRequest{Parent: parent, Cluster: &containerpb.Cluster{
 		Name: "up", InitialClusterVersion: "1.36.4-gke.100", NodePools: []*containerpb.NodePool{{Name: "np", InitialNodeCount: 1}}}})

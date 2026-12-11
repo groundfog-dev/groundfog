@@ -16,9 +16,9 @@ import (
 	"groundfog.dev/internal/emu"
 )
 
-const waitUsage = "usage: gcpemu wait --for KIND=PROJECT/LOCATION/NAME [--for ...] [--timeout 120s]"
+const waitUsage = "usage: groundfog wait --for KIND=PROJECT/LOCATION/NAME [--for ...] [--timeout 120s]"
 
-// waitPoll is how often `gcpemu wait` asks the Instance.
+// waitPoll is how often `groundfog wait` asks the Instance.
 const waitPoll = 250 * time.Millisecond
 
 // waitResult is the body of /_emu/v1/conditions.

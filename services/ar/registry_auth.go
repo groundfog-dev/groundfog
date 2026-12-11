@@ -35,7 +35,7 @@ const ownerToken = "owner"
 // value and are served as usual, so one Instance's registry can be
 // another's upstream. A client that copies the value only makes itself
 // stricter.
-const upstreamFetchHeader = "Gcpemu-Upstream-Fetch"
+const upstreamFetchHeader = "Groundfog-Upstream-Fetch"
 
 var errBadCredentials = errors.New("invalid username or password")
 

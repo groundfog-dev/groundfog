@@ -22,7 +22,7 @@ func (m *Manager) Share(id, with string) error {
 	}
 	return m.cfg.Store.update(func(st *stored) error {
 		if with != "" && !slices.ContainsFunc(st.Links, func(l Link) bool { return l.Name == with }) {
-			return fmt.Errorf("no link named %q; `gcpemu link list` lists them", with)
+			return fmt.Errorf("no link named %q; `groundfog link list` lists them", with)
 		}
 		if d, ok := delegation(st.Delegated, id); ok {
 			return fmt.Errorf("Project %q is delegated to link %q, so this Instance cannot share it", id, d.Link)
@@ -109,7 +109,7 @@ func (m *Manager) Delegate(ctx context.Context, id, to string) (Delegation, erro
 		return Delegation{}, fmt.Errorf("asking link %q which Projects it shares: %w", to, err)
 	}
 	if !slices.Contains(shared.Projects, id) {
-		return Delegation{}, fmt.Errorf("Project %q is not shared with this Instance by link %q; share it there with `gcpemu link share %s`", id, to, id)
+		return Delegation{}, fmt.Errorf("Project %q is not shared with this Instance by link %q; share it there with `groundfog link share %s`", id, to, id)
 	}
 	d := Delegation{Project: id, Link: to}
 	err = m.cfg.Store.update(func(st *stored) error {

@@ -41,7 +41,7 @@ func TestNodeAddressHeld(t *testing.T) {
 	// hold starts a container on sn's network with address ip, or one the
 	// runtime picks.
 	hold := func(sn emu.SubnetNet, ip string) error {
-		name := fmt.Sprintf("gcpemu-test-holder-%d", rand.Uint32())
+		name := fmt.Sprintf("groundfog-test-holder-%d", rand.Uint32())
 		id, err := cl.CreateContainer(ctx, runtime.ContainerSpec{
 			Name: name, Image: "busybox:1.38", Entrypoint: []string{"sleep", "600"},
 			Networks: []runtime.Attachment{{Network: sn.Name, IP: ip}},

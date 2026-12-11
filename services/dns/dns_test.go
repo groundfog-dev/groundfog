@@ -247,7 +247,7 @@ func TestControlPlane(t *testing.T) {
 
 	// Env vars.
 	ev := inst.EnvVars()
-	if ev["CLOUDSDK_API_ENDPOINT_OVERRIDES_DNS"] != inst.GatewayURL()+"/dns/v1/" || ev["GCPEMU_DNS"] != inst.Endpoint("dns") {
+	if ev["CLOUDSDK_API_ENDPOINT_OVERRIDES_DNS"] != inst.GatewayURL()+"/dns/v1/" || ev["GROUNDFOG_DNS"] != inst.Endpoint("dns") {
 		t.Fatalf("env = %v", ev)
 	}
 }

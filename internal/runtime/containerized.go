@@ -14,7 +14,7 @@ import (
 
 // ContainerizedEnv names the setting: "auto" (the default), "true" or
 // "false".
-const ContainerizedEnv = "GCPEMU_CONTAINERIZED"
+const ContainerizedEnv = "GROUNDFOG_CONTAINERIZED"
 
 // ContainerizedFacts is what DecideContainerized decides from.
 type ContainerizedFacts struct {

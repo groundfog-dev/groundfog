@@ -93,7 +93,7 @@ func overlap(t *testing.T, rng string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	name := fmt.Sprintf("gcpemu-test-overlap-%d", rand.Uint32())
+	name := fmt.Sprintf("groundfog-test-overlap-%d", rand.Uint32())
 	deadline := time.Now().Add(30 * time.Second)
 	for {
 		err := emutestx.HostNetwork(t, cl, runtime.NetworkSpec{Name: name, Subnet: rng})

@@ -38,11 +38,11 @@ func (e *env) rule(project, region, name string) string {
 	return addr
 }
 
-// lbVars returns the GCPEMU_LB_* variables `gcpemu env` prints.
+// lbVars returns the GROUNDFOG_LB_* variables `groundfog env` prints.
 func (e *env) lbVars() map[string]string {
 	out := map[string]string{}
 	for k, v := range e.inst.EnvVars() {
-		if strings.HasPrefix(k, "GCPEMU_LB_") {
+		if strings.HasPrefix(k, "GROUNDFOG_LB_") {
 			out[k] = v
 		}
 	}
@@ -55,8 +55,8 @@ func TestEnvVarsQualifiedAndShort(t *testing.T) {
 	e := start(t)
 	addr := e.rule(proj, "", "web")
 	got := e.lbVars()
-	if got["GCPEMU_LB_LB_TEST_GLOBAL_WEB"] != addr || got["GCPEMU_LB_WEB"] != addr || len(got) != 2 {
-		t.Errorf("GCPEMU_LB_* = %v, want GCPEMU_LB_LB_TEST_GLOBAL_WEB and GCPEMU_LB_WEB = %s", got, addr)
+	if got["GROUNDFOG_LB_LB_TEST_GLOBAL_WEB"] != addr || got["GROUNDFOG_LB_WEB"] != addr || len(got) != 2 {
+		t.Errorf("GROUNDFOG_LB_* = %v, want GROUNDFOG_LB_LB_TEST_GLOBAL_WEB and GROUNDFOG_LB_WEB = %s", got, addr)
 	}
 }
 
@@ -72,19 +72,19 @@ func TestEnvVarsSharedName(t *testing.T) {
 		t.Fatalf("rules share a listener: %s, %s, %s", global, regional, other)
 	}
 	want := map[string]string{
-		"GCPEMU_LB_LB_TEST_GLOBAL_WEB":      global,
-		"GCPEMU_LB_LB_TEST_US_CENTRAL1_WEB": regional,
-		"GCPEMU_LB_LB_OTHER_GLOBAL_WEB":     other,
+		"GROUNDFOG_LB_LB_TEST_GLOBAL_WEB":      global,
+		"GROUNDFOG_LB_LB_TEST_US_CENTRAL1_WEB": regional,
+		"GROUNDFOG_LB_LB_OTHER_GLOBAL_WEB":     other,
 	}
 	if got := e.lbVars(); !sameVars(got, want) {
-		t.Errorf("GCPEMU_LB_* = %v, want %v", got, want)
+		t.Errorf("GROUNDFOG_LB_* = %v, want %v", got, want)
 	}
 
 	e.do(e.c.ForwardingRules.Delete(proj, "us-central1", "web").Do())
 	e.do(e.c.GlobalForwardingRules.Delete("lb-other", "web").Do())
-	want = map[string]string{"GCPEMU_LB_LB_TEST_GLOBAL_WEB": global, "GCPEMU_LB_WEB": global}
+	want = map[string]string{"GROUNDFOG_LB_LB_TEST_GLOBAL_WEB": global, "GROUNDFOG_LB_WEB": global}
 	if got := e.lbVars(); !sameVars(got, want) {
-		t.Errorf("after deleting the others, GCPEMU_LB_* = %v, want %v", got, want)
+		t.Errorf("after deleting the others, GROUNDFOG_LB_* = %v, want %v", got, want)
 	}
 }
 
@@ -94,9 +94,9 @@ func TestEnvVarsFlattenedCollision(t *testing.T) {
 	e := start(t)
 	x := e.rule("proj-a", "", "global-x")
 	y := e.rule("proj-a-global", "", "x")
-	want := map[string]string{"GCPEMU_LB_GLOBAL_X": x, "GCPEMU_LB_X": y}
+	want := map[string]string{"GROUNDFOG_LB_GLOBAL_X": x, "GROUNDFOG_LB_X": y}
 	if got := e.lbVars(); !sameVars(got, want) {
-		t.Errorf("GCPEMU_LB_* = %v, want %v", got, want)
+		t.Errorf("GROUNDFOG_LB_* = %v, want %v", got, want)
 	}
 	withheld := e.rest(http.MethodGet, "/_emu/v1/lb/listeners", nil)["withheld"].([]any)
 	if len(withheld) != 1 {
@@ -104,7 +104,7 @@ func TestEnvVarsFlattenedCollision(t *testing.T) {
 	}
 	w := withheld[0].(map[string]any)
 	rules := w["forwardingRules"].([]any)
-	if w["variable"] != "GCPEMU_LB_PROJ_A_GLOBAL_GLOBAL_X" || len(rules) != 2 ||
+	if w["variable"] != "GROUNDFOG_LB_PROJ_A_GLOBAL_GLOBAL_X" || len(rules) != 2 ||
 		rules[0] != "projects/proj-a-global/global/forwardingRules/x" || rules[1] != "projects/proj-a/global/forwardingRules/global-x" {
 		t.Errorf("withheld = %v", w)
 	}

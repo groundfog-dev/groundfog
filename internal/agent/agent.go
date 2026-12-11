@@ -1,7 +1,7 @@
-// Package agent runs gcpemu helper processes inside containers the emulator
+// Package agent runs groundfog helper processes inside containers the emulator
 // launches (GKE node metadata proxy, Cloud SQL server-side proxy). The
 // emulator copies its own static binary into the container and starts it
-// with GCPEMU_AGENT=<name>; Main dispatches to the registered agent.
+// with GROUNDFOG_AGENT=<name>; Main dispatches to the registered agent.
 package agent
 
 import (
@@ -19,14 +19,14 @@ import (
 )
 
 // EnvVar selects the agent to run.
-const EnvVar = "GCPEMU_AGENT"
+const EnvVar = "GROUNDFOG_AGENT"
 
 // BinaryEnv overrides the binary copied into containers (tests set it to a
-// CGO_ENABLED=0 build of ./cmd/gcpemu). See Resolver.
-const BinaryEnv = "GCPEMU_AGENT_BINARY"
+// CGO_ENABLED=0 build of ./cmd/groundfog). See Resolver.
+const BinaryEnv = "GROUNDFOG_AGENT_BINARY"
 
 // ContainerPath is where the binary is placed inside containers.
-const ContainerPath = "/gcpemu/gcpemu"
+const ContainerPath = "/groundfog/groundfog"
 
 // Func is an agent entry point. It runs until ctx is cancelled (SIGTERM).
 type Func func(ctx context.Context, args []string) error
@@ -46,7 +46,7 @@ func Register(name string, f Func) {
 	agents[name] = f
 }
 
-// Main runs the selected agent and exits if GCPEMU_AGENT is set; otherwise
+// Main runs the selected agent and exits if GROUNDFOG_AGENT is set; otherwise
 // it returns immediately. Call it first thing in main (and in TestMain of
 // packages whose tests start agents in-process).
 func Main() {
@@ -63,20 +63,20 @@ func Main() {
 	mu.Unlock()
 	if !ok {
 		sort.Strings(known)
-		fmt.Fprintf(os.Stderr, "gcpemu agent: unknown Sidecar agent %q (known: %v)\n", name, known)
+		fmt.Fprintf(os.Stderr, "groundfog agent: unknown Sidecar agent %q (known: %v)\n", name, known)
 		os.Exit(2)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
 	if err := f(ctx, os.Args[1:]); err != nil && ctx.Err() == nil {
-		fmt.Fprintf(os.Stderr, "gcpemu agent %s: %v\n", name, err)
+		fmt.Fprintf(os.Stderr, "groundfog agent %s: %v\n", name, err)
 		os.Exit(1)
 	}
 	os.Exit(0)
 }
 
-// BuildForTests compiles ./cmd/gcpemu for linux/arch with CGO_ENABLED=0
-// into dir (once per process) and sets GCPEMU_AGENT_BINARY. moduleRoot is
+// BuildForTests compiles ./cmd/groundfog for linux/arch with CGO_ENABLED=0
+// into dir (once per process) and sets GROUNDFOG_AGENT_BINARY. moduleRoot is
 // the repository root; arch is the runtime's, or "" for the host's.
 //
 // go test runs packages in parallel, each building to the same path, so
@@ -89,13 +89,13 @@ func BuildForTests(moduleRoot, dir, arch string) (string, error) {
 	if arch == "" {
 		arch = runtime.GOARCH
 	}
-	out := filepath.Join(dir, "gcpemu-agent-"+arch)
+	out := filepath.Join(dir, "groundfog-agent-"+arch)
 	tmp, err := os.MkdirTemp(dir, "build-")
 	if err != nil {
 		return "", err
 	}
 	built := filepath.Join(tmp, filepath.Base(out))
-	cmd := exec.Command("go", "build", "-o", built, "./cmd/gcpemu")
+	cmd := exec.Command("go", "build", "-o", built, "./cmd/groundfog")
 	cmd.Dir = moduleRoot
 	cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux", "GOARCH="+arch)
 	if b, err := cmd.CombinedOutput(); err != nil {

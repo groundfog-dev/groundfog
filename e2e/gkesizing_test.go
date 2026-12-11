@@ -27,7 +27,7 @@ import (
 // TestGKESizing measures what an Autopilot cluster's containers use on the
 // Runtime machine, for the README's GKE sizing table (#1069). It is not an
 // acceptance test: it asserts only that the cluster gets to each step,
-// and logs a table. `just gke-sizing` runs it; GCPEMU_GKE_SIZING_NODES
+// and logs a table. `just gke-sizing` runs it; GROUNDFOG_GKE_SIZING_NODES
 // sets the larger node count (default 5, at least 4).
 //
 // Phases, each sampled with `docker stats` every sampleEvery for
@@ -49,10 +49,10 @@ import (
 // pods'.
 func TestGKESizing(t *testing.T) {
 	emutest.RequireRuntime(t)
-	if os.Getenv("GCPEMU_GKE_SIZING") != "1" {
-		t.Skip("GCPEMU_GKE_SIZING != 1: `just gke-sizing` runs this measurement")
+	if os.Getenv("GROUNDFOG_GKE_SIZING") != "1" {
+		t.Skip("GROUNDFOG_GKE_SIZING != 1: `just gke-sizing` runs this measurement")
 	}
-	cli := os.Getenv("GCPEMU_GKE_SIZING_CLI")
+	cli := os.Getenv("GROUNDFOG_GKE_SIZING_CLI")
 	if cli == "" {
 		cli = "docker"
 	}
@@ -60,10 +60,10 @@ func TestGKESizing(t *testing.T) {
 		t.Skipf("%s is not on PATH", cli)
 	}
 	n := 5
-	if v := os.Getenv("GCPEMU_GKE_SIZING_NODES"); v != "" {
+	if v := os.Getenv("GROUNDFOG_GKE_SIZING_NODES"); v != "" {
 		var err error
 		if n, err = strconv.Atoi(v); err != nil || n < 4 {
-			t.Fatalf("GCPEMU_GKE_SIZING_NODES=%q: want a number of at least 4", v)
+			t.Fatalf("GROUNDFOG_GKE_SIZING_NODES=%q: want a number of at least 4", v)
 		}
 	}
 	inst := emutest.Start(t, []string{"compute", "gke"}, emutest.WithConfig(func(c *config.Config) { c.GKEMaxNodes = n }))
@@ -105,7 +105,7 @@ func TestGKESizing(t *testing.T) {
 			images[ct.Image] = true
 		}
 	}
-	t.Logf("gcpemu %s, GKE %s (%s), %s %s on %s (kernel %s), %d CPUs, %.1f GiB",
+	t.Logf("groundfog %s, GKE %s (%s), %s %s on %s (kernel %s), %d CPUs, %.1f GiB",
 		instance.Version, c.CurrentMasterVersion, strings.Join(slices.Sorted(maps.Keys(images)), ", "),
 		cli, info.ServerVersion, info.OperatingSystem, info.KernelVersion, info.NCPU, float64(info.MemTotal)/(1<<30))
 
@@ -172,7 +172,7 @@ func sizingPauseDeployment(name string, replicas int, cpu, mem, restartedAt stri
 	d := deployment("default", name, replicas, map[string]any{"name": "c", "image": pauseImage,
 		"resources": map[string]any{"requests": map[string]string{"cpu": cpu, "memory": mem}}})
 	tmpl := d["spec"].(map[string]any)["template"].(map[string]any)
-	tmpl["metadata"].(map[string]any)["annotations"] = map[string]string{"gcpemu.test/restartedAt": restartedAt}
+	tmpl["metadata"].(map[string]any)["annotations"] = map[string]string{"groundfog.test/restartedAt": restartedAt}
 	return d
 }
 
@@ -213,7 +213,7 @@ func sizingLoad(t *testing.T, k *kube, nodes int) (stop func()) {
 				// run off the test's goroutine; a missed roll only
 				// lightens the load.
 				b, _ := json.Marshal(churn(i))
-				k.do(http.MethodPatch, objPath("Deployment", "default", "churn")+"?fieldManager=gcpemu-e2e&force=true",
+				k.do(http.MethodPatch, objPath("Deployment", "default", "churn")+"?fieldManager=groundfog-e2e&force=true",
 					"application/apply-patch+yaml", b, nil)
 			}
 		}
