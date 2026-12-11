@@ -72,6 +72,7 @@ The flags are on the k3s agent command line that the emulator builds for the nod
 - In a Deterministic Instance, free space is read from the real disk, not the Emulator clock, so the Runtime disk can fill between clock advances.
 - The floor can remove a node's images while that node's boot disk is far from its high threshold, which GKE's kubelet would not do.
 - A host kept under the floor by other files costs up to one shortfall's worth of unused images every 10 minutes, as each credit expires.
+- The credit is held only in the emulator's memory, one per Instance. Restarting the emulator forgets it, so the next pass may remove another shortfall's worth, and two Instances on one Backing volume each make up the whole shortfall.
 - A node keeps the eviction thresholds it was created with until it is recreated: a node from before #1379 keeps 5% of the Runtime disk, and a changed floor doesn't reach running nodes. Nothing recreates them on its own; `gcpemu doctor` lists them. Upgrading a Standard pool, even to the version it runs, recreates its nodes; an Autopilot cluster's last node is never removed, so a one-node Autopilot cluster has to be created again.
 - The kubelet's own image GC, at 85% of the whole Runtime disk, is still on, as above.
 - A runtime that moves its disk, or one not in the list, falls back to reading only the Runtime disk until `gkeImageGcBackingPath` is given.
