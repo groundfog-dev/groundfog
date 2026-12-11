@@ -33,7 +33,12 @@ concurrency:
 jobs:
   build:
     # vX.Y.Z-rc.N is a prerelease (release.yml), which releases/latest skips.
-    if: github.event_name == 'workflow_dispatch' || !contains(github.ref_name, '-')
+    # groundfog.dev is verified at the groundfog-dev org, and GitHub lets only
+    # that org's repositories publish to it (#1317), so the site deploys only
+    # once the repository lives there (#1321); before then a tag skips it.
+    if: >-
+      github.repository_owner == 'groundfog-dev' &&
+      (github.event_name == 'workflow_dispatch' || !contains(github.ref_name, '-'))
     runs-on: ubuntu-26.04
     permissions:
       contents: read
