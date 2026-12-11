@@ -54,16 +54,26 @@ func BackingVolume(info Info, h BackingHost) Backing {
 	case info.Name == "podman" && h.GOOS != "linux":
 		b.Runtime, cands = "Podman machine", h.podmanMachine()
 	case info.Name == "docker" && h.GOOS == "darwin":
-		// Colima is the runtime left on macOS, unless DOCKER_HOST names
-		// another: a remote host's volume is not on this one.
-		if dh := h.Getenv("DOCKER_HOST"); dh != "" && !strings.Contains(dh, ".colima") {
+		// The active endpoint says which runtime is left on macOS: a
+		// remote host's volume is not on this one.
+		ep, ok := h.endpoint()
+		switch {
+		case !ok:
 			return Backing{}
-		}
-		b.Runtime = "Colima"
-		if d := h.Getenv("LIMA_HOME"); d != "" {
-			cands = []string{d}
-		} else {
-			cands = []string{filepath.Join(h.Home, ".colima", "_lima")}
+		case ep == "" || h.colimaSocket(ep):
+			// No endpoint chosen: detection's socket list, where Colima
+			// is the runtime left once Docker Desktop and OrbStack are.
+			b.Runtime = "Colima"
+			if d := h.Getenv("LIMA_HOME"); d != "" {
+				cands = []string{d}
+			} else {
+				cands = []string{filepath.Join(h.colimaHome(), "_lima")}
+			}
+		case ep == filepath.Join(h.Home, ".rd", "docker.sock"):
+			b.Runtime = "Rancher Desktop"
+			cands = []string{filepath.Join(h.Home, "Library", "Application Support", "rancher-desktop", "lima")}
+		default:
+			return Backing{}
 		}
 	default:
 		return Backing{}
@@ -78,6 +88,44 @@ func BackingVolume(info Info, h BackingHost) Backing {
 		}
 	}
 	return b
+}
+
+// endpoint is the Engine API endpoint chosen on h, as detection chooses
+// it: $DOCKER_HOST, else the Docker context's endpoint, a unix:// prefix
+// cut. It is "" when neither chooses one (or the context is "default"),
+// and ok is false when the context can't be read.
+func (h BackingHost) endpoint() (ep string, ok bool) {
+	e := hostEnv{getenv: h.Getenv, home: h.Home}
+	ep = e.getenv("DOCKER_HOST")
+	if ep == "" {
+		name, _, err := e.context()
+		if err != nil {
+			return "", false
+		}
+		if name != "" && name != "default" {
+			if ep, err = e.contextEndpoint(name); err != nil {
+				return "", false
+			}
+		}
+	}
+	if ep = strings.TrimPrefix(ep, "unix://"); ep != "" {
+		ep = filepath.Clean(ep)
+	}
+	return ep, true
+}
+
+// colimaHome is Colima's home: $COLIMA_HOME, else ~/.colima.
+func (h BackingHost) colimaHome() string {
+	if d := h.Getenv("COLIMA_HOME"); d != "" {
+		return d
+	}
+	return filepath.Join(h.Home, ".colima")
+}
+
+// colimaSocket reports whether ep is a socket under Colima's home.
+func (h BackingHost) colimaSocket(ep string) bool {
+	rel, err := filepath.Rel(h.colimaHome(), ep)
+	return filepath.IsAbs(ep) && err == nil && rel != "." && !strings.HasPrefix(rel, "..")
 }
 
 // dockerDesktop lists Docker Desktop's disk directories: settings-store's

@@ -1,6 +1,8 @@
 package runtime
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -153,5 +155,93 @@ func TestBackingVolumeHostRuntime(t *testing.T) {
 	mkdir(t, filepath.Join(h.Home, ".colima", "_lima"))
 	if got := BackingVolume(Info{Name: "docker", OS: "Ubuntu 24.04 LTS"}, h); got != (Backing{}) {
 		t.Errorf("%+v, want none", got)
+	}
+}
+
+// writeContextMeta stores a Docker context named name with endpoint host
+// in the Docker config directory dir, under the SHA-256 of its name.
+func writeContextMeta(t *testing.T, dir, name, host string) {
+	t.Helper()
+	sum := sha256.Sum256([]byte(name))
+	writeFile(t, filepath.Join(dir, "contexts", "meta", hex.EncodeToString(sum[:]), "meta.json"),
+		jsonOf(t, map[string]any{"Name": name, "Endpoints": map[string]any{"docker": map[string]any{"Host": host, "SkipTLSVerify": false}}}))
+}
+
+// dockerContext stores a Docker context named name with endpoint host
+// under home, and makes it current in config.json.
+func dockerContext(t *testing.T, home, name, host string) {
+	t.Helper()
+	writeContextMeta(t, filepath.Join(home, ".docker"), name, host)
+	writeFile(t, filepath.Join(home, ".docker", "config.json"), jsonOf(t, map[string]any{"currentContext": name}))
+}
+
+// The docker runtime left on macOS is Colima only when the active
+// endpoint, from $DOCKER_HOST or the Docker context, is Colima's (#1399).
+func TestBackingVolumeColimaByContext(t *testing.T) {
+	h := fakeBackingHost(t, "darwin", nil)
+	lima := mkdir(t, filepath.Join(h.Home, ".colima", "_lima"))
+	dockerContext(t, h.Home, "colima", "unix://"+filepath.Join(h.Home, ".colima", "default", "docker.sock"))
+	if got := BackingVolume(colima, h); got.Runtime != "Colima" || got.Path != lima {
+		t.Errorf("Colima context: %+v, want Colima at %q", got, lima)
+	}
+}
+
+// A remote host chosen by a Docker context has its volume elsewhere,
+// whatever ~/.colima holds.
+func TestBackingVolumeRemoteContext(t *testing.T) {
+	h := fakeBackingHost(t, "darwin", nil)
+	mkdir(t, filepath.Join(h.Home, ".colima", "_lima"))
+	dockerContext(t, h.Home, "build-box", "ssh://me@build-box")
+	if got := BackingVolume(colima, h); got != (Backing{}) {
+		t.Errorf("remote context: %+v, want none", got)
+	}
+}
+
+// Rancher Desktop picks itself with a Docker context at ~/.rd/docker.sock;
+// its Lima disks are under its Application Support directory.
+func TestBackingVolumeRancherDesktop(t *testing.T) {
+	h := fakeBackingHost(t, "darwin", nil)
+	mkdir(t, filepath.Join(h.Home, ".colima", "_lima"))
+	// An uncleaned path names the same socket.
+	dockerContext(t, h.Home, "rancher-desktop", "unix://"+h.Home+"//.rd/./docker.sock")
+	if got := BackingVolume(colima, h); got.Runtime != "Rancher Desktop" || got.Path != "" {
+		t.Errorf("no lima directory: %+v, want Rancher Desktop with no path", got)
+	}
+	lima := mkdir(t, filepath.Join(h.Home, "Library", "Application Support", "rancher-desktop", "lima"))
+	if got := BackingVolume(colima, h); got.Runtime != "Rancher Desktop" || got.Path != lima {
+		t.Errorf("%+v, want Rancher Desktop at %q", got, lima)
+	}
+}
+
+// A Colima socket under $COLIMA_HOME is Colima's too, and its disks are
+// under $COLIMA_HOME/_lima.
+func TestBackingVolumeColimaHome(t *testing.T) {
+	ch := t.TempDir()
+	h := fakeBackingHost(t, "darwin", map[string]string{"COLIMA_HOME": ch})
+	mkdir(t, filepath.Join(h.Home, ".colima", "_lima"))
+	lima := mkdir(t, filepath.Join(ch, "_lima"))
+	dockerContext(t, h.Home, "colima", "unix://"+filepath.Join(ch, "default", "docker.sock"))
+	if got := BackingVolume(colima, h); got.Runtime != "Colima" || got.Path != lima {
+		t.Errorf("$COLIMA_HOME socket: %+v, want Colima at %q", got, lima)
+	}
+	// ~/.colima is not Colima's home when $COLIMA_HOME moved it.
+	dockerContext(t, h.Home, "colima", "unix://"+filepath.Join(h.Home, ".colima", "default", "docker.sock"))
+	if got := BackingVolume(colima, h); got != (Backing{}) {
+		t.Errorf("~/.colima socket with $COLIMA_HOME elsewhere: %+v, want none", got)
+	}
+}
+
+// With no $DOCKER_HOST and no context, or the "default" context,
+// detection takes the socket list, where Colima is the docker runtime
+// left on macOS.
+func TestBackingVolumeNoContext(t *testing.T) {
+	h := fakeBackingHost(t, "darwin", nil)
+	lima := mkdir(t, filepath.Join(h.Home, ".colima", "_lima"))
+	if got := BackingVolume(colima, h); got.Runtime != "Colima" || got.Path != lima {
+		t.Errorf("no context: %+v, want Colima at %q", got, lima)
+	}
+	writeFile(t, filepath.Join(h.Home, ".docker", "config.json"), jsonOf(t, map[string]any{"currentContext": "default"}))
+	if got := BackingVolume(colima, h); got.Runtime != "Colima" || got.Path != lima {
+		t.Errorf("default context: %+v, want Colima at %q", got, lima)
 	}
 }

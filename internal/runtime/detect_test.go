@@ -1,9 +1,6 @@
 package runtime
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -75,13 +72,7 @@ func (h *fakeHost) write(p, content string) {
 
 // context stores a Docker context named name with endpoint host.
 func (h *fakeHost) context(name, host string) {
-	sum := sha256.Sum256([]byte(name))
-	meta, err := json.Marshal(map[string]any{"Name": name,
-		"Endpoints": map[string]any{"docker": map[string]any{"Host": host, "SkipTLSVerify": false}}})
-	if err != nil {
-		h.t.Fatal(err)
-	}
-	h.write(filepath.Join(".docker", "contexts", "meta", hex.EncodeToString(sum[:]), "meta.json"), string(meta))
+	writeContextMeta(h.t, filepath.Join(h.home, ".docker"), name, host)
 }
 
 func (h *fakeHost) locate() (Detection, error) {

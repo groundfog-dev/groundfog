@@ -26,8 +26,11 @@ So the floor reads the Backing volume too. The emulator finds it once, at the fi
 
 - **Docker Desktop:** `DataFolder` in `settings-store.json`, else the OS's default disk directory (`~/Library/Containers/com.docker.docker/Data/vms/0/data` on macOS, `~/.docker/desktop/vms/0/data` on Linux, and on Windows `%LOCALAPPDATA%\Docker\wsl\disk`, `%ProgramData%\DockerDesktop\vm-data` or `%LOCALAPPDATA%\Docker\vm-data`).
 - **Podman machine:** `ImagePath.Path` in the machine's config under `~/.config/containers/podman/machine/<provider>/`, the default machine's first. `podman machine inspect` doesn't show it.
-- **Colima:** `$LIMA_HOME`, else `~/.colima/_lima`.
+- **Colima:** `$LIMA_HOME`, else `_lima` in Colima's home (`$COLIMA_HOME`, else `~/.colima`).
+- **Rancher Desktop:** `~/Library/Application Support/rancher-desktop/lima`.
 - **OrbStack:** `~/Library/Group Containers/HUAQ24HBR6.dev.orbstack/data`.
+
+On macOS, `/info` from Colima and Rancher Desktop names only the VM's Linux distribution, so the emulator tells them apart by the active endpoint: `DOCKER_HOST`, else the current Docker context's (`DOCKER_CONTEXT`, else `currentContext` in `config.json` under `$DOCKER_CONFIG` or `~/.docker`). A socket under `~/.colima/` (or `$COLIMA_HOME`) is Colima's, and `~/.rd/docker.sock` is Rancher Desktop's. With neither set, or the `default` context, detection takes the socket list, so a docker runtime that isn't Docker Desktop or OrbStack is taken for Colima. Any other endpoint, such as a remote host reached over TCP or SSH, has no Backing volume on this host (#1399).
 
 A place counts only if it exists; the emulator never searches for disk images. When none does, the floor reads only the Runtime disk, as before, and logs one info line naming the runtime. Docker Engine and Podman on Linux run containers on the host, so they have no Backing volume. Nor has a Containerized Instance, which can't see the host's file systems: it logs one info line saying so.
 
