@@ -12,8 +12,8 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/random"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/emu"
 )
 
 // TestNodePullsAsNodeSA is FR-INT-006 / FR-AR-005: nodes pull Artifact

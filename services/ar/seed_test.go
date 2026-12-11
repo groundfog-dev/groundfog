@@ -41,7 +41,7 @@ func TestSeedEnvVarsAndReset(t *testing.T) {
 	}
 
 	vars := e.inst.EnvVars()
-	if vars["CLOUDSDK_API_ENDPOINT_OVERRIDES_ARTIFACTREGISTRY"] != "http://"+e.inst.Endpoint("gateway")+"/artifactregistry/" || vars["GCPEMU_REGISTRY"] != e.registry() {
+	if vars["CLOUDSDK_API_ENDPOINT_OVERRIDES_ARTIFACTREGISTRY"] != "http://"+e.inst.Endpoint("gateway")+"/artifactregistry/" || vars["GROUNDFOG_REGISTRY"] != e.registry() {
 		t.Fatalf("env vars = %v", vars)
 	}
 

@@ -552,8 +552,8 @@ it('asks before rotating the Instance CA, and Cancel rotates nothing', async () 
   expect(dialog).toHaveTextContent(/re-issues every Google-managed certificate/)
   expect(dialog).toHaveTextContent(/Self-managed certificates are left as they are/)
   expect(dialog).toHaveTextContent(/trust the new CA/)
-  expect(dialog).toHaveTextContent('gcpemu ca install')
-  expect(dialog).toHaveTextContent('gcpemu doctor')
+  expect(dialog).toHaveTextContent('groundfog ca install')
+  expect(dialog).toHaveTextContent('groundfog doctor')
   await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   expect(rotations).toBe(0)
@@ -577,7 +577,7 @@ it('rotates the Instance CA, then reads the re-issued certificates again and say
   await user.click(within(dialog).getByRole('button', { name: 'Rotate CA' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   const done = await screen.findByText(
-    'Rotated the Instance CA and re-issued the Google-managed certificates. Run gcpemu ca install to trust the new CA at /data/ca/ca.pem.',
+    'Rotated the Instance CA and re-issued the Google-managed certificates. Run groundfog ca install to trust the new CA at /data/ca/ca.pem.',
   )
   expect(done.closest('[role]')).toHaveAttribute('role', 'status')
   await waitFor(() =>

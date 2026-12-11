@@ -13,8 +13,8 @@ import (
 	iamv1 "google.golang.org/api/iam/v1"
 	"google.golang.org/api/option"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/project"
 )
 
 func TestProjectPolicy(t *testing.T) {
@@ -139,7 +139,7 @@ func TestCustomRolesAndConditions(t *testing.T) {
 
 	sa := createSA(t, ic, "role-user")
 	_, kf := createKeyFile(t, ic, sa)
-	// As `gcpemu env` sets it: the key is in the Invalid universe.
+	// As `groundfog env` sets it: the key is in the Invalid universe.
 	t.Setenv("GOOGLE_CLOUD_UNIVERSE_DOMAIN", emu.InvalidUniverse)
 	asSA := iamClient(t, inst, option.WithCredentialsJSON(kf))
 

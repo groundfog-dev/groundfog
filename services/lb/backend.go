@@ -23,8 +23,8 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/clock"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/clock"
+	"groundfog.dev/internal/emu"
 )
 
 // Backend services: endpoints from NEGs (refreshed continuously so GKE
@@ -657,7 +657,7 @@ func (b *backendSvc) affinityKey(r *http.Request, rs *reqState) string {
 		if ck, err := r.Cookie(name); err == nil {
 			return ck.Value
 		}
-		return r.Header.Get("X-Gcpemu-Affinity")
+		return r.Header.Get("X-Groundfog-Affinity")
 	case "HEADER_FIELD":
 		if c.ConsistentHash != nil {
 			return r.Header.Get(c.ConsistentHash.HttpHeaderName)
@@ -667,7 +667,7 @@ func (b *backendSvc) affinityKey(r *http.Request, rs *reqState) string {
 			if ck, err := r.Cookie(c.ConsistentHash.HttpCookie.Name); err == nil {
 				return ck.Value
 			}
-			return r.Header.Get("X-Gcpemu-Affinity")
+			return r.Header.Get("X-Groundfog-Affinity")
 		}
 	}
 	return ""
@@ -705,7 +705,7 @@ func (b *backendSvc) affinityCookie(r *http.Request, rs *reqState) *http.Cookie 
 	var buf [8]byte
 	binary.BigEndian.PutUint64(buf[:], rand.Uint64())
 	v := hex.EncodeToString(buf[:])
-	r.Header.Set("X-Gcpemu-Affinity", v)
+	r.Header.Set("X-Groundfog-Affinity", v)
 	ck := &http.Cookie{Name: name, Value: v, Path: path, HttpOnly: true}
 	if ck.Path == "" {
 		ck.Path = "/"

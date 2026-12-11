@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/emu"
 )
 
 // FR-AR-003 registry authentication.
@@ -35,7 +35,7 @@ const ownerToken = "owner"
 // value and are served as usual, so one Instance's registry can be
 // another's upstream. A client that copies the value only makes itself
 // stricter.
-const upstreamFetchHeader = "Gcpemu-Upstream-Fetch"
+const upstreamFetchHeader = "Groundfog-Upstream-Fetch"
 
 var errBadCredentials = errors.New("invalid username or password")
 

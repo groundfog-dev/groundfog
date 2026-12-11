@@ -27,8 +27,8 @@ import (
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/linuxuser586/gcpemu/internal/apidef"
-	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"groundfog.dev/internal/apidef"
+	"groundfog.dev/internal/apierr"
 )
 
 type callFunc func(ctx context.Context, req proto.Message) (proto.Message, error)

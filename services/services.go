@@ -1,22 +1,22 @@
-// Package services lists the service modules compiled into gcpemu.
+// Package services lists the service modules compiled into groundfog.
 package services
 
 import (
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/services/ar"
-	"github.com/linuxuser586/gcpemu/services/build"
-	"github.com/linuxuser586/gcpemu/services/cdn"
-	"github.com/linuxuser586/gcpemu/services/certs"
-	"github.com/linuxuser586/gcpemu/services/compute"
-	"github.com/linuxuser586/gcpemu/services/dns"
-	"github.com/linuxuser586/gcpemu/services/gcs"
-	"github.com/linuxuser586/gcpemu/services/gke"
-	"github.com/linuxuser586/gcpemu/services/iam"
-	"github.com/linuxuser586/gcpemu/services/lb"
-	"github.com/linuxuser586/gcpemu/services/nat"
-	"github.com/linuxuser586/gcpemu/services/pubsub"
-	"github.com/linuxuser586/gcpemu/services/secrets"
-	"github.com/linuxuser586/gcpemu/services/sql"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/services/ar"
+	"groundfog.dev/services/build"
+	"groundfog.dev/services/cdn"
+	"groundfog.dev/services/certs"
+	"groundfog.dev/services/compute"
+	"groundfog.dev/services/dns"
+	"groundfog.dev/services/gcs"
+	"groundfog.dev/services/gke"
+	"groundfog.dev/services/iam"
+	"groundfog.dev/services/lb"
+	"groundfog.dev/services/nat"
+	"groundfog.dev/services/pubsub"
+	"groundfog.dev/services/secrets"
+	"groundfog.dev/services/sql"
 )
 
 // Factories returns a constructor for every implemented service.

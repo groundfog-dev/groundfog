@@ -8,7 +8,7 @@ import (
 	cmv1 "google.golang.org/api/certificatemanager/v1"
 	nsv1 "google.golang.org/api/networksecurity/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"groundfog.dev/internal/apierr"
 )
 
 // Trust configs (FR-LB-006, FR-LB-009) and the Network Security resources

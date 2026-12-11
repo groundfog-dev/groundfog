@@ -8,8 +8,8 @@ import (
 
 	"google.golang.org/grpc/codes"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/inflight"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/inflight"
 )
 
 // GateReason is why the API gateway's gate closes, which decides what a

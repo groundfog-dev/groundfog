@@ -20,10 +20,10 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/project"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/project"
+	"groundfog.dev/internal/store"
 )
 
 // IAM v2 deny policies (FR-IAM-010). A deny policy is attached to a
@@ -180,7 +180,7 @@ func validateDenialCondition(i int, c *expr.Expr) error {
 		return apierr.InvalidArgument("Rule %d: the denial condition's expression must not be empty.", i)
 	}
 	if tagFunctionRE.MatchString(c.Expression) {
-		return apierr.InvalidArgument("Rule %d: denial condition %q uses resource tags, which gcpemu does not model; it supports conditions on request.time, resource.name, resource.type and resource.service only.", i, c.Expression).WithReason(iamDomain, "INVALID_CONDITION")
+		return apierr.InvalidArgument("Rule %d: denial condition %q uses resource tags, which groundfog does not model; it supports conditions on request.time, resource.name, resource.type and resource.service only.", i, c.Expression).WithReason(iamDomain, "INVALID_CONDITION")
 	}
 	if _, err := compileCondition(c.Expression); err != nil {
 		return apierr.InvalidArgument("Rule %d: denial condition %q is invalid: %v", i, c.Expression, err).WithReason(iamDomain, "INVALID_CONDITION")

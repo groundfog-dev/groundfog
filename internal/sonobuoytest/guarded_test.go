@@ -8,13 +8,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/escapeguard"
+	"groundfog.dev/internal/escapeguard"
 )
 
 // fakeSonobuoy, set in the environment, makes the test binary a sonobuoy
 // that GETs the URL it is given, as Go's default client does: through
 // the proxy the environment names.
-const fakeSonobuoy = "GCPEMU_FAKE_SONOBUOY"
+const fakeSonobuoy = "GROUNDFOG_FAKE_SONOBUOY"
 
 func TestMain(m *testing.M) {
 	if os.Getenv(fakeSonobuoy) != "" {
@@ -41,18 +41,18 @@ func guarded(t *testing.T, apiServer string) Guarded {
 
 func TestGuardedReportsEscapes(t *testing.T) {
 	g := guarded(t, "")
-	out, escaped, _ := g.exec(time.Minute, "get", "https://escape.gcpemu.invalid/")
-	if !slices.Equal(escaped, []string{"escape.gcpemu.invalid"}) {
-		t.Errorf("escaped = %v, want [escape.gcpemu.invalid]; sonobuoy said:\n%s", escaped, out)
+	out, escaped, _ := g.exec(time.Minute, "get", "https://escape.groundfog.invalid/")
+	if !slices.Equal(escaped, []string{"escape.groundfog.invalid"}) {
+		t.Errorf("escaped = %v, want [escape.groundfog.invalid]; sonobuoy said:\n%s", escaped, out)
 	}
 }
 
 // The API server is reached directly; here it does not resolve, but the
 // guard never sees it.
 func TestGuardedExemptsAPIServer(t *testing.T) {
-	for _, apiServer := range []string{"https://kube.gcpemu.invalid:6443", "kube.gcpemu.invalid"} {
+	for _, apiServer := range []string{"https://kube.groundfog.invalid:6443", "kube.groundfog.invalid"} {
 		g := guarded(t, apiServer)
-		out, escaped, _ := g.exec(time.Minute, "get", "https://kube.gcpemu.invalid:6443/version")
+		out, escaped, _ := g.exec(time.Minute, "get", "https://kube.groundfog.invalid:6443/version")
 		if len(escaped) != 0 {
 			t.Errorf("APIServer %s: escaped = %v, want none; sonobuoy said:\n%s", apiServer, escaped, out)
 		}

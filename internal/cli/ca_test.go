@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
+	"groundfog.dev/internal/ca"
 )
 
 func TestTrustPlan(t *testing.T) {
@@ -22,18 +22,18 @@ func TestTrustPlan(t *testing.T) {
 	deb := trustHost{goos: "linux", lookPath: func(n string) bool { return n == "update-ca-certificates" },
 		isDir: func(p string) bool { return p == "/usr/local/share/ca-certificates" }}
 	plan, err := trustPlan(deb, "default", c, true)
-	if err != nil || len(plan) != 2 || plan[0].String() != "sudo tee /usr/local/share/ca-certificates/gcpemu-default.crt" ||
+	if err != nil || len(plan) != 2 || plan[0].String() != "sudo tee /usr/local/share/ca-certificates/groundfog-default.crt" ||
 		plan[1].String() != "sudo update-ca-certificates" || string(plan[0].stdin) != string(c.PEM()) {
 		t.Fatalf("debian install: %v %v", plan, err)
 	}
 	plan, _ = trustPlan(deb, "default", c, false)
-	if plan[0].String() != "sudo rm -f /usr/local/share/ca-certificates/gcpemu-default.crt" || plan[1].String() != "sudo update-ca-certificates --fresh" {
+	if plan[0].String() != "sudo rm -f /usr/local/share/ca-certificates/groundfog-default.crt" || plan[1].String() != "sudo update-ca-certificates --fresh" {
 		t.Fatalf("debian uninstall: %v", plan)
 	}
 	rh := trustHost{goos: "linux", root: true, lookPath: func(n string) bool { return n == "update-ca-trust" },
 		isDir: func(p string) bool { return p == "/etc/pki/ca-trust/source/anchors" }}
 	plan, _ = trustPlan(rh, "x", c, true)
-	if plan[0].String() != "tee /etc/pki/ca-trust/source/anchors/gcpemu-x.crt" || plan[1].String() != "update-ca-trust extract" {
+	if plan[0].String() != "tee /etc/pki/ca-trust/source/anchors/groundfog-x.crt" || plan[1].String() != "update-ca-trust extract" {
 		t.Fatalf("rhel: %v", plan)
 	}
 	mac := trustHost{goos: "darwin"}
@@ -96,11 +96,11 @@ func TestContainerTrustPlan(t *testing.T) {
 	read := func(p string) string { b, _ := os.ReadFile(filepath.Join(etc, p)); return string(b) }
 
 	run(true)
-	if got := read("docker/certs.d/us-central1-docker.pkg.dev/gcpemu-default.crt"); got != strings.TrimSpace(string(c.PEM()))+"\n" {
+	if got := read("docker/certs.d/us-central1-docker.pkg.dev/groundfog-default.crt"); got != strings.TrimSpace(string(c.PEM()))+"\n" {
 		t.Fatalf("docker CA = %q", got)
 	}
 	toml := read("containerd/certs.d/us-docker.pkg.dev/hosts.toml")
-	want := "# written by gcpemu (default)\nserver = \"https://us-docker.pkg.dev\"\n\n[host.\"https://us-docker.pkg.dev\"]\n  ca = \"" + etc + "/gcpemu/gcpemu-default.crt\"\n"
+	want := "# written by groundfog (default)\nserver = \"https://us-docker.pkg.dev\"\n\n[host.\"https://us-docker.pkg.dev\"]\n  ca = \"" + etc + "/groundfog/groundfog-default.crt\"\n"
 	if toml != want {
 		t.Fatalf("hosts.toml = %q, want %q", toml, want)
 	}
@@ -109,7 +109,7 @@ func TestContainerTrustPlan(t *testing.T) {
 	}
 
 	run(false)
-	for _, p := range []string{"docker/certs.d/us-central1-docker.pkg.dev", "containerd/certs.d/us-docker.pkg.dev", "gcpemu/gcpemu-default.crt"} {
+	for _, p := range []string{"docker/certs.d/us-central1-docker.pkg.dev", "containerd/certs.d/us-docker.pkg.dev", "groundfog/groundfog-default.crt"} {
 		if _, err := os.Stat(filepath.Join(etc, p)); !os.IsNotExist(err) {
 			t.Errorf("%s left behind: %v", p, err)
 		}
@@ -139,12 +139,12 @@ func TestVMTrustCommand(t *testing.T) {
 	for _, tc := range []struct {
 		endpoint, what, ssh, dir, shell, store string
 	}{
-		{endpoint: "/Users/u/.colima/default/docker.sock", what: "Colima (profile default)", ssh: "colima ssh -p default -- sudo sh -s <<'GCPEMU_VM'\n", dir: "/etc/docker/certs.d/$h/gcpemu-dev.crt"},
-		{endpoint: "unix:///Users/u/.colima/work/docker.sock", what: "Colima (profile work)", ssh: "colima ssh -p work -- sudo sh -s", dir: "/etc/docker/certs.d/$h/gcpemu-dev.crt"},
-		{endpoint: "/var/folders/xy/T/podman/podman-machine-default-api.sock", what: "Podman machine podman-machine-default", ssh: "podman machine ssh podman-machine-default sudo sh -s", dir: "/etc/containers/certs.d/$h/gcpemu-dev.crt"},
-		{endpoint: "/Users/u/.local/share/containers/podman/machine/qemu/podman.sock", what: "Podman machine", ssh: "podman machine ssh sudo sh -s", dir: "/etc/containers/certs.d/$h/gcpemu-dev.crt"},
-		{endpoint: "npipe:////./pipe/podman-machine-default", what: "Podman machine podman-machine-default", ssh: "podman machine ssh podman-machine-default sudo sh -s <<'GCPEMU_VM'\n", dir: "/etc/containers/certs.d/$h/gcpemu-dev.crt", shell: "Git Bash"},
-		{endpoint: `npipe://\\.\pipe\podman-machine-default`, what: "Podman machine podman-machine-default", ssh: "podman machine ssh podman-machine-default sudo sh -s", dir: "/etc/containers/certs.d/$h/gcpemu-dev.crt", shell: "Git Bash"},
+		{endpoint: "/Users/u/.colima/default/docker.sock", what: "Colima (profile default)", ssh: "colima ssh -p default -- sudo sh -s <<'GROUNDFOG_VM'\n", dir: "/etc/docker/certs.d/$h/groundfog-dev.crt"},
+		{endpoint: "unix:///Users/u/.colima/work/docker.sock", what: "Colima (profile work)", ssh: "colima ssh -p work -- sudo sh -s", dir: "/etc/docker/certs.d/$h/groundfog-dev.crt"},
+		{endpoint: "/var/folders/xy/T/podman/podman-machine-default-api.sock", what: "Podman machine podman-machine-default", ssh: "podman machine ssh podman-machine-default sudo sh -s", dir: "/etc/containers/certs.d/$h/groundfog-dev.crt"},
+		{endpoint: "/Users/u/.local/share/containers/podman/machine/qemu/podman.sock", what: "Podman machine", ssh: "podman machine ssh sudo sh -s", dir: "/etc/containers/certs.d/$h/groundfog-dev.crt"},
+		{endpoint: "npipe:////./pipe/podman-machine-default", what: "Podman machine podman-machine-default", ssh: "podman machine ssh podman-machine-default sudo sh -s <<'GROUNDFOG_VM'\n", dir: "/etc/containers/certs.d/$h/groundfog-dev.crt", shell: "Git Bash"},
+		{endpoint: `npipe://\\.\pipe\podman-machine-default`, what: "Podman machine podman-machine-default", ssh: "podman machine ssh podman-machine-default sudo sh -s", dir: "/etc/containers/certs.d/$h/groundfog-dev.crt", shell: "Git Bash"},
 		{endpoint: "npipe:////./pipe/podman-work"}, // machine work or podman-work: ambiguous
 		{endpoint: "npipe:////./pipe/dockerDesktopLinuxEngine", what: "Docker Desktop", store: "the Windows certificate store"},
 		{endpoint: "npipe:////./pipe/docker_engine", what: "Docker Desktop", store: "the Windows certificate store"},
@@ -170,7 +170,7 @@ func TestVMTrustCommand(t *testing.T) {
 			}
 			script := certsDirScript("/etc", "dev", c, []string{path.Dir(path.Dir(tc.dir))}, false, install)
 			if !strings.HasPrefix(v.command, tc.ssh) || !strings.Contains(v.command, tc.dir) ||
-				!strings.HasSuffix(v.command, "\n"+script+"GCPEMU_VM") {
+				!strings.HasSuffix(v.command, "\n"+script+"GROUNDFOG_VM") {
 				t.Errorf("%s install=%v: %s", tc.endpoint, install, v.command)
 			}
 			if strings.Contains(v.command, "/etc/containerd") {
@@ -225,13 +225,13 @@ func TestWriteVMTrust(t *testing.T) {
 	}{
 		{vmTrust{}, true, false, ""},
 		{vmTrust{what: "Colima (profile default)", command: "CMD"}, true, false,
-			"Colima (profile default) keeps its own container trust store inside its VM, which gcpemu does not change. To trust the CA for image pulls there, run:\n\nCMD\n\n"},
+			"Colima (profile default) keeps its own container trust store inside its VM, which groundfog does not change. To trust the CA for image pulls there, run:\n\nCMD\n\n"},
 		{vmTrust{what: "Colima (profile default)", command: "CMD"}, true, true,
-			"Colima (profile default) keeps its own container trust store inside its VM, which gcpemu does not change. To trust the CA for image pulls there, run:\n\nCMD\n\n"},
+			"Colima (profile default) keeps its own container trust store inside its VM, which groundfog does not change. To trust the CA for image pulls there, run:\n\nCMD\n\n"},
 		{vmTrust{what: "Podman machine", command: "CMD"}, false, false,
-			"Podman machine keeps its own container trust store inside its VM, which gcpemu does not change. To remove the CA from it, run:\n\nCMD\n\n"},
+			"Podman machine keeps its own container trust store inside its VM, which groundfog does not change. To remove the CA from it, run:\n\nCMD\n\n"},
 		{vmTrust{what: "Podman machine work", command: "CMD", shell: "Git Bash"}, true, false,
-			"Podman machine work keeps its own container trust store inside its VM, which gcpemu does not change. To trust the CA for image pulls there, run this in Git Bash (PowerShell has no heredocs):\n\nCMD\n\n"},
+			"Podman machine work keeps its own container trust store inside its VM, which groundfog does not change. To trust the CA for image pulls there, run this in Git Bash (PowerShell has no heredocs):\n\nCMD\n\n"},
 		{vmTrust{what: "Docker Desktop", store: "the Windows certificate store"}, true, false,
 			"Docker Desktop rebuilds its container trust store from the Windows certificate store when it starts. Restart Docker Desktop to trust the CA for image pulls there.\n\n"},
 		{vmTrust{what: "Docker Desktop", store: "the Windows certificate store"}, false, false,

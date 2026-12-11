@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/escapeguard"
+	"groundfog.dev/internal/escapeguard"
 )
 
 // scenarios are the suite's tests by name, for the tests below.

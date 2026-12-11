@@ -16,14 +16,14 @@ import (
 	computev1 "google.golang.org/api/compute/v1"
 	"google.golang.org/api/option"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/services/lb"
+	"groundfog.dev/emutest"
+	"groundfog.dev/services/lb"
 )
 
 // Performance targets (Section 8.1): NFR-PERF-007 cache-hit added latency
 // p99 ≤ 2 ms; NFR-PERF-008 ≥ 5,000 req/s on cache misses to a local
 // backend. The benchmarks report p99-ms and req/s; TestPerformanceTargets
-// asserts them when GCPEMU_PERF_TESTS=1.
+// asserts them when GROUNDFOG_PERF_TESTS=1.
 
 type perfEnv struct {
 	*env
@@ -173,8 +173,8 @@ func BenchmarkCacheMiss(b *testing.B) {
 }
 
 func TestPerformanceTargets(t *testing.T) {
-	if os.Getenv("GCPEMU_PERF_TESTS") != "1" {
-		t.Skip("set GCPEMU_PERF_TESTS=1 to check NFR-PERF-007/008")
+	if os.Getenv("GROUNDFOG_PERF_TESTS") != "1" {
+		t.Skip("set GROUNDFOG_PERF_TESTS=1 to check NFR-PERF-007/008")
 	}
 	p := perfStack(t)
 	if p99 := p.cacheHitP99(t, 2000); p99 > 2*time.Millisecond {

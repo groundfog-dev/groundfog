@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/services/iam"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/services/iam"
 )
 
 // Workload Identity Federation for GKE (FR-GKE-005, FR-INT-007).

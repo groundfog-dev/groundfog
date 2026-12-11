@@ -20,12 +20,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/gateway"
+	"groundfog.dev/internal/gateway"
 )
 
 // sleeperEnv makes TestReclaimSleeper sleep, as a stand-in for the
 // process of a CLI-started Instance.
-const sleeperEnv = "GCPEMU_TEST_RECLAIM_SLEEPER"
+const sleeperEnv = "GROUNDFOG_TEST_RECLAIM_SLEEPER"
 
 func TestReclaimSleeper(t *testing.T) {
 	if os.Getenv(sleeperEnv) == "" {
@@ -42,7 +42,7 @@ type sleeper struct {
 
 // startSleeper runs TestReclaimSleeper from a copy of the test binary
 // named exe in its own dir ("" runs the test binary itself), and records
-// its pid in dir's gcpemu.pid. It is killed when t ends.
+// its pid in dir's groundfog.pid. It is killed when t ends.
 func startSleeper(t *testing.T, dir, exe string) *sleeper {
 	t.Helper()
 	bin := os.Args[0]
@@ -186,17 +186,17 @@ func TestReclaimStopsInstanceProcess(t *testing.T) {
 	assertReclaimed(t, f, a)
 }
 
-// TestReclaimKillsOnlyGcpemu: a process that the dir's endpoints cannot
-// stop is killed only if its executable is named gcpemu, in any case,
+// TestReclaimKillsOnlyGroundfog: a process that the dir's endpoints cannot
+// stop is killed only if its executable is named groundfog, in any case,
 // with or without .exe; the objects and dir are removed either way.
-func TestReclaimKillsOnlyGcpemu(t *testing.T) {
+func TestReclaimKillsOnlyGroundfog(t *testing.T) {
 	for _, tc := range []struct {
 		exe    string
 		killed bool
 	}{
-		{exe: "gcpemu", killed: true},
-		{exe: "GcpEmu.exe", killed: true},
-		{exe: "gcpemu-other"},
+		{exe: "groundfog", killed: true},
+		{exe: "GroundFog.exe", killed: true},
+		{exe: "groundfog-other"},
 		{exe: ""}, // the test binary
 	} {
 		t.Run(tc.exe, func(t *testing.T) {
@@ -226,7 +226,7 @@ func TestReclaimEndedDir(t *testing.T) {
 			objs[name] = o
 		}
 	}
-	s := startSleeper(t, dir, "gcpemu")
+	s := startSleeper(t, dir, "groundfog")
 	cl := fakeClient(t, f)
 
 	owned := testDataDir(t, filepath.Join(t.TempDir(), "owned"), "owned")

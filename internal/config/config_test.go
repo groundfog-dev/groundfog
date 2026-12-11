@@ -12,7 +12,7 @@ import (
 
 func TestPrecedence(t *testing.T) {
 	dir := t.TempDir()
-	file := filepath.Join(dir, "gcpemu.yaml")
+	file := filepath.Join(dir, "groundfog.yaml")
 	if err := os.WriteFile(file, []byte("iamMode: enforce\nlogFormat: json\nports:\n  gcs: 9000\nservices: [gcs]\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -20,7 +20,7 @@ func TestPrecedence(t *testing.T) {
 	if err := c.LoadFile(file); err != nil {
 		t.Fatal(err)
 	}
-	env := map[string]string{"GCPEMU_LOG_FORMAT": "text", "GCPEMU_PORTS": "pubsub=9001", "GCPEMU_WAIT_TIMEOUT": "5s"}
+	env := map[string]string{"GROUNDFOG_LOG_FORMAT": "text", "GROUNDFOG_PORTS": "pubsub=9001", "GROUNDFOG_WAIT_TIMEOUT": "5s"}
 	if err := c.LoadEnv(func(k string) string { return env[k] }); err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ func TestDefaultsIgnoreCI(t *testing.T) {
 // TestLoadFileExplicitZero: a key the file names wins even when its value
 // is the zero one, so "ephemeral: false" beats a default of true.
 func TestLoadFileExplicitZero(t *testing.T) {
-	file := filepath.Join(t.TempDir(), "gcpemu.yaml")
+	file := filepath.Join(t.TempDir(), "groundfog.yaml")
 	if err := os.WriteFile(file, []byte("ephemeral: false\nstrictProjects: false\nlogLevel:\nbuild:\n  concurrency: 0\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestConsoleSetting(t *testing.T) {
 	if !c.ConsoleEnabled() {
 		t.Error("console should be on by default")
 	}
-	file := filepath.Join(t.TempDir(), "gcpemu.yaml")
+	file := filepath.Join(t.TempDir(), "groundfog.yaml")
 	if err := os.WriteFile(file, []byte("console: false\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -94,11 +94,11 @@ func TestConsoleSetting(t *testing.T) {
 		t.Error("console: false in the file should turn it off")
 	}
 	c = Defaults()
-	if err := c.LoadEnv(func(k string) string { return map[string]string{"GCPEMU_CONSOLE": "false"}[k] }); err != nil {
+	if err := c.LoadEnv(func(k string) string { return map[string]string{"GROUNDFOG_CONSOLE": "false"}[k] }); err != nil {
 		t.Fatal(err)
 	}
 	if c.ConsoleEnabled() {
-		t.Error("GCPEMU_CONSOLE=false should turn it off")
+		t.Error("GROUNDFOG_CONSOLE=false should turn it off")
 	}
 }
 
@@ -178,7 +178,7 @@ func TestValidate(t *testing.T) {
 		}
 	}
 
-	// GCPEMU_VM_RUNTIME is auto, true or false (ADR 0012).
+	// GROUNDFOG_VM_RUNTIME is auto, true or false (ADR 0012).
 	c = Defaults()
 	if c.VMRuntime != "auto" {
 		t.Errorf("default VMRuntime = %q, want auto", c.VMRuntime)
@@ -190,11 +190,11 @@ func TestValidate(t *testing.T) {
 		}
 	}
 	c.VMRuntime = "yes"
-	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "GCPEMU_VM_RUNTIME") {
+	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "GROUNDFOG_VM_RUNTIME") {
 		t.Errorf("VMRuntime yes: err = %v", err)
 	}
 
-	// GCPEMU_LOOPBACK_ALIASES is auto, true or false too (ADR 0012).
+	// GROUNDFOG_LOOPBACK_ALIASES is auto, true or false too (ADR 0012).
 	c = Defaults()
 	if c.LoopbackAliases != "auto" {
 		t.Errorf("default LoopbackAliases = %q, want auto", c.LoopbackAliases)
@@ -206,11 +206,11 @@ func TestValidate(t *testing.T) {
 		}
 	}
 	c.LoopbackAliases = "yes"
-	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "GCPEMU_LOOPBACK_ALIASES") {
+	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "GROUNDFOG_LOOPBACK_ALIASES") {
 		t.Errorf("LoopbackAliases yes: err = %v", err)
 	}
 
-	// GCPEMU_CONTAINERIZED is auto, true or false too (#502).
+	// GROUNDFOG_CONTAINERIZED is auto, true or false too (#502).
 	c = Defaults()
 	if c.Containerized != "auto" {
 		t.Errorf("default Containerized = %q, want auto", c.Containerized)
@@ -223,7 +223,7 @@ func TestValidate(t *testing.T) {
 	}
 	c.Containerized = "bogus"
 	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "--containerized") ||
-		!strings.Contains(err.Error(), "GCPEMU_CONTAINERIZED") || !strings.Contains(err.Error(), "containerized)") {
+		!strings.Contains(err.Error(), "GROUNDFOG_CONTAINERIZED") || !strings.Contains(err.Error(), "containerized)") {
 		t.Errorf("Containerized bogus: err = %v", err)
 	}
 }
@@ -263,7 +263,7 @@ func TestPorts(t *testing.T) {
 	if _, ok := c.PortSet("lb"); ok {
 		t.Error("lb port set by default")
 	}
-	if err := c.LoadEnv(func(k string) string { return map[string]string{"GCPEMU_PORTS": "0,gcs=4443"}[k] }); err != nil {
+	if err := c.LoadEnv(func(k string) string { return map[string]string{"GROUNDFOG_PORTS": "0,gcs=4443"}[k] }); err != nil {
 		t.Fatal(err)
 	}
 	if c.Port("gateway") != 0 || c.Port("gcs") != 4443 || c.Port("frontend") != 0 {
@@ -309,29 +309,29 @@ func TestPorts(t *testing.T) {
 }
 
 // TestStateHome is ADR 0008: $XDG_STATE_HOME wins on every OS; otherwise
-// Windows uses %LOCALAPPDATA%\gcpemu and other OSes ~/.local/state/gcpemu.
+// Windows uses %LOCALAPPDATA%\groundfog and other OSes ~/.local/state/groundfog.
 func TestStateHome(t *testing.T) {
 	local := filepath.Join(t.TempDir(), "AppData", "Local")
 	t.Setenv("LOCALAPPDATA", local)
 	t.Setenv("XDG_STATE_HOME", "")
-	if got, want := stateHome("windows"), filepath.Join(local, "gcpemu"); got != want {
+	if got, want := stateHome("windows"), filepath.Join(local, "groundfog"); got != want {
 		t.Errorf("windows: stateHome = %q, want %q", got, want)
 	}
 	if home, err := os.UserHomeDir(); err == nil {
-		if got, want := stateHome("linux"), filepath.Join(home, ".local", "state", "gcpemu"); got != want {
+		if got, want := stateHome("linux"), filepath.Join(home, ".local", "state", "groundfog"); got != want {
 			t.Errorf("linux: stateHome = %q, want %q", got, want)
 		}
 	}
 	xdg := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", xdg)
 	for _, goos := range []string{"windows", "linux", "darwin"} {
-		if got, want := stateHome(goos), filepath.Join(xdg, "gcpemu"); got != want {
+		if got, want := stateHome(goos), filepath.Join(xdg, "groundfog"); got != want {
 			t.Errorf("%s with XDG_STATE_HOME: stateHome = %q, want %q", goos, got, want)
 		}
 	}
 	c := Defaults()
 	c.Instance = "dev"
-	if got, want := c.InstanceDir(), filepath.Join(xdg, "gcpemu", "dev"); got != want {
+	if got, want := c.InstanceDir(), filepath.Join(xdg, "groundfog", "dev"); got != want {
 		t.Errorf("InstanceDir = %q, want %q", got, want)
 	}
 }
@@ -339,7 +339,7 @@ func TestStateHome(t *testing.T) {
 // NoSQLHostClients is for emutest only (#316): no env var reaches it.
 func TestNoSQLHostClientsNotFromEnv(t *testing.T) {
 	c := Defaults()
-	set := map[string]string{"GCPEMU_": "true", "GCPEMU_-": "true", "GCPEMU_NO_SQL_HOST_CLIENTS": "true"}
+	set := map[string]string{"GROUNDFOG_": "true", "GROUNDFOG_-": "true", "GROUNDFOG_NO_SQL_HOST_CLIENTS": "true"}
 	if err := c.LoadEnv(func(k string) string { return set[k] }); err != nil {
 		t.Fatal(err)
 	}
@@ -362,20 +362,20 @@ func TestBuildService(t *testing.T) {
 }
 
 // build.concurrency caps the WORKING Builds: 4 unless set, from the
-// config file or GCPEMU_BUILD_CONCURRENCY, and at least 1.
+// config file or GROUNDFOG_BUILD_CONCURRENCY, and at least 1.
 func TestBuildConcurrency(t *testing.T) {
 	c := Defaults()
 	if c.Build.Concurrency != 4 {
 		t.Errorf("default = %d, want 4", c.Build.Concurrency)
 	}
-	f := filepath.Join(t.TempDir(), "gcpemu.yaml")
+	f := filepath.Join(t.TempDir(), "groundfog.yaml")
 	if err := os.WriteFile(f, []byte("build:\n  concurrency: 2\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := c.LoadFile(f); err != nil || c.Build.Concurrency != 2 {
 		t.Errorf("from file = %d, %v; want 2", c.Build.Concurrency, err)
 	}
-	env := map[string]string{"GCPEMU_BUILD_CONCURRENCY": "1"}
+	env := map[string]string{"GROUNDFOG_BUILD_CONCURRENCY": "1"}
 	if err := c.LoadEnv(func(k string) string { return env[k] }); err != nil || c.Build.Concurrency != 1 {
 		t.Errorf("from env = %d, %v; want 1", c.Build.Concurrency, err)
 	}
@@ -392,14 +392,14 @@ func TestBuildConcurrency(t *testing.T) {
 }
 
 // gkeMaxNodes is the GKE Node limit (FR-GKE-003): 5 unless set, from the
-// config file, GCPEMU_GKE_MAX_NODES or --gke-max-nodes, and at least 1. An
+// config file, GROUNDFOG_GKE_MAX_NODES or --gke-max-nodes, and at least 1. An
 // unusable value is an error, never the default (#1068).
 func TestGKEMaxNodes(t *testing.T) {
 	c := Defaults()
 	if c.GKEMaxNodes != 5 {
 		t.Errorf("default = %d, want 5", c.GKEMaxNodes)
 	}
-	f := filepath.Join(t.TempDir(), "gcpemu.yaml")
+	f := filepath.Join(t.TempDir(), "groundfog.yaml")
 	if err := os.WriteFile(f, []byte("gkeMaxNodes: 3\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -407,7 +407,7 @@ func TestGKEMaxNodes(t *testing.T) {
 		t.Errorf("from file = %d, %v; want 3", c.GKEMaxNodes, err)
 	}
 	c = Defaults()
-	env := map[string]string{"GCPEMU_GKE_MAX_NODES": "3"}
+	env := map[string]string{"GROUNDFOG_GKE_MAX_NODES": "3"}
 	if err := c.LoadEnv(func(k string) string { return env[k] }); err != nil || c.GKEMaxNodes != 3 {
 		t.Errorf("from env = %d, %v; want 3", c.GKEMaxNodes, err)
 	}
@@ -420,10 +420,10 @@ func TestGKEMaxNodes(t *testing.T) {
 	}
 	for _, v := range []string{"abc", "8 "} {
 		c := Defaults()
-		env := map[string]string{"GCPEMU_GKE_MAX_NODES": v}
+		env := map[string]string{"GROUNDFOG_GKE_MAX_NODES": v}
 		err := c.LoadEnv(func(k string) string { return env[k] })
-		if err == nil || !strings.Contains(err.Error(), "GCPEMU_GKE_MAX_NODES") {
-			t.Errorf("GCPEMU_GKE_MAX_NODES=%q: err %v, want one naming the variable", v, err)
+		if err == nil || !strings.Contains(err.Error(), "GROUNDFOG_GKE_MAX_NODES") {
+			t.Errorf("GROUNDFOG_GKE_MAX_NODES=%q: err %v, want one naming the variable", v, err)
 		}
 	}
 	for _, n := range []int{0, -3} {
@@ -434,7 +434,7 @@ func TestGKEMaxNodes(t *testing.T) {
 			t.Errorf("gkeMaxNodes %d accepted", n)
 			continue
 		}
-		for _, want := range []string{"--gke-max-nodes", "GCPEMU_GKE_MAX_NODES", "gkeMaxNodes", strconv.Itoa(n)} {
+		for _, want := range []string{"--gke-max-nodes", "GROUNDFOG_GKE_MAX_NODES", "gkeMaxNodes", strconv.Itoa(n)} {
 			if !strings.Contains(err.Error(), want) {
 				t.Errorf("gkeMaxNodes %d: error %q does not name %s", n, err, want)
 			}
@@ -447,7 +447,7 @@ func TestGKEMaxNodes(t *testing.T) {
 func TestExternal(t *testing.T) {
 	c := Defaults()
 	if err := c.LoadEnv(func(k string) string {
-		if k == "GCPEMU_EXTERNAL" {
+		if k == "GROUNDFOG_EXTERNAL" {
 			return "firestore=localhost:8080, spanner=127.0.0.1:9010"
 		}
 		return ""
@@ -501,7 +501,7 @@ func TestExternalManaged(t *testing.T) {
 
 // gkeImageGcFreeSpace is the floor of free space on the Runtime disk below
 // which GKE node image GC removes unused images (#1227): 10 GiB unless set,
-// from the config file, GCPEMU_GKE_IMAGE_GC_FREE_SPACE or
+// from the config file, GROUNDFOG_GKE_IMAGE_GC_FREE_SPACE or
 // --gke-image-gc-free-space, as a size or a byte count; 0 turns it off. A
 // value that is not a size is an error, never the default.
 func TestGKEImageGCFreeSpace(t *testing.T) {
@@ -509,7 +509,7 @@ func TestGKEImageGCFreeSpace(t *testing.T) {
 	if got, err := c.GKEImageGCFreeSpaceBytes(); err != nil || got != 10<<30 {
 		t.Errorf("default = %d, %v; want 10 GiB", got, err)
 	}
-	f := filepath.Join(t.TempDir(), "gcpemu.yaml")
+	f := filepath.Join(t.TempDir(), "groundfog.yaml")
 	if err := os.WriteFile(f, []byte("gkeImageGcFreeSpace: 5GiB\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -521,15 +521,15 @@ func TestGKEImageGCFreeSpace(t *testing.T) {
 	}
 	for v, want := range map[string]int64{"512MiB": 512 << 20, "1073741824": 1 << 30, "0": 0, "2GB": 2e9} {
 		c := Defaults()
-		env := map[string]string{"GCPEMU_GKE_IMAGE_GC_FREE_SPACE": v}
+		env := map[string]string{"GROUNDFOG_GKE_IMAGE_GC_FREE_SPACE": v}
 		if err := c.LoadEnv(func(k string) string { return env[k] }); err != nil {
 			t.Fatal(err)
 		}
 		if err := c.Validate(); err != nil {
-			t.Errorf("GCPEMU_GKE_IMAGE_GC_FREE_SPACE=%q: Validate = %v", v, err)
+			t.Errorf("GROUNDFOG_GKE_IMAGE_GC_FREE_SPACE=%q: Validate = %v", v, err)
 		}
 		if got, err := c.GKEImageGCFreeSpaceBytes(); err != nil || got != want {
-			t.Errorf("GCPEMU_GKE_IMAGE_GC_FREE_SPACE=%q: %d, %v; want %d", v, got, err, want)
+			t.Errorf("GROUNDFOG_GKE_IMAGE_GC_FREE_SPACE=%q: %d, %v; want %d", v, got, err, want)
 		}
 	}
 	c = Defaults()
@@ -547,7 +547,7 @@ func TestGKEImageGCFreeSpace(t *testing.T) {
 			t.Errorf("gkeImageGcFreeSpace %q accepted", v)
 			continue
 		}
-		for _, want := range []string{"--gke-image-gc-free-space", "GCPEMU_GKE_IMAGE_GC_FREE_SPACE", "gkeImageGcFreeSpace", v} {
+		for _, want := range []string{"--gke-image-gc-free-space", "GROUNDFOG_GKE_IMAGE_GC_FREE_SPACE", "gkeImageGcFreeSpace", v} {
 			if !strings.Contains(err.Error(), want) {
 				t.Errorf("gkeImageGcFreeSpace %q: error %q does not name %s", v, err, want)
 			}

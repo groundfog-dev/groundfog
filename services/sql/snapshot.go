@@ -11,8 +11,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/store"
 )
 
 // State snapshots (FR-CORE-012) keep each instance's data as a gzipped

@@ -20,8 +20,8 @@ import (
 	"go.yaml.in/yaml/v3"
 	storage "google.golang.org/api/storage/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/store"
 )
 
 var _ emu.SeedExporter = (*Service)(nil)

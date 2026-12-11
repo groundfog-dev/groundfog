@@ -43,11 +43,11 @@ const Name = "sql-proxy"
 
 // Environment variables and files the emulator provides to the agent.
 const (
-	EnvControl = "GCPEMU_SQL_CONTROL" // base URL of the emulator's agent endpoint
-	EnvKey     = "GCPEMU_SQL_KEY"     // per-instance shared secret
-	KeyHeader  = "X-Gcpemu-Agent-Key"
+	EnvControl = "GROUNDFOG_SQL_CONTROL" // base URL of the emulator's agent endpoint
+	EnvKey     = "GROUNDFOG_SQL_KEY"     // per-instance shared secret
+	KeyHeader  = "X-Groundfog-Agent-Key"
 
-	Dir          = "/gcpemu"
+	Dir          = "/groundfog"
 	ServerCert   = "server.crt" // server certificate chain (PEM)
 	ServerKey    = "server.key"
 	ClientCA     = "client-ca.crt"
@@ -59,7 +59,7 @@ const (
 
 	// ArchiveDir is the archive volume's mount point: completed WAL
 	// segments in wal/ and base backups in base/ (point-in-time recovery).
-	ArchiveDir = "/var/lib/gcpemu-archive"
+	ArchiveDir = "/var/lib/groundfog-archive"
 )
 
 // Listener names used in LoginRequest.
@@ -180,7 +180,7 @@ func Main(ctx context.Context, _ []string) error {
 	wg.Add(2)
 	go func() { defer wg.Done(); a.serve(direct, ListenerDirect) }()
 	go func() { defer wg.Done(); a.serve(conn, ListenerConnector) }()
-	fmt.Fprintf(os.Stderr, "gcpemu sql-proxy: ready on :%d and :%d\n", PublicPort, ConnectPort)
+	fmt.Fprintf(os.Stderr, "groundfog sql-proxy: ready on :%d and :%d\n", PublicPort, ConnectPort)
 
 	var pgErr error
 	select {
@@ -260,7 +260,7 @@ func (a *agent) handle(raw net.Conn, listener string) {
 		c, lan, err := readLANHeader(raw, a.key)
 		if err != nil {
 			if !errors.Is(err, io.EOF) {
-				fmt.Fprintf(os.Stderr, "gcpemu sql-proxy: connection closed: %v\n", err)
+				fmt.Fprintf(os.Stderr, "groundfog sql-proxy: connection closed: %v\n", err)
 			}
 			return
 		}
@@ -323,7 +323,7 @@ func (a *agent) handle(raw net.Conn, listener string) {
 	}
 	resp, err := a.login(req)
 	if err != nil {
-		_, _ = conn.Write(errorResponse("FATAL", "08006", "gcpemu: cannot reach the emulator: "+err.Error()))
+		_, _ = conn.Write(errorResponse("FATAL", "08006", "groundfog: cannot reach the emulator: "+err.Error()))
 		return
 	}
 	if resp.Action == ActionPassword {
@@ -336,7 +336,7 @@ func (a *agent) handle(raw net.Conn, listener string) {
 		}
 		req.Password = &pw
 		if resp, err = a.login(req); err != nil {
-			_, _ = conn.Write(errorResponse("FATAL", "08006", "gcpemu: cannot reach the emulator: "+err.Error()))
+			_, _ = conn.Write(errorResponse("FATAL", "08006", "groundfog: cannot reach the emulator: "+err.Error()))
 			return
 		}
 	}

@@ -5,8 +5,8 @@ import (
 
 	cloudbilling "google.golang.org/api/cloudbilling/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/store"
 )
 
 // serveBilling serves Cloud Billing v1 projects.getBillingInfo, which the

@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/store"
 )
 
 // Manifest media types (Docker v2 schema 2 and OCI image spec v1.1).

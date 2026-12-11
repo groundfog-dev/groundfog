@@ -10,10 +10,10 @@ import (
 
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/services/sql"
-	"github.com/linuxuser586/gcpemu/services/sql/proxy"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/services/sql"
+	"groundfog.dev/services/sql/proxy"
 )
 
 // TestBackupsAPIAndPointInTimeClone covers FR-SQL-008: the backups API

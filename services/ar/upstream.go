@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/frontend"
 )
 
 // Upstream registry client for the pull-through cache (FR-AR-006,
@@ -216,7 +216,7 @@ func (c *upstreamClient) do(ctx context.Context, method string, u upstreamRef, p
 		for k, v := range hdr {
 			req.Header[k] = v
 		}
-		req.Header.Set("User-Agent", "gcpemu-artifact-registry/1.0")
+		req.Header.Set("User-Agent", "groundfog-artifact-registry/1.0")
 		req.Header.Set(upstreamFetchHeader, c.mark)
 		if tok := c.cachedFor(u.Base, scope); tok != "" {
 			req.Header.Set("Authorization", "Bearer "+tok)

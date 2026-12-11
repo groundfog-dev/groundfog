@@ -77,7 +77,7 @@
         {
           "Type": "license",
           "Status": "ignored",
-          "Statement": "https://github.com/linuxuser586/gcpemu/issues/1 several packages",
+          "Statement": "https://github.com/groundfog-dev/groundfog/issues/1 several packages",
           "Source": ".trivyignore.yaml",
           "Finding": {
             "Severity": "LOW",
@@ -93,7 +93,7 @@
         {
           "Type": "license",
           "Status": "ignored",
-          "Statement": "https://github.com/linuxuser586/gcpemu/issues/1 several packages",
+          "Statement": "https://github.com/groundfog-dev/groundfog/issues/1 several packages",
           "Source": ".trivyignore.yaml",
           "Finding": {
             "Severity": "LOW",
@@ -109,7 +109,7 @@
         {
           "Type": "license",
           "Status": "ignored",
-          "Statement": "https://github.com/linuxuser586/gcpemu/issues/1 several packages",
+          "Statement": "https://github.com/groundfog-dev/groundfog/issues/1 several packages",
           "Source": ".trivyignore.yaml",
           "Finding": {
             "Severity": "LOW",

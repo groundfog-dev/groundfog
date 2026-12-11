@@ -6,9 +6,9 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/locations"
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/locations"
+	"groundfog.dev/internal/project"
 )
 
 // Regions, zones and the compute project resource, from the embedded

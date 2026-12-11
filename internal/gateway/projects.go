@@ -16,7 +16,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/dynamicpb"
 
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/project"
 )
 
 // projectSegment matches the Project in a resource name or REST path:
@@ -28,7 +28,7 @@ var projectSegment = regexp.MustCompile(`(?:^|/)projects/([^/:?]+)`)
 var accountSegment = regexp.MustCompile(`(?:^|/)projects/-/serviceAccounts/([^/:?]+)`)
 
 // accountCerts matches a service account's public certificates (a key
-// file's client_x509_cert_url), at gcpemu's path or Google's, whose
+// file's client_x509_cert_url), at groundfog's path or Google's, whose
 // Project is in its email.
 var accountCerts = regexp.MustCompile(`^/(?:service_accounts|robot)/v1/metadata/(?:x509|jwk)/([^/]+)$`)
 

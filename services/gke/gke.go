@@ -29,7 +29,7 @@
 // only with Dataplane V2 or the networkPolicy setting, as on GKE
 // (FR-GKE-011).
 //
-// Every node runs the "gke-node" agent (the gcpemu binary) as its
+// Every node runs the "gke-node" agent (the groundfog binary) as its
 // entrypoint. It serves the GKE metadata server on 169.254.169.254
 // (Workload Identity, FR-GKE-005), relays DNS to the emulated Cloud DNS
 // (FR-INT-005), proxies Artifact Registry pulls with the node service
@@ -53,7 +53,7 @@
 //     bundle of the Public roots plus the Instance CA into every
 //     pod at /etc/ssl/certs/ca-certificates.crt and sets SSL_CERT_FILE,
 //     except in kube-system and in namespaces or pods labelled
-//     gcpemu.dev/inject=disabled.
+//     groundfog.dev/inject=disabled.
 //
 // The API server authenticates bearer tokens through a TokenReview webhook
 // served by the emulator (emulator IAM tokens, FR-GKE-004) and authorizes
@@ -80,9 +80,9 @@ import (
 
 	"cloud.google.com/go/container/apiv1/containerpb"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/store"
 )
 
 // apiHost is the real API host (host mode).
@@ -387,7 +387,7 @@ func (s *Service) Ready() error {
 
 // ClockAdvanced implements emu.ClockObserver: it runs image GC on every
 // running cluster's nodes, so a Deterministic Instance collects images on
-// `gcpemu time advance` (ADR 0073).
+// `groundfog time advance` (ADR 0073).
 func (s *Service) ClockAdvanced(ctx context.Context) error {
 	g := s.track(1)
 	if g == nil {
@@ -469,7 +469,7 @@ func (s *Service) ResetDone() {
 // EnvVars implements emu.EnvVarer (FR-CORE-004): gcloud's container
 // endpoint override and the Admin kubeconfig the Instance maintains,
 // which is named whether or not a cluster runs (ADR 0086). The
-// Instance derives the LoadBalancer Services' GCPEMU_GKE_* variables from
+// Instance derives the LoadBalancer Services' GROUNDFOG_GKE_* variables from
 // their endpoints (package lbenv).
 func (s *Service) EnvVars(gw string, endpoints map[string]string) map[string]string {
 	return map[string]string{

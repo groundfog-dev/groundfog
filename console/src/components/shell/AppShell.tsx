@@ -38,7 +38,7 @@ export function AppShell() {
           <PanelLeft />
         </Button>
         <Link to="/" className="font-semibold">
-          gcpemu
+          groundfog
         </Link>
         {info && (
           <span className="text-sm text-muted-foreground" title={`Instance ID ${info.id}`}>

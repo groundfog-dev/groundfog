@@ -6,7 +6,7 @@ import (
 
 	"cloud.google.com/go/artifactregistry/apiv1/artifactregistrypb"
 
-	"github.com/linuxuser586/gcpemu/internal/transcode"
+	"groundfog.dev/internal/transcode"
 )
 
 // restHandler serves artifactregistry v1 REST (gcloud, OpenTofu, the Go

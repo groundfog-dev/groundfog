@@ -15,9 +15,9 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/gateway"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/gateway"
 )
 
 // TestManagedNoRuntime: with no usable container runtime an Instance with

@@ -13,7 +13,7 @@ import (
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/store"
 )
 
 func TestOTLPFromEnv(t *testing.T) {

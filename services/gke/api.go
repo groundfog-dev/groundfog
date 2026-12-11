@@ -12,10 +12,10 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/store"
 )
 
 // api implements containerpb.ClusterManagerServer (FR-GKE-001..003).
@@ -470,7 +470,7 @@ func (s *Service) checkNodeLimit(tx store.Tx, exclude string, want int) error {
 		}
 	}
 	if limit := s.maxNodes(); used+want > limit {
-		return apierr.New(8, "gcpemu node limit exceeded: this request needs %d node(s) and %d of %d are in use (set %s to raise the limit; regional clusters run node_count nodes in each zone).",
+		return apierr.New(8, "groundfog node limit exceeded: this request needs %d node(s) and %d of %d are in use (set %s to raise the limit; regional clusters run node_count nodes in each zone).",
 			want, used, limit, config.GKEMaxNodesSetting).WithReason("container.googleapis.com", "QUOTA_EXCEEDED")
 	}
 	return nil

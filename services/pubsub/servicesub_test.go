@@ -12,8 +12,8 @@ import (
 
 	"google.golang.org/grpc/codes"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/emu"
 )
 
 var _ emu.Subscriber = (*Service)(nil)

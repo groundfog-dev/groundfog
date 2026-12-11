@@ -13,9 +13,9 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/store"
 )
 
 // OAuth2 token endpoint and OIDC discovery (FR-IAM-006, FR-CORE-052).
@@ -211,9 +211,9 @@ func (s *Service) refreshPrincipal(rt string) emu.Principal {
 const gcloudADCClientID = "764086051850-6qr4p6gpi6hn506pt8ejuq83di341hur.apps.googleusercontent.com"
 
 // foreignRefreshMessage explains why a Google-issued refresh token is refused.
-const foreignRefreshMessage = "this refresh token was issued by Google, not by gcpemu: these are Foreign credentials " +
+const foreignRefreshMessage = "this refresh token was issued by Google, not by groundfog: these are Foreign credentials " +
 	"(such as gcloud's application-default login) and the emulator does not accept them. " +
-	"Use an emulator key or `gcpemu env`; see \"Foreign credentials\" in the gcpemu README"
+	"Use an emulator key or `groundfog env`; see \"Foreign credentials\" in the groundfog README"
 
 // googleIssued reports whether a refresh token grant carries Foreign
 // credentials: a Google refresh token ("1//…") or gcloud's ADC client. In
@@ -224,7 +224,7 @@ func googleIssued(refreshToken, clientID string) bool {
 }
 
 // refusesRefresh reports whether the refresh token grant refuses a
-// request for p from ctx's caller. gcpemu issues no refresh tokens, so
+// request for p from ctx's caller. groundfog issues no refresh tokens, so
 // each one it takes only names a Principal (FR-IAM-006): a Workload
 // caller is never served by naming one under enforce (ADR 0092), and under
 // audit the would-be refusal is logged. Host clients, such as the Web
@@ -275,7 +275,7 @@ func (s *Service) refreshGrant(ctx context.Context, w http.ResponseWriter, form 
 	resp := tokenResponse{AccessToken: tok, ExpiresIn: s.expiresIn(exp), Scope: strings.Join(scopes, " "), TokenType: "Bearer"}
 	aud := clientID
 	if aud == "" {
-		aud = "gcpemu"
+		aud = "groundfog"
 	}
 	resp.IDToken, _ = s.mintIDToken(p.Email(), aud, true, nil)
 	writeJSON(w, resp)
@@ -334,7 +334,7 @@ func (s *Service) serveTokenInfo(w http.ResponseWriter, r *http.Request) {
 }
 
 // serveX509 serves a service account's public certificates (the
-// client_x509_cert_url of key files) as x509 PEM or JWK sets, at gcpemu's
+// client_x509_cert_url of key files) as x509 PEM or JWK sets, at groundfog's
 // /service_accounts/v1/metadata/ path or Google's /robot/v1/metadata/.
 func (s *Service) serveX509(w http.ResponseWriter, r *http.Request) {
 	rest, ok := strings.CutPrefix(r.URL.Path, "/service_accounts/v1/metadata/")

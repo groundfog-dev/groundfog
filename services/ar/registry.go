@@ -12,11 +12,11 @@ import (
 	"cloud.google.com/go/artifactregistry/apiv1/artifactregistrypb"
 	"google.golang.org/grpc/codes"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/internal/store"
 )
 
 // OCI Distribution v1.1 registry (FR-AR-002). See the package comment for
@@ -311,7 +311,7 @@ func writeCheckFailure(w http.ResponseWriter, err error) bool {
 // challenge writes 401 with a Bearer challenge pointing at /v2/token.
 func (s *Service) challenge(w http.ResponseWriter, r *http.Request, name, action string) {
 	if isLAN(r.Context()) {
-		w.Header().Set("WWW-Authenticate", `Basic realm="gcpemu"`)
+		w.Header().Set("WWW-Authenticate", `Basic realm="groundfog"`)
 		writeRegError(w, regErr(http.StatusUnauthorized, "UNAUTHORIZED", "authentication required"))
 		return
 	}

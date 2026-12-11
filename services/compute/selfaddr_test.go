@@ -8,16 +8,16 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/clock"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/clock"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/store"
 )
 
 const tSelfSubnet = "projects/p/regions/us-central1/subnetworks/small"
 
 // selfTestService returns a service whose subnetwork 10.0.0.0/29 (usable
-// addresses .2 to .5) is realised as container network gcpemu-small, on
+// addresses .2 to .5) is realised as container network groundfog-small, on
 // which the Instance's container holds self.
 func selfTestService(t *testing.T, self string) *Service {
 	t.Helper()
@@ -30,7 +30,7 @@ func selfTestService(t *testing.T, self string) *Service {
 			return err
 		}
 		return store.PutJSON(tx, nsVPCNets, tSelfSubnet, &vpcNet{
-			Name: "gcpemu-small", Subnet: "10.0.0.0/29", Range: "10.0.0.0/29", Network: tNet, Region: "us-central1", Subnetwork: tSelfSubnet, Self: self,
+			Name: "groundfog-small", Subnet: "10.0.0.0/29", Range: "10.0.0.0/29", Network: tNet, Region: "us-central1", Subnetwork: tSelfSubnet, Self: self,
 		})
 	})
 	if err != nil {
@@ -93,7 +93,7 @@ func TestEphemeralIPSkipsSelf(t *testing.T) {
 // the old Self address and holds the new one (#811).
 func TestSelfJoinedMoves(t *testing.T) {
 	s := selfTestService(t, "10.0.0.5")
-	s.SelfJoined(map[string]string{"gcpemu-small": "10.0.0.4", "gcpemu-other": "10.9.0.4"})
+	s.SelfJoined(map[string]string{"groundfog-small": "10.0.0.4", "groundfog-other": "10.9.0.4"})
 	if _, err := reserveInternal(t, s, "new", "10.0.0.4"); err == nil || !strings.Contains(err.Error(), "already being used") {
 		t.Errorf("reserving the new Self address: err = %v; want ipInUseByAnotherResource", err)
 	}

@@ -23,9 +23,9 @@ import (
 
 	iamv1 "google.golang.org/api/iam/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/store"
 )
 
 // Key types and origins (iam.v1 ServiceAccountKey).
@@ -226,7 +226,7 @@ func (s *Service) createKey(sa *iamv1.ServiceAccount, base string, google bool) 
 		AuthProviderX509CertURL: base + "/oauth2/v1/certs",
 		ClientX509CertURL:       base + "/service_accounts/v1/metadata/x509/" + url.PathEscape(sa.Email),
 		// The Invalid universe, matching GOOGLE_CLOUD_UNIVERSE_DOMAIN from
-		// `gcpemu env`: Go clients and gcloud reject a key whose universe
+		// `groundfog env`: Go clients and gcloud reject a key whose universe
 		// differs from the one they are configured for (#215).
 		UniverseDomain: emu.InvalidUniverse,
 	}

@@ -1,4 +1,4 @@
-// Package emutest starts an in-process gcpemu instance for Go tests
+// Package emutest starts an in-process groundfog instance for Go tests
 // (FR-CI-009). Every port is allocated dynamically and state is ephemeral
 // unless WithDataDir says otherwise.
 //
@@ -18,10 +18,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/internal/testlog"
-	"github.com/linuxuser586/gcpemu/services"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/internal/testlog"
+	"groundfog.dev/services"
 )
 
 // shutdownInstance and removeInstanceResources are
@@ -35,7 +35,7 @@ var (
 type Instance struct {
 	in        *instance.Instance
 	ownedDir  string   // the Test data dir Close removes, "" with WithDataDir
-	logFile   *os.File // the log file in GCPEMU_TEST_LOG_DIR, nil when unset
+	logFile   *os.File // the log file in GROUNDFOG_TEST_LOG_DIR, nil when unset
 	dropOwner func()   // drops ownedDir's owner lock, nil when none is held
 	release   func()   // drops the host loopback lock, nil when none is held
 	closeOnce sync.Once
@@ -44,8 +44,8 @@ type Instance struct {
 }
 
 // Start launches an Instance running svcs (plus their dependencies) and
-// stops it when the test ends. Set GCPEMU_TEST_LOG=1 to see emulator logs,
-// or GCPEMU_TEST_LOG_DIR to keep them in a file named after the test.
+// stops it when the test ends. Set GROUNDFOG_TEST_LOG=1 to see emulator logs,
+// or GROUNDFOG_TEST_LOG_DIR to keep them in a file named after the test.
 func Start(t testing.TB, svcs []string, opts ...Option) *Instance {
 	t.Helper()
 	i, err := start(context.Background(), 60*time.Second, svcs, opts, testDeadline(t), func() string { return t.Name() }, t.Logf)
@@ -69,8 +69,8 @@ func Start(t testing.TB, svcs []string, opts ...Option) *Instance {
 // lives until Close, for sharing one Instance across a package's tests
 // from TestMain. ctx bounds the start only. Unless WithDataDir is given,
 // the Instance keeps its files in a Test data dir of its own that Close
-// removes. Set GCPEMU_TEST_LOG=1 to see emulator logs, or
-// GCPEMU_TEST_LOG_DIR to keep them in a file there.
+// removes. Set GROUNDFOG_TEST_LOG=1 to see emulator logs, or
+// GROUNDFOG_TEST_LOG_DIR to keep them in a file there.
 func New(ctx context.Context, svcs []string, opts ...Option) (*Instance, error) {
 	deadline, _ := ctx.Deadline()
 	return start(ctx, 0, svcs, opts, deadline, func() string { return "emutest" }, func(format string, args ...any) {
@@ -82,7 +82,7 @@ func New(ctx context.Context, svcs []string, opts ...Option) (*Instance, error) 
 // only ctx bounds it), waiting for the host loopback lock, when it needs
 // one, until lockDeadline (zero: forever). The first Instance of the
 // process first reclaims those of tests that have ended (ADR 0047),
-// outside timeout, logging failures with logf. With GCPEMU_TEST_LOG_DIR
+// outside timeout, logging failures with logf. With GROUNDFOG_TEST_LOG_DIR
 // set, it also logs at debug level to a new file there named after what
 // name returns.
 func start(ctx context.Context, timeout time.Duration, svcs []string, opts []Option, lockDeadline time.Time, name func() string, logf logFunc) (*Instance, error) {
@@ -151,7 +151,7 @@ func testConfig(svcs []string, opts []Option) config.Config {
 }
 
 // launch starts an Instance from cfg, logging to extraLog (nil: nowhere)
-// as well as to stderr with GCPEMU_TEST_LOG=1, and waits until it is
+// as well as to stderr with GROUNDFOG_TEST_LOG=1, and waits until it is
 // ready; release is called once it stops. With no data dir in cfg, it
 // runs in a Test data dir of its own that it removes then.
 func launch(ctx context.Context, cfg *config.Config, extraLog io.Writer, release func()) (_ *Instance, err error) {
@@ -164,7 +164,7 @@ func launch(ctx context.Context, cfg *config.Config, extraLog io.Writer, release
 		}
 	}()
 	if cfg.DataDir == "" {
-		if cfg.DataDir, err = os.MkdirTemp("", "gcpemu-test-"); err != nil {
+		if cfg.DataDir, err = os.MkdirTemp("", "groundfog-test-"); err != nil {
 			return nil, err
 		}
 		i.ownedDir = cfg.DataDir
@@ -173,7 +173,7 @@ func launch(ctx context.Context, cfg *config.Config, extraLog io.Writer, release
 		}
 	}
 	var logOut io.Writer = io.Discard
-	if os.Getenv("GCPEMU_TEST_LOG") == "1" {
+	if os.Getenv("GROUNDFOG_TEST_LOG") == "1" {
 		logOut = os.Stderr
 		cfg.LogLevel = "debug"
 	}
@@ -193,7 +193,7 @@ func launch(ctx context.Context, cfg *config.Config, extraLog io.Writer, release
 		defer cancel()
 		_ = i.shutdown(sctx, in)
 	}
-	// Not ready until seeded, as with `gcpemu start --seed`.
+	// Not ready until seeded, as with `groundfog start --seed`.
 	seeded := func() {}
 	if cfg.Seed != "" {
 		seeded = in.HoldReady("seed", "applying "+cfg.Seed)
@@ -265,8 +265,8 @@ func (i *Instance) cleanup() error {
 	return os.RemoveAll(i.ownedDir)
 }
 
-// Internal returns the running emulator. It is for gcpemu's own tests
-// only: instance.Instance is internal to gcpemu and carries no
+// Internal returns the running emulator. It is for groundfog's own tests
+// only: instance.Instance is internal to groundfog and carries no
 // compatibility promise.
 func (i *Instance) Internal() *instance.Instance { return i.in }
 
@@ -278,7 +278,7 @@ func (i *Instance) Endpoint(name string) string { return i.in.Env.Endpoints.Get(
 func (i *Instance) GatewayURL() string { return "http://" + i.Endpoint("gateway") }
 
 // EnvVars returns every client environment variable the Instance
-// advertises (`gcpemu env`), such as STORAGE_EMULATOR_HOST and
+// advertises (`groundfog env`), such as STORAGE_EMULATOR_HOST and
 // PUBSUB_EMULATOR_HOST.
 func (i *Instance) EnvVars() map[string]string { return i.in.EnvVars() }
 

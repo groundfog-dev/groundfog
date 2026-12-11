@@ -12,7 +12,7 @@ import (
 
 	"google.golang.org/grpc/codes"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"groundfog.dev/internal/apierr"
 )
 
 // Rule is one fault-injection rule. Empty matchers match everything.
@@ -193,7 +193,7 @@ func (s *Set) Match(service, method, resource string) *Action {
 				Message:    fmt.Sprintf("Injected fault %s.", r.ID),
 				HTTPStatus: r.HTTPStatus,
 				Reason:     "INJECTED_FAULT",
-				Domain:     "gcpemu.dev",
+				Domain:     "groundfog.dev",
 			}
 		}
 		return a

@@ -9,10 +9,10 @@ import (
 	"cloud.google.com/go/container/apiv1/containerpb"
 	"google.golang.org/grpc/codes"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/project"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/project"
+	"groundfog.dev/internal/store"
 )
 
 // Connect gateway (connectgateway.googleapis.com, ADR 0002): a subset of

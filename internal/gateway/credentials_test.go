@@ -17,15 +17,15 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/reqlog"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/reqlog"
 )
 
 const (
 	credsDefault = "user:default@example.com"
 	credsSA      = "serviceAccount:runner@p.iam.gserviceaccount.com"
-	credsTok     = "ya29.gcpemu.valid"
+	credsTok     = "ya29.groundfog.valid"
 	credsSig     = "GOOG4-HMAC-SHA256 Credential=GOOG1EXAMPLE/20261203/auto/storage/goog4_request, SignedHeaders=host, Signature=00"
 )
 

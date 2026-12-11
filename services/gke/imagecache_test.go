@@ -9,7 +9,7 @@ import (
 
 	"cloud.google.com/go/container/apiv1/containerpb"
 
-	"github.com/linuxuser586/gcpemu/emutest"
+	"groundfog.dev/emutest"
 )
 
 // TestImageCacheAcrossClusters is FR-GKE-006: nodes pull every image
@@ -18,11 +18,11 @@ import (
 // by one cluster therefore starts in a cluster created after the first is
 // deleted, with the emulator offline and the new nodes private. The first
 // pull needs the internet
-// (GCPEMU_NET_TESTS=1).
+// (GROUNDFOG_NET_TESTS=1).
 func TestImageCacheAcrossClusters(t *testing.T) {
 	emutest.RequireRuntime(t)
-	if os.Getenv("GCPEMU_NET_TESTS") != "1" {
-		t.Skip("set GCPEMU_NET_TESTS=1 to pull a public image")
+	if os.Getenv("GROUNDFOG_NET_TESTS") != "1" {
+		t.Skip("set GROUNDFOG_NET_TESTS=1 to pull a public image")
 	}
 	t.Parallel()
 	emutest.HoldClusterSlot(t)

@@ -3,7 +3,7 @@ package link_test
 import (
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/link"
+	"groundfog.dev/internal/link"
 )
 
 // A reply the watch stream carries may arrive after a later refresh's: the

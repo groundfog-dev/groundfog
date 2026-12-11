@@ -13,9 +13,9 @@ import (
 	iamv1 "google.golang.org/api/iam/v1"
 	"google.golang.org/api/option"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
 )
 
 // Under enforce, the catalog lists only what the caller may see (#1260): a

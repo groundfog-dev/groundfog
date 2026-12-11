@@ -12,7 +12,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/runtime"
 )
 
 // fakeRuntime serves the parts of the Docker API that FindAbandoned,

@@ -12,19 +12,19 @@ import (
 // IPAddress is its Declared address for every caller, which only the
 // Linked Instance's machine reaches, so a caller on the front Instance's
 // machine finds a Delegated Project's --lb-bind addresses in the front
-// Instance's `gcpemu env` instead. The front Instance asks each Linked
+// Instance's `groundfog env` instead. The front Instance asks each Linked
 // Instance it delegates to for the Load balancing frontends of the
 // Projects shared with it, which it answers as it would a LAN caller on
 // the --link-bind address the request arrived at.
 
 // lbFrontendsWait is the longest the front Instance waits for a Linked
-// Instance's Load balancing frontends, so that `gcpemu env` never hangs on one.
+// Instance's Load balancing frontends, so that `groundfog env` never hangs on one.
 const lbFrontendsWait = 5 * time.Second
 
 // LBFrontend is a Load balancing frontend, a forwarding rule's or a GKE
 // LoadBalancer Service port's, as a Linked Instance tells a LAN caller it.
 type LBFrontend struct {
-	// Name is its Service endpoint name, by which `gcpemu env` names its
+	// Name is its Service endpoint name, by which `groundfog env` names its
 	// variables (ADR 0013).
 	Name    string `json:"name"`
 	Project string `json:"project"`

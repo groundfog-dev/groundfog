@@ -11,7 +11,7 @@ import (
 
 	"github.com/hashicorp/yamux"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
+	"groundfog.dev/internal/agent"
 )
 
 // The "vmrelay" agent runs in the VM relay container.

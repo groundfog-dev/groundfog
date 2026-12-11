@@ -10,7 +10,7 @@ import { rotateCa } from './api'
 /**
  * RotateCa replaces the Instance CA after asking: every Google-managed
  * certificate is re-issued from the new root, and clients verify TLS to
- * the emulator again only once they trust it. Unlike `gcpemu ca rotate`,
+ * the emulator again only once they trust it. Unlike `groundfog ca rotate`,
  * it changes no Host trust.
  */
 export function RotateCa() {
@@ -20,7 +20,7 @@ export function RotateCa() {
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: ['certs'] })
       toast.success(
-        `Rotated the Instance CA and re-issued the Google-managed certificates. Run gcpemu ca install to trust the new CA at ${r.path}.`,
+        `Rotated the Instance CA and re-issued the Google-managed certificates. Run groundfog ca install to trust the new CA at ${r.path}.`,
       )
     },
   })
@@ -38,8 +38,8 @@ export function RotateCa() {
           A new CA replaces the Instance’s, for every Project of the Instance. The emulator
           re-issues every Google-managed certificate from it. Self-managed certificates are left as
           they are. Until clients trust the new CA, TLS to the emulator fails to verify: run{' '}
-          <code className="font-mono">gcpemu ca install</code> again, and{' '}
-          <code className="font-mono">gcpemu doctor</code> to see where it is trusted.
+          <code className="font-mono">groundfog ca install</code> again, and{' '}
+          <code className="font-mono">groundfog doctor</code> to see where it is trusted.
         </>
       }
       confirmLabel="Rotate CA"

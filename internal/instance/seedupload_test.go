@@ -12,8 +12,8 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
 )
 
 // fileSeeder reads the file its seed section names, as GCS's path or

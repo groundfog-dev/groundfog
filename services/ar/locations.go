@@ -6,8 +6,8 @@ import (
 
 	"google.golang.org/genproto/googleapis/cloud/location"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/listpage"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/listpage"
 )
 
 // arLocations are the locations Artifact Registry serves: every GCP region

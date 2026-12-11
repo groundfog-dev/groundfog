@@ -8,7 +8,7 @@ import (
 
 	"google.golang.org/grpc/codes"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"groundfog.dev/internal/apierr"
 )
 
 // TestOffsetWalk: following next tokens visits every item once, in order,

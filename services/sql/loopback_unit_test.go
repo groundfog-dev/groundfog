@@ -8,9 +8,9 @@ import (
 
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/store"
 )
 
 // candidates stands in for loopCandidates: aliases a, b, or only
@@ -126,12 +126,12 @@ func TestErrNoLoopback(t *testing.T) {
 	host := errNoLoopback("p:r:a", false).Error()
 	img := errNoLoopback("p:r:a", true).Error()
 	for _, msg := range []string{host, img} {
-		if !strings.Contains(msg, "p:r:a") || !strings.Contains(msg, "sudo gcpemu loopback install") {
+		if !strings.Contains(msg, "p:r:a") || !strings.Contains(msg, "sudo groundfog loopback install") {
 			t.Errorf("message %q does not name the holder and the fix", msg)
 		}
 	}
-	if !strings.Contains(img, "GCPEMU_LOOPBACK_ALIASES=true") || strings.Contains(host, "GCPEMU_LOOPBACK_ALIASES") {
-		t.Errorf("only the Containerized Instance's message names GCPEMU_LOOPBACK_ALIASES:\n%s\n%s", host, img)
+	if !strings.Contains(img, "GROUNDFOG_LOOPBACK_ALIASES=true") || strings.Contains(host, "GROUNDFOG_LOOPBACK_ALIASES") {
+		t.Errorf("only the Containerized Instance's message names GROUNDFOG_LOOPBACK_ALIASES:\n%s\n%s", host, img)
 	}
 	// The container can't tell the host OS, so the message covers every
 	// host: only macOS needs the install, and the setting is needed only
@@ -143,7 +143,7 @@ func TestErrNoLoopback(t *testing.T) {
 	}
 }
 
-// `gcpemu doctor` reads each public instance's host address: its loopback
+// `groundfog doctor` reads each public instance's host address: its loopback
 // address where host clients need one, and otherwise its public IP. A
 // running instance that needs one and has none is reported missing.
 func TestHostsReport(t *testing.T) {

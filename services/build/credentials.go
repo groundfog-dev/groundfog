@@ -10,9 +10,9 @@ import (
 
 	"cloud.google.com/go/cloudbuild/apiv1/v2/cloudbuildpb"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/services/ar"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/services/ar"
 )
 
 // dockerConfigFile is the docker CLI's config in the builder home, which
@@ -54,7 +54,7 @@ func (s *Service) writeCredentials(ctx context.Context, rt *runtime.Manager, b *
 	if err != nil || cfg == nil {
 		return err
 	}
-	return s.withFetcher(ctx, rt, b, vols, runtime.ContainerSpec{Image: agentImage, Entrypoint: []string{"/.gcpemu-unused"}}, func(id string) error {
+	return s.withFetcher(ctx, rt, b, vols, runtime.ContainerSpec{Image: agentImage, Entrypoint: []string{"/.groundfog-unused"}}, func(id string) error {
 		return rt.CopyTo(ctx, id, "/", []runtime.File{{Name: strings.TrimPrefix(dockerConfigFile, "/"), Mode: 0o600, Data: cfg}})
 	})
 }

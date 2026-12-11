@@ -17,11 +17,11 @@ import (
 	"cloud.google.com/go/container/apiv1/containerpb"
 	mdns "github.com/miekg/dns"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/loopback"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/store"
 )
 
 func TestParseHostName(t *testing.T) {
@@ -157,7 +157,7 @@ func hostJSON(t *testing.T, s *Service) hostServicesJSON {
 // cluster has the Service.
 func TestHostServices(t *testing.T) {
 	if !loopback.Aliases() {
-		t.Skip("needs loopback aliases (sudo gcpemu loopback install)")
+		t.Skip("needs loopback aliases (sudo groundfog loopback install)")
 	}
 	s := hostFixture(t)
 	ctx := context.Background()

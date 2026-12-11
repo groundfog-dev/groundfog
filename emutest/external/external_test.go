@@ -19,7 +19,7 @@ import (
 	"cloud.google.com/go/secretmanager/apiv1/secretmanagerpb"
 	dns "google.golang.org/api/dns/v1"
 
-	"github.com/linuxuser586/gcpemu/emutest"
+	"groundfog.dev/emutest"
 )
 
 const project = "external-proj"

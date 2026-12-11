@@ -7,8 +7,8 @@ import (
 	"cloud.google.com/go/container/apiv1/containerpb"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/project"
 )
 
 // Control plane endpoints (#1229). A cluster reports its IP endpoints and
@@ -160,7 +160,7 @@ func applyEndpointsUpdate(proj string, c *containerpb.Cluster, u *containerpb.Cl
 	}
 	// With IP endpoints off, no public one is offered, whatever is asked.
 	if pub == "" && !privateEndpoint(c) && (ipc.Enabled == nil || *ipc.Enabled) {
-		return apierr.FailedPrecondition("gcpemu cannot add a public endpoint to cluster %s, whose control plane was created without an external address; recreate the cluster.", c.Name)
+		return apierr.FailedPrecondition("groundfog cannot add a public endpoint to cluster %s, whose control plane was created without an external address; recreate the cluster.", c.Name)
 	}
 	recordEndpoints(proj, c, priv, pub)
 	return nil

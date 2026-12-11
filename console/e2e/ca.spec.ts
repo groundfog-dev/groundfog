@@ -75,12 +75,12 @@ test('Certificate Manager: Rotate CA re-issues a Google-managed certificate', as
   await page.getByRole('link', { name: 'Certificates', exact: true }).click()
   await page.getByRole('button', { name: 'Rotate CA' }).click()
   const dialog = page.getByRole('dialog', { name: 'Rotate the Instance CA?' })
-  await expect(dialog).toContainText('gcpemu ca install')
+  await expect(dialog).toContainText('groundfog ca install')
   await dialog.getByRole('button', { name: 'Rotate CA' }).click()
   await expect(dialog).toBeHidden()
   await expect(
     page.getByRole('status').filter({ hasText: 'Rotated the Instance CA' }),
-  ).toContainText(/Run gcpemu ca install to trust the new CA at .*ca\.pem\./)
+  ).toContainText(/Run groundfog ca install to trust the new CA at .*ca\.pem\./)
 
   // The certificate is still ACTIVE, with a certificate from the new CA.
   await page.getByRole('link', { name: 'managed' }).click()

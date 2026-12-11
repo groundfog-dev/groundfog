@@ -8,7 +8,7 @@ import (
 
 	"cloud.google.com/go/cloudbuild/apiv1/v2/cloudbuildpb"
 
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/project"
 )
 
 // A Build without logsBucket reports the default one, which exists, and

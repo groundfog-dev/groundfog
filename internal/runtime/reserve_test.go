@@ -182,7 +182,7 @@ func TestAddrHolder(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == "GET" && strings.HasSuffix(r.URL.Path, "/containers/json") {
 			_, _ = io.WriteString(w, `[
-				{"Id":"run","Names":["/gke-node"],"Labels":{"gcpemu.instance":"i1"},
+				{"Id":"run","Names":["/gke-node"],"Labels":{"groundfog.instance":"i1"},
 				 "NetworkSettings":{"Networks":{"ext":{"IPAddress":"172.24.0.3"},"svc":{"IPAddress":"10.9.0.5"}}}},
 				{"Id":"made","Names":["/by-hand"],"Labels":{},
 				 "NetworkSettings":{"Networks":{"ext":{"IPAMConfig":{"IPv4Address":"172.24.0.7"},"IPAddress":""}}}}]`)

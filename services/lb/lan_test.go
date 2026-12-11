@@ -15,10 +15,10 @@ import (
 	computev1 "google.golang.org/api/compute/v1"
 	"google.golang.org/api/option"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/services/lb"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/services/lb"
 )
 
 // startLBBind starts an instance whose forwarding rules are also served on
@@ -259,7 +259,7 @@ func (e *env) lanFrontendAddrs() map[string]emu.LANFrontendAddrs {
 
 // TestLBBindLANFrontendAddrs: the lb Service lists each forwarding rule and
 // other Service's frontend with the --lb-bind addresses it claimed, and
-// why it claimed none, for a front Instance's `gcpemu env` (#715).
+// why it claimed none, for a front Instance's `groundfog env` (#715).
 func TestLBBindLANFrontendAddrs(t *testing.T) {
 	e := startLBBind(t)
 	for _, a := range []string{"127.0.0.1:8080", "127.0.0.1:8081"} {

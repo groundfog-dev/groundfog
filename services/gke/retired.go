@@ -6,7 +6,7 @@ import (
 
 	"cloud.google.com/go/container/apiv1/containerpb"
 
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/store"
 )
 
 // Retired versions (ADR 0085). A stored GKE version that the version table

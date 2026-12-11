@@ -9,10 +9,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
-	"github.com/linuxuser586/gcpemu/internal/published"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/loopback"
+	"groundfog.dev/internal/published"
+	"groundfog.dev/internal/runtime"
 )
 
 // Published ports (ADR 0012, #289). In a Containerized Instance a
@@ -26,7 +26,7 @@ import (
 // is the host side of that binding instead of the loopback listener.
 //
 // The rule's own port comes first, when the container publishes it at any
-// host port (its GCPEMU_LB_* variables carry the port), then a free port of
+// host port (its GROUNDFOG_LB_* variables carry the port), then a free port of
 // --port-range from a hash of the rule onwards (published.AnyHostPort).
 // GKE LoadBalancer Services take ports from the same range: whoever binds
 // a port first wins. A rule with none free has no endpoint, logs what to

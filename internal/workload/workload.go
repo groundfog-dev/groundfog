@@ -16,14 +16,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/frontend"
+	"groundfog.dev/internal/frontend"
 )
 
 // The Instance CA bundle in a workload container, and the system bundle
 // it replaces.
 const (
 	CABundleKey      = "ca-certificates.crt"
-	CABundleDir      = "/etc/gcpemu/certs"
+	CABundleDir      = "/etc/groundfog/certs"
 	CABundlePath     = CABundleDir + "/" + CABundleKey
 	SystemBundlePath = "/etc/ssl/certs/ca-certificates.crt"
 )

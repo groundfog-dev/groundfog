@@ -19,14 +19,14 @@ import (
 
 	"cloud.google.com/go/container/apiv1/containerpb"
 
-	"github.com/linuxuser586/gcpemu/internal/clock"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/lbenv"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/porttest"
-	"github.com/linuxuser586/gcpemu/internal/published"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/clock"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/lbenv"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/porttest"
+	"groundfog.dev/internal/published"
+	"groundfog.dev/internal/store"
 )
 
 // holder is a peer Service that holds loopback addresses.
@@ -77,12 +77,12 @@ func TestLBLoopCandidates(t *testing.T) {
 }
 
 // A LoadBalancer Service port's endpoint prints
-// GCPEMU_GKE_<CLUSTER>_<NAMESPACE>_<SERVICE>_<PORT>, and EnvVars leaves it to
+// GROUNDFOG_GKE_<CLUSTER>_<NAMESPACE>_<SERVICE>_<PORT>, and EnvVars leaves it to
 // the Instance.
 func TestLBEnvVars(t *testing.T) {
 	ep := lbEndpoint("p/us-central1/c-1", "default/web", 80)
 	vars, _ := lbenv.Vars(map[string]string{ep: "127.0.0.7:80"})
-	if want := map[string]string{"GCPEMU_GKE_C_1_DEFAULT_WEB_80": "127.0.0.7:80"}; !maps.Equal(vars, want) {
+	if want := map[string]string{"GROUNDFOG_GKE_C_1_DEFAULT_WEB_80": "127.0.0.7:80"}; !maps.Equal(vars, want) {
 		t.Errorf("variables of %s = %v, want %v", ep, vars, want)
 	}
 	s := newUnitService(t)

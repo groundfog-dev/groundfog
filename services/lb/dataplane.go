@@ -14,13 +14,13 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/edgeagent"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
-	"github.com/linuxuser586/gcpemu/internal/project"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/services/cdn"
-	"github.com/linuxuser586/gcpemu/services/lb/urlmap"
+	"groundfog.dev/internal/edgeagent"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/loopback"
+	"groundfog.dev/internal/project"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/services/cdn"
+	"groundfog.dev/services/lb/urlmap"
 )
 
 // The data plane: one listener per forwarding rule (FR-LB-002) serving a
@@ -70,7 +70,7 @@ type dataplane struct {
 	pubKnown bool
 	pubRetry time.Time // no read before then, after a failed one
 
-	// withheld holds the GCPEMU_LB_* variables already logged as
+	// withheld holds the GROUNDFOG_LB_* variables already logged as
 	// withheld (envvars.go).
 	withheld map[string]bool
 

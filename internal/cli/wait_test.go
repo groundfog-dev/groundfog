@@ -71,7 +71,7 @@ func runWait(dir string, args ...string) error {
 	return root.Execute()
 }
 
-// TestWait is FR-CI-007: `gcpemu wait` returns once every Wait condition
+// TestWait is FR-CI-007: `groundfog wait` returns once every Wait condition
 // is met, and fails naming those that are not when one has failed, the
 // timeout passes, the request is malformed or no Instance is running.
 func TestWait(t *testing.T) {
@@ -161,7 +161,7 @@ func TestWait(t *testing.T) {
 		dir, calls := waitServer(t, func(int64, string) (string, string, bool) { return "", "", false })
 		for _, args := range [][]string{nil, {"--for", "nonsense"}, {"--for", "gke/cluster=p/c1"}, {"--for", "sql/instance=p/r/db"}} {
 			err := runWait(dir, args...)
-			if err == nil || !strings.Contains(err.Error(), "usage: gcpemu wait --for KIND=PROJECT/LOCATION/NAME") {
+			if err == nil || !strings.Contains(err.Error(), "usage: groundfog wait --for KIND=PROJECT/LOCATION/NAME") {
 				t.Errorf("wait %q: %v, want a usage error", args, err)
 			}
 		}

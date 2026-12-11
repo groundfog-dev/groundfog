@@ -10,7 +10,7 @@ import (
 	"cloud.google.com/go/container/apiv1/containerpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"groundfog.dev/internal/apierr"
 )
 
 // Autopilot compatibility check (FR-GKE-017).

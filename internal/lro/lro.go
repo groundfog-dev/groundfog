@@ -27,11 +27,11 @@ import (
 	"google.golang.org/protobuf/types/known/anypb"
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/inflight"
-	"github.com/linuxuser586/gcpemu/internal/listpage"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/inflight"
+	"groundfog.dev/internal/listpage"
+	"groundfog.dev/internal/store"
 )
 
 // Namespace is the store namespace holding operations, keyed by name.

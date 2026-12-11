@@ -35,8 +35,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	"github.com/linuxuser586/gcpemu/internal/mdns"
+	"groundfog.dev/internal/ca"
+	"groundfog.dev/internal/mdns"
 )
 
 // DefaultPort is the --link-bind listeners' port unless `--port link=N`
@@ -60,8 +60,8 @@ const DefaultApprovalTimeout = 5 * time.Minute
 
 // Headers every link request carries.
 const (
-	versionsHeader   = "Gcpemu-Link-Versions"
-	instanceIDHeader = "Gcpemu-Instance-Id"
+	versionsHeader   = "Groundfog-Link-Versions"
+	instanceIDHeader = "Groundfog-Instance-Id"
 )
 
 // Reasons a link request is refused, in the refusal's "reason".
@@ -199,7 +199,7 @@ func (id Identity) versions() Versions { return Versions{id.MinVersion, id.Versi
 // Request is an incoming Pairing request waiting for this side's approval.
 type Request struct {
 	// Replaces names the link that approving it replaces: one to the same
-	// Instance ID, pinned to another CA, as after `gcpemu ca rotate`.
+	// Instance ID, pinned to another CA, as after `groundfog ca rotate`.
 	Replaces string `json:"replaces,omitempty"`
 	ID       string `json:"id"`
 	// Name and InstanceID are the requesting Instance's.
@@ -335,7 +335,7 @@ func (m *Manager) handler() http.Handler {
 // errCAMismatch says that link name presented the CA presented, not the
 // one pinned at Pairing.
 func errCAMismatch(name, pinned, presented string) error {
-	return caMismatchError{fmt.Errorf("the Instance CA of link %q no longer matches the one pinned at Pairing: pinned %s, presented %s; if it was rotated (`gcpemu ca rotate`), unpair and pair again",
+	return caMismatchError{fmt.Errorf("the Instance CA of link %q no longer matches the one pinned at Pairing: pinned %s, presented %s; if it was rotated (`groundfog ca rotate`), unpair and pair again",
 		name, pinned, presented)}
 }
 
@@ -389,14 +389,14 @@ func (m *Manager) admit(w http.ResponseWriter, r *http.Request) (Link, int, bool
 	if claimed != nil {
 		err := errCAMismatch(claimed.Name, claimed.Fingerprint, fp)
 		m.mu.Lock()
-		m.warnings[claimed.Name] = fmt.Sprintf("at %s an Instance claiming to be link %q (Instance ID %s) connected with CA %s, not the pinned %s, and was refused; if %q rotated its CA (`gcpemu ca rotate`), unpair and pair again",
+		m.warnings[claimed.Name] = fmt.Sprintf("at %s an Instance claiming to be link %q (Instance ID %s) connected with CA %s, not the pinned %s, and was refused; if %q rotated its CA (`groundfog ca rotate`), unpair and pair again",
 			time.Now().UTC().Format(time.RFC3339), claimed.Name, id, fp, claimed.Fingerprint, claimed.Name)
 		m.mu.Unlock()
 		m.cfg.Log.Warn("link refused", "link", claimed.Name, "err", err)
 		m.refuse(w, http.StatusForbidden, ReasonCAMismatch, err.Error())
 		return Link{}, 0, false
 	}
-	msg := fmt.Sprintf("Instance %s (CA %s) is not paired with Instance %q; pair them with `gcpemu link pair`", id, fp, m.cfg.Instance)
+	msg := fmt.Sprintf("Instance %s (CA %s) is not paired with Instance %q; pair them with `groundfog link pair`", id, fp, m.cfg.Instance)
 	m.cfg.Log.Warn("link refused", "err", msg)
 	m.refuse(w, http.StatusForbidden, ReasonUnpaired, msg)
 	return Link{}, 0, false
@@ -472,7 +472,7 @@ func (m *Manager) servePair(w http.ResponseWriter, r *http.Request) {
 	}
 	m.pending[req.ID] = req
 	m.mu.Unlock()
-	m.cfg.Log.Info("Pairing requested; approve it with `gcpemu link approve "+req.ID+"` or refuse it with `gcpemu link reject "+req.ID+"`",
+	m.cfg.Log.Info("Pairing requested; approve it with `groundfog link approve "+req.ID+"` or refuse it with `groundfog link reject "+req.ID+"`",
 		"request", req.ID, "instance", body.Name, "instanceId", body.ID, "fingerprint", fp)
 	timer := time.NewTimer(m.cfg.ApprovalTimeout)
 	defer timer.Stop()
@@ -535,7 +535,7 @@ func (m *Manager) takeRequest(id string) (*pendingRequest, error) {
 	defer m.mu.Unlock()
 	p, ok := m.pending[id]
 	if !ok {
-		return nil, fmt.Errorf("no Pairing request %q is waiting; `gcpemu link requests` lists them", id)
+		return nil, fmt.Errorf("no Pairing request %q is waiting; `groundfog link requests` lists them", id)
 	}
 	delete(m.pending, id)
 	return p, nil
@@ -663,7 +663,7 @@ type Status struct {
 	Shared []string `json:"shared,omitempty"`
 }
 
-// LinkState is a Link and its State, as `gcpemu link list` shows it.
+// LinkState is a Link and its State, as `groundfog link list` shows it.
 type LinkState struct {
 	Link
 	State   string `json:"state"`
@@ -706,7 +706,7 @@ func (m *Manager) broken(p Link) error {
 // rotated reports whether this Instance's CA was rotated since Pairing.
 func (m *Manager) rotated(p Link) error {
 	if p.LocalFingerprint != m.fingerprint() {
-		return fmt.Errorf("this Instance's CA was rotated after Pairing with link %q (`gcpemu ca rotate`), so %q no longer accepts it; unpair and pair again", p.Name, p.Name)
+		return fmt.Errorf("this Instance's CA was rotated after Pairing with link %q (`groundfog ca rotate`), so %q no longer accepts it; unpair and pair again", p.Name, p.Name)
 	}
 	return nil
 }
@@ -815,7 +815,7 @@ func (m *Manager) Unpair(name string) error {
 				return append(ps[:i], ps[i+1:]...), nil
 			}
 		}
-		return nil, fmt.Errorf("no link named %q; `gcpemu link list` lists them", name)
+		return nil, fmt.Errorf("no link named %q; `groundfog link list` lists them", name)
 	})
 }
 
@@ -840,7 +840,7 @@ func (m *Manager) checkName(p *Link) error {
 }
 
 // pin stores p, replacing any earlier Link to the same Instance, as
-// when pairing again after `gcpemu ca rotate`.
+// when pairing again after `groundfog ca rotate`.
 func (m *Manager) pin(p *Link) error {
 	if err := m.checkName(p); err != nil {
 		return err
@@ -968,7 +968,7 @@ func (m *Manager) clientCert() (*tls.Certificate, error) {
 	if m.client != nil && m.clientCA == fp && time.Now().Before(m.client.Leaf.NotAfter.Add(-24*time.Hour)) {
 		return m.client, nil
 	}
-	c, err := m.cfg.CA.Issue(ca.Leaf{DNSNames: []string{"gcpemu-link"}, ClientOnly: true, Organization: "gcpemu"})
+	c, err := m.cfg.CA.Issue(ca.Leaf{DNSNames: []string{"groundfog-link"}, ClientOnly: true, Organization: "groundfog"})
 	if err != nil {
 		return nil, err
 	}

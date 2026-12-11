@@ -9,9 +9,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	emuruntime "github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/instance"
+	emuruntime "groundfog.dev/internal/runtime"
 )
 
 // pruneCmd removes the containers, networks and volumes of Abandoned
@@ -21,8 +21,8 @@ func (o *rootOpts) pruneCmd() *cobra.Command {
 	var yes bool
 	c := &cobra.Command{
 		Use:   "prune",
-		Short: "Remove containers, networks and volumes of gcpemu instances whose data dir is gone or whose test has ended",
-		Long: "Remove the containers, networks and volumes that still carry the ID of a gcpemu instance whose data dir " +
+		Short: "Remove containers, networks and volumes of groundfog instances whose data dir is gone or whose test has ended",
+		Long: "Remove the containers, networks and volumes that still carry the ID of a groundfog instance whose data dir " +
 			"no longer holds it (an Abandoned Instance ID), e.g. after the data dir was deleted or a run crashed. " +
 			"IDs with a running container are never touched, except those of a test data dir whose test has ended: " +
 			"their instance is stopped and the dir removed too. It lists everything first and asks before removing anything.",

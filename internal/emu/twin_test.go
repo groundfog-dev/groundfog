@@ -11,9 +11,9 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/lanbind"
-	"github.com/linuxuser586/gcpemu/internal/porttest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/lanbind"
+	"groundfog.dev/internal/porttest"
 )
 
 // needIPv6Loopback skips a test on a host without [::1].

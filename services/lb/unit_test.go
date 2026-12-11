@@ -13,10 +13,10 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	emuconfig "github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
+	"groundfog.dev/internal/ca"
+	emuconfig "groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/loopback"
 )
 
 func TestSelectCert(t *testing.T) {
@@ -151,9 +151,9 @@ func TestCustomHeaderSemantics(t *testing.T) {
 	}
 
 	rh := http.Header{"X-Served-By": {"backend"}}
-	applyCustomResponseHeaders(rh, []string{"X-Served-By:gcpemu"}, rs)
-	if got := rh.Values("X-Served-By"); !slices.Equal(got, []string{"backend", "gcpemu"}) {
-		t.Errorf("response X-Served-By = %q, want backend and gcpemu", got)
+	applyCustomResponseHeaders(rh, []string{"X-Served-By:groundfog"}, rs)
+	if got := rh.Values("X-Served-By"); !slices.Equal(got, []string{"backend", "groundfog"}) {
+		t.Errorf("response X-Served-By = %q, want backend and groundfog", got)
 	}
 }
 

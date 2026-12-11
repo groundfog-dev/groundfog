@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** This document (also printed by `gcpemu admin openapi`). */
+        /** This document (also printed by `groundfog admin openapi`). */
         get: operations["openapi"];
         put?: never;
         post?: never;
@@ -138,7 +138,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Environment variables clients need (`gcpemu env`). */
+        /** Environment variables clients need (`groundfog env`). */
         get: operations["env"];
         put?: never;
         post?: never;
@@ -174,7 +174,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Write a key file for the host metadata server's service account, for `gcpemu env` to point GOOGLE_APPLICATION_CREDENTIALS at when gcloud's application-default credentials would otherwise win (ADR 0010). The file already written is kept while its key is valid. */
+        /** Write a key file for the host metadata server's service account, for `groundfog env` to point GOOGLE_APPLICATION_CREDENTIALS at when gcloud's application-default credentials would otherwise win (ADR 0010). The file already written is kept while its key is valid. */
         post: operations["adcKey"];
         delete?: never;
         options?: never;
@@ -190,7 +190,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The Registry relay's state (ADR 0043; gcpemu doctor).
+         * The Registry relay's state (ADR 0043; groundfog doctor).
          * @description On a VM runtime the Instance starts the Registry relay in the background after its Services start: a container in the VM's host network namespace listening on 127.0.0.1 at the registry's port, so that VM-side clients such as the runtime's own docker push use the same image references as Host clients. It is off elsewhere, skipped when the port is taken inside the VM, and failed when it could not start.
          */
         get: operations["registryRelay"];
@@ -264,7 +264,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Export the Instance's resources as a seed file (`gcpemu export`, FR-CORE-013).
+         * Export the Instance's resources as a seed file (`groundfog export`, FR-CORE-013).
          * @description Projects, each Service's resources and the Fault rules, as YAML
          *     that applying to an empty Instance turns back into the same
          *     resources. Server-assigned fields and data that lives only in a
@@ -307,7 +307,7 @@ export interface paths {
          *     - `iamDenial`: an IamDenial without its role, Project and granted
          *       fields, sent for every call the audit IAM enforcement level
          *       would deny.
-         *     - `reset`: `{}`; all state was replaced (`gcpemu reset` or a State
+         *     - `reset`: `{}`; all state was replaced (`groundfog reset` or a State
          *       snapshot restore). Refetch everything.
          *     - `gap`: `{}`; only sent first on a resumed stream whose missed
          *       events are no longer retained or whose ID belongs to another
@@ -415,7 +415,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The state of Wait conditions (`gcpemu wait`, FR-CI-007).
+         * The state of Wait conditions (`groundfog wait`, FR-CI-007).
          * @description Evaluates each Wait condition, written KIND=TARGET with TARGET
          *     PROJECT/LOCATION/NAME, against the Instance's current state, once.
          *     The kinds are:
@@ -469,7 +469,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Wipe all state, keeping configuration (`gcpemu reset`).
+         * Wipe all state, keeping configuration (`groundfog reset`).
          * @description While it runs the Instance is not ready, and every request but the
          *     Admin API's is refused, and any in progress cut off, as UNAVAILABLE
          *     (HTTP 503 with Retry-After). It sets the emulator clock back to real
@@ -489,11 +489,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Saved State snapshots (`gcpemu snapshot list`, FR-CORE-012). */
+        /** Saved State snapshots (`groundfog snapshot list`, FR-CORE-012). */
         get: operations["listSnapshots"];
         put?: never;
         /**
-         * Save all state as a State snapshot (`gcpemu snapshot save`).
+         * Save all state as a State snapshot (`groundfog snapshot save`).
          * @description Saves the Store, GCS and Artifact Registry blobs, a dump of every
          *     Cloud SQL instance's databases and its backup files under the
          *     instance dir's `snapshots/NAME`, replacing a snapshot of that name.
@@ -522,7 +522,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Replace all state with a State snapshot (`gcpemu snapshot restore`).
+         * Replace all state with a State snapshot (`groundfog snapshot restore`).
          * @description Resets the Instance and loads the snapshot, keeping configuration,
          *     Fault rules and the Emulator clock. Cloud SQL instances are running
          *     again when it returns; GKE clusters report RECONCILING until their
@@ -548,7 +548,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete a State snapshot (`gcpemu snapshot delete`). */
+        /** Delete a State snapshot (`groundfog snapshot delete`). */
         delete: operations["deleteSnapshot"];
         options?: never;
         head?: never;
@@ -564,7 +564,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Advance the emulator clock (`gcpemu time advance`, FR-GCS-008). */
+        /** Advance the emulator clock (`groundfog time advance`, FR-GCS-008). */
         post: operations["advanceTime"];
         delete?: never;
         options?: never;
@@ -580,7 +580,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Read the emulator clock (`gcpemu time show`).
+         * Read the emulator clock (`groundfog time show`).
          * @description Reading the clock does not move it or run any time-driven behaviour (lifecycle rules, TTLs), unlike an advance by 0s.
          */
         get: operations["getTime"];
@@ -602,7 +602,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Set the emulator clock back to real time (`gcpemu time reset`).
+         * Set the emulator clock back to real time (`groundfog time reset`).
          * @description Sets the offset that advances added back to zero, so the clock reads its base again: real time, or a Deterministic Instance's own clock. It only moves the clock: what an advance set off (lifecycle deletions, expired TTLs, retention) stays done; a State snapshot restore undoes those. POST /_emu/v1/reset clears the offset too.
          */
         post: operations["resetTime"];
@@ -660,13 +660,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * This Instance's links and their state, without dialling them (`gcpemu link list`).
+         * This Instance's links and their state, without dialling them (`groundfog link list`).
          * @description Each link, with the other Instance's pinned Instance CA. A link is broken only on what this side saw itself: its own CA was rotated after Pairing, or the latest dial over it found the other Instance presenting another CA. A refused connection that only claims to be the other Instance is a warning, which leaves the state alone. Links are configuration: Reset and State snapshots leave them alone (ADR 0027).
          */
         get: operations["listLinks"];
         put?: never;
         /**
-         * Pair with the Instance at a link address (`gcpemu link pair`).
+         * Pair with the Instance at a link address (`groundfog link pair`).
          * @description Asks the other Instance to pair, presenting the Instance CA with the fingerprint given, and waits, up to 5 minutes, for it to approve. The caller approves this side by sending the fingerprint it was shown by identify. Refusals by the other Instance (rejected, incompatible protocol version, too many requests waiting, superseded by a newer request from this Instance) are 409, failing to reach it 502.
          */
         post: operations["pairLink"];
@@ -686,7 +686,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Share a Project with the paired Instances, or with one link (`gcpemu link share`).
+         * Share a Project with the paired Instances, or with one link (`groundfog link share`).
          * @description Offers the Project to every link, including later ones, or only to the link `with` names. Sharing alone forwards nothing: the other Instance delegates the Project to forward requests naming it. A Project this Instance delegates cannot be shared. Shares are configuration: Reset and State snapshots leave them alone (ADR 0027).
          */
         post: operations["shareProject"];
@@ -707,7 +707,7 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Stop sharing a Project (`gcpemu link unshare`).
+         * Stop sharing a Project (`groundfog link unshare`).
          * @description Requests a front Instance still forwards for it are refused with PERMISSION_DENIED.
          */
         delete: operations["unshareProject"];
@@ -726,7 +726,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Delegate a Project to the link that shares it (`gcpemu link delegate`).
+         * Delegate a Project to the link that shares it (`groundfog link delegate`).
          * @description Asks the link which Projects it shares with this Instance, and from then on forwards every request naming the Project, REST and gRPC, whatever the Service, asserting the caller's Principal; the Linked Instance checks IAM. Refused when the Project is not shared with this Instance, when this Instance already has or shares a Project of that name, and when the link cannot be reached. Delegations are configuration: Reset and State snapshots leave them alone (ADR 0027).
          */
         post: operations["delegateProject"];
@@ -746,7 +746,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Stop delegating a Project (`gcpemu link undelegate`). */
+        /** Stop delegating a Project (`groundfog link undelegate`). */
         delete: operations["undelegateProject"];
         options?: never;
         head?: never;
@@ -761,8 +761,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List the Discovered Instances (`gcpemu link discover`).
-         * @description Browses the LAN over mDNS/DNS-SD for Instances started with `--link-bind`, which advertise `_gcpemu._tcp`, and asks the Instances at the `--link-discover` addresses who they are. It takes about a second and pairs nothing: Pairing is still approved on both sides (ADR 0027). This Instance is not listed.
+         * List the Discovered Instances (`groundfog link discover`).
+         * @description Browses the LAN over mDNS/DNS-SD for Instances started with `--link-bind`, which advertise `_groundfog._tcp`, and asks the Instances at the `--link-discover` addresses who they are. It takes about a second and pairs nothing: Pairing is still approved on both sides (ADR 0027). This Instance is not listed.
          */
         get: operations["discoverLinks"];
         put?: never;
@@ -781,8 +781,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The Load balancing frontends of the Linked Instances this Instance delegates to (`gcpemu status`).
-         * @description Asks each Linked Instance this Instance delegates a Project to for the forwarding rules and LoadBalancer Service ports of those Projects, at the --lb-bind address it tells a LAN caller on the --link-bind address asked on, else the first (ADR 0027). An endpoint with no address says why; a link that could not be asked says why and lists none. These are the endpoints `gcpemu env` names.
+         * The Load balancing frontends of the Linked Instances this Instance delegates to (`groundfog status`).
+         * @description Asks each Linked Instance this Instance delegates a Project to for the forwarding rules and LoadBalancer Service ports of those Projects, at the --lb-bind address it tells a LAN caller on the --link-bind address asked on, else the first (ADR 0027). An endpoint with no address says why; a link that could not be asked says why and lists none. These are the endpoints `groundfog env` names.
          */
         get: operations["linkedFrontendsFrontends"];
         put?: never;
@@ -817,7 +817,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Dial each link and report whether it is reachable, and at which protocol version (`gcpemu doctor`). */
+        /** Dial each link and report whether it is reachable, and at which protocol version (`groundfog doctor`). */
         get: operations["linkStatus"];
         put?: never;
         post?: never;
@@ -837,7 +837,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Unpair a link (`gcpemu link unpair`); this Instance stops accepting the other at once. */
+        /** Unpair a link (`groundfog link unpair`); this Instance stops accepting the other at once. */
         delete: operations["unpairLink"];
         options?: never;
         head?: never;
@@ -851,7 +851,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Incoming Pairing requests waiting for this Instance's approval (`gcpemu link requests`). */
+        /** Incoming Pairing requests waiting for this Instance's approval (`groundfog link requests`). */
         get: operations["listPairingRequests"];
         put?: never;
         post?: never;
@@ -870,7 +870,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Approve a Pairing request (`gcpemu link approve`), pinning the requester's Instance CA. */
+        /** Approve a Pairing request (`groundfog link approve`), pinning the requester's Instance CA. */
         post: operations["approvePairingRequest"];
         delete?: never;
         options?: never;
@@ -887,7 +887,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reject a Pairing request (`gcpemu link reject`). */
+        /** Reject a Pairing request (`groundfog link reject`). */
         post: operations["rejectPairingRequest"];
         delete?: never;
         options?: never;
@@ -904,7 +904,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Shut the instance down gracefully (`gcpemu stop`). */
+        /** Shut the instance down gracefully (`groundfog stop`). */
         post: operations["shutdown"];
         delete?: never;
         options?: never;
@@ -958,7 +958,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Clear the Cloud CDN cache (`gcpemu cdn purge`, FR-CDN-008). */
+        /** Clear the Cloud CDN cache (`groundfog cdn purge`, FR-CDN-008). */
         post: operations["cdnPurge"];
         delete?: never;
         options?: never;
@@ -1051,7 +1051,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Where the Instance's DNS server forwards names outside every zone (dns service; gcpemu doctor).
+         * Where the Instance's DNS server forwards names outside every zone (dns service; groundfog doctor).
          * @description The Host nameservers, which follow resolv.conf as it changes, and the public nameserver tried when none of them answer (ADR 0089). Under --dns-no-forward such names answer REFUSED; under --offline there is no public nameserver.
          */
         get: operations["dnsForwarding"];
@@ -1112,7 +1112,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The Build daemon's state and image cache size (build service; Web console, gcpemu doctor).
+         * The Build daemon's state and image cache size (build service; Web console, groundfog doctor).
          * @description The Build daemon (ADR 0016) starts with the first Build; until then, and while it is down, running is false and cacheBytes 0. A runtime that refused its privileged container is reported with privilegedRefused, and every Build fails until that changes.
          */
         get: operations["buildDaemon"];
@@ -1152,7 +1152,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * How host clients reach each running public Cloud SQL instance (sql service; gcpemu doctor).
+         * How host clients reach each running public Cloud SQL instance (sql service; groundfog doctor).
          * @description Where the host can't reach an instance's public IP (a VM runtime, ADR 0005 and ADR 0012), the address is the loopback address the instance serves ports 3307 and 5432 on, and an instance without one is listed with why. Otherwise it is the instance's public IP.
          */
         get: operations["sqlHosts"];
@@ -1173,7 +1173,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Replace the instance CA and re-issue managed certificates (`gcpemu ca rotate`; certs service). */
+        /** Replace the instance CA and re-issue managed certificates (`groundfog ca rotate`; certs service). */
         post: operations["caRotate"];
         delete?: never;
         options?: never;
@@ -1189,7 +1189,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The Host address of a subnetwork (compute service; `gcpemu host-address`, ADR 0014).
+         * The Host address of a subnetwork (compute service; `groundfog host-address`, ADR 0014).
          * @description The address at which the workloads on the subnetwork's VPC container network reach the host: the VPC container network's own gateway IP where the host routes to it, and an address the VM relay holds on a VM runtime. It is not the subnetwork's gatewayAddress, though the two can be the same IP when there is no Fallback range. It stays the same for the life of a Persistent Instance. Asking realises the container network, and starts the VM relay, when they are not yet.
          */
         get: operations["hostAddress"];
@@ -1208,16 +1208,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The Offered ports (compute service; `gcpemu status`, Web console VPC network view). */
+        /** The Offered ports (compute service; `groundfog status`, Web console VPC network view). */
         get: operations["listHostOffers"];
         put?: never;
         /**
-         * Offer host ports to a subnetwork's workloads (`gcpemu offer`, ADR 0014).
+         * Offer host ports to a subnetwork's workloads (`groundfog offer`, ADR 0014).
          * @description Each port at the Host address forwards to the same port on the host's 127.0.0.1, over TCP, or UDP with "/udp". All the ports are offered or none is. Where the host routes to the network, a port that a host process holds on the wildcard address cannot be offered, and the error names that bind. Ports stay offered until they are withdrawn, across restarts of a Persistent Instance.
          */
         post: operations["createHostOffers"];
         /**
-         * Withdraw Offered ports (`gcpemu withdraw`, ADR 0014).
+         * Withdraw Offered ports (`groundfog withdraw`, ADR 0014).
          * @description Ports that are not offered are ignored. Connections already forwarded run on.
          */
         delete: operations["deleteHostOffers"];
@@ -1254,7 +1254,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The Kubernetes Services host clients reach by name (gke service; `gcpemu status`, `gcpemu doctor`, ADR 0014).
+         * The Kubernetes Services host clients reach by name (gke service; `groundfog status`, `groundfog doctor`, ADR 0014).
          * @description The emulator's DNS answers a host query for <service>.<namespace>.svc.<cluster>.<location>.<project>.gke.internal, and for <service>.<namespace>.svc.cluster.local while exactly one cluster has that Service, with a Loopback alias the Service gets on the first query and keeps until it is deleted. Lists the Services that hold aliases, the short names that more than one cluster has (which do not resolve), and the Services a query found that got no alias, with why.
          */
         get: operations["listHostServices"];
@@ -1316,7 +1316,7 @@ export interface components {
             link: string;
         };
         DiscoveredInstance: {
-            /** @description "<Instance name>@<host>", which `gcpemu link pair` takes. */
+            /** @description "<Instance name>@<host>", which `groundfog link pair` takes. */
             name: string;
             /** @description Its Instance name. */
             instance?: string;
@@ -1388,7 +1388,7 @@ export interface components {
             instance: string;
             id: string;
             pid: number;
-            /** @description An opaque value that says where pid means something. Another process can watch pid only from an equal scope, which `gcpemu stop` checks; a Containerized Instance has its own. Compare it, do not parse it. */
+            /** @description An opaque value that says where pid means something. Another process can watch pid only from an equal scope, which `groundfog stop` checks; a Containerized Instance has its own. Compare it, do not parse it. */
             pidScope: string;
             version: string;
             /** @description Instance data directory. */
@@ -1669,7 +1669,7 @@ export interface components {
             variable: string;
             /** @description The resource paths of the forwarding rules that would print it. */
             forwardingRules: string[];
-            /** @description Each rule's qualified GCPEMU_LB_PROJECT_SCOPE_NAME variable, in the order of forwardingRules. */
+            /** @description Each rule's qualified GROUNDFOG_LB_PROJECT_SCOPE_NAME variable, in the order of forwardingRules. */
             qualified: string[];
         };
         LbRouteRequest: {
@@ -2136,7 +2136,7 @@ export interface operations {
                 trust?: boolean;
                 /** @description With false, leave out CLOUDSDK_CORE_UNIVERSE_DOMAIN, so gcloud stays in Google's universe. */
                 universe?: boolean;
-                /** @description With true, answer {"vars": ..., "notes": [...]}: the notes say which Load balancing frontends of the Linked Instances this Instance delegates to got no variable, and why (ADR 0027), for `gcpemu env` to print on stderr. */
+                /** @description With true, answer {"vars": ..., "notes": [...]}: the notes say which Load balancing frontends of the Linked Instances this Instance delegates to got no variable, and why (ADR 0027), for `groundfog env` to print on stderr. */
                 notes?: boolean;
             };
             header?: never;
@@ -3358,7 +3358,7 @@ export interface operations {
                         listeners: components["schemas"]["LbListener"][];
                         /** @description The forwarding rules that have no listener, such as one on a port in a Windows excluded port range. */
                         unavailable?: components["schemas"]["LbUnavailable"][];
-                        /** @description The GCPEMU_LB_* variables `gcpemu env` does not print because more than one forwarding rule would (ADR 0013); with project, those involving one of its rules. */
+                        /** @description The GROUNDFOG_LB_* variables `groundfog env` does not print because more than one forwarding rule would (ADR 0013); with project, those involving one of its rules. */
                         withheld?: components["schemas"]["LbWithheld"][];
                     };
                 };
@@ -3582,7 +3582,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         instances: components["schemas"]["SqlHost"][];
-                        /** @description The runtime refused to publish on a loopback alias, so a Containerized Instance uses only 127.0.0.1 until it restarts, whatever GCPEMU_LOOPBACK_ALIASES says. */
+                        /** @description The runtime refused to publish on a loopback alias, so a Containerized Instance uses only 127.0.0.1 until it restarts, whatever GROUNDFOG_LOOPBACK_ALIASES says. */
                         aliasesRefused?: boolean;
                     };
                 };

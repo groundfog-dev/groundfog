@@ -21,8 +21,8 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/encoding/protowire"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/config"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/config"
 )
 
 // Delegated APIs (ADR 0027): an API that no Service serves, such as

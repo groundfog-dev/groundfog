@@ -9,7 +9,7 @@ import (
 	"io"
 	"net"
 
-	"github.com/linuxuser586/gcpemu/internal/edgeagent"
+	"groundfog.dev/internal/edgeagent"
 )
 
 // The --sql-bind Postgres relay writes a PROXY v2 header ahead of a LAN

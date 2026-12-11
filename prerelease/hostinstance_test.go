@@ -16,14 +16,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/hosttest"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/internal/runtime"
 )
 
-// gcpemuBin is the binary `just build` makes, which the macOS checks and
+// groundfogBin is the binary `just build` makes, which the macOS checks and
 // the Windows Resolver routes check run on the host.
-var gcpemuBin = filepath.Join(repo, "bin", "gcpemu"+exeExt())
+var groundfogBin = filepath.Join(repo, "bin", "groundfog"+exeExt())
 
 func exeExt() string {
 	if goruntime.GOOS == "windows" {
@@ -32,15 +32,15 @@ func exeExt() string {
 	return ""
 }
 
-// requireBin fails t unless gcpemuBin is built.
+// requireBin fails t unless groundfogBin is built.
 func requireBin(t *testing.T) {
 	t.Helper()
-	if _, err := os.Stat(gcpemuBin); err != nil {
-		t.Fatalf("%s: %v (just build makes it)", gcpemuBin, err)
+	if _, err := os.Stat(groundfogBin); err != nil {
+		t.Fatalf("%s: %v (just build makes it)", groundfogBin, err)
 	}
 }
 
-// hostInstanceChecks runs the macOS checks on runtime rt: the gcpemu
+// hostInstanceChecks runs the macOS checks on runtime rt: the groundfog
 // binary on the host, with the VM relay, against the runtime's VM.
 func hostInstanceChecks(t *testing.T, rt string) {
 	done := setup(t, rt)
@@ -67,23 +67,23 @@ func hostInstanceChecks(t *testing.T, rt string) {
 	step(t, rt, "9-containerized-registry", 30*time.Minute, func(t *testing.T, ctx context.Context) { containerizedRegistryStep(t, ctx, rt) })
 }
 
-// doctor returns `gcpemu doctor`'s output.
+// doctor returns `groundfog doctor`'s output.
 func doctor(t *testing.T) string {
 	t.Helper()
-	out, _ := exec.Command(gcpemuBin, "doctor").CombinedOutput()
+	out, _ := exec.Command(groundfogBin, "doctor").CombinedOutput()
 	return string(out)
 }
 
 // testDirRoot holds the Test data dirs (ADR 0057) of the Instances the
-// checks start with gcpemuBin, so that a run finds those a killed run
+// checks start with groundfogBin, so that a run finds those a killed run
 // left behind (#921).
-var testDirRoot = filepath.Join(os.TempDir(), "gcpemu-prerelease")
+var testDirRoot = filepath.Join(os.TempDir(), "groundfog-prerelease")
 
 // detectRuntime returns a client for the runtime of the current docker
 // context; tests fake it.
 var detectRuntime = runtime.Detect
 
-// hostInstance is an Ephemeral Instance of gcpemuBin, detached, in a Test
+// hostInstance is an Ephemeral Instance of groundfogBin, detached, in a Test
 // data dir of its own under testDirRoot, named name unless that is "".
 type hostInstance struct {
 	dir, name string
@@ -93,7 +93,7 @@ type hostInstance struct {
 
 // newHostInstance makes a Test data dir for an Instance named name and
 // takes its owner lock, which end lets go of. The lock is not inherited
-// by gcpemuBin's processes, so it ends with the test's.
+// by groundfogBin's processes, so it ends with the test's.
 func newHostInstance(name string) (*hostInstance, error) {
 	if err := os.MkdirAll(testDirRoot, 0o700); err != nil {
 		return nil, err
@@ -130,22 +130,22 @@ func startHost(t *testing.T, ctx context.Context, name, services string, ports .
 	for _, p := range append([]string{"0"}, ports...) {
 		args = append(args, "--port", p)
 	}
-	if out, err := h.gcpemu(ctx, args...); err != nil {
-		t.Fatalf("gcpemu start: %v\n%s", err, out)
+	if out, err := h.groundfog(ctx, args...); err != nil {
+		t.Fatalf("groundfog start: %v\n%s", err, out)
 	}
 	return h
 }
 
-// end stops the Instance with gcpemu stop, then lets go of the dir's
+// end stops the Instance with groundfog stop, then lets go of the dir's
 // owner lock and reclaims the dir as the next run would: a process still
-// running is killed if it is gcpemu, and the Instance's containers,
+// running is killed if it is groundfog, and the Instance's containers,
 // networks and volumes and the dir are removed, so that none outlives the
 // check even when stop fails (#921). A dir the reclaim keeps, because it
 // holds no Instance ID, is removed too.
 func (h *hostInstance) end(ctx context.Context) error {
 	var errs []error
-	if out, err := h.gcpemu(ctx, "stop"); err != nil {
-		errs = append(errs, fmt.Errorf("gcpemu stop: %w\n%s", err, out))
+	if out, err := h.groundfog(ctx, "stop"); err != nil {
+		errs = append(errs, fmt.Errorf("groundfog stop: %w\n%s", err, out))
 	}
 	// The reclaim takes the lock itself, which proves the test has ended; a
 	// reclaim in another process that takes it first does the same.
@@ -197,19 +197,19 @@ func (h *hostInstance) flags() []string {
 	return []string{"--data-dir", h.dir, "--instance", h.name}
 }
 
-// gcpemu runs gcpemuBin with args for this Instance and returns its
+// groundfog runs groundfogBin with args for this Instance and returns its
 // output.
-func (h *hostInstance) gcpemu(ctx context.Context, args ...string) (string, error) {
-	out, err := exec.CommandContext(ctx, gcpemuBin, append(args, h.flags()...)...).CombinedOutput()
+func (h *hostInstance) groundfog(ctx context.Context, args ...string) (string, error) {
+	out, err := exec.CommandContext(ctx, groundfogBin, append(args, h.flags()...)...).CombinedOutput()
 	return string(out), err
 }
 
-// env returns what `gcpemu env` prints now: it grows as resources appear.
+// env returns what `groundfog env` prints now: it grows as resources appear.
 func (h *hostInstance) env(t *testing.T) string {
 	t.Helper()
-	out, err := exec.Command(gcpemuBin, append([]string{"env"}, h.flags()...)...).Output()
+	out, err := exec.Command(groundfogBin, append([]string{"env"}, h.flags()...)...).Output()
 	if err != nil {
-		t.Fatalf("gcpemu env: %v", err)
+		t.Fatalf("groundfog env: %v", err)
 	}
 	return string(out)
 }
@@ -233,7 +233,7 @@ func requireAliases(t *testing.T, ctx context.Context) {
 
 // twoSQLInstances is macOS step 2: two Cloud SQL instances at once, each
 // with a loopback alias of its own as its PRIMARY address, on which host
-// clients reach both together. GCPEMU_SQL_<INSTANCE> is a published port
+// clients reach both together. GROUNDFOG_SQL_<INSTANCE> is a published port
 // on 127.0.0.1 whatever the aliases, so it isn't what this checks.
 func twoSQLInstances(t *testing.T, ctx context.Context) {
 	requireAliases(t, ctx)
@@ -278,16 +278,16 @@ func (c *clients) primaryIP(t *testing.T, ctx context.Context, name string) stri
 
 const aliasesPresent = "[ok  ] loopback aliases 127.0.0.2-127.0.0.254 present"
 
-// sudo runs `sudo gcpemu loopback <verb> --yes`: without a terminal to
+// sudo runs `sudo groundfog loopback <verb> --yes`: without a terminal to
 // confirm on, it would abort.
 func sudo(t *testing.T, ctx context.Context, verb string) {
 	t.Helper()
-	bin, err := filepath.Abs(gcpemuBin)
+	bin, err := filepath.Abs(groundfogBin)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if out, err := exec.CommandContext(ctx, "sudo", "-n", bin, "loopback", verb, "--yes").CombinedOutput(); err != nil {
-		t.Errorf("sudo gcpemu loopback %s --yes: %v\n%s", verb, err, out)
+		t.Errorf("sudo groundfog loopback %s --yes: %v\n%s", verb, err, out)
 	}
 }
 
@@ -326,9 +326,9 @@ func hostLoadBalancer(t *testing.T, ctx context.Context) {
 	if !net.ParseIP(ip).IsLoopback() {
 		t.Fatalf("Service web's EXTERNAL-IP is %s, want a loopback address", ip)
 	}
-	addr := hosttest.EnvValue(t, func() string { return h.env(t) }, "GCPEMU_GKE_LB_DEFAULT_WEB_80")
+	addr := hosttest.EnvValue(t, func() string { return h.env(t) }, "GROUNDFOG_GKE_LB_DEFAULT_WEB_80")
 	if host, _, _ := net.SplitHostPort(addr); host != ip {
-		t.Errorf("GCPEMU_GKE_LB_DEFAULT_WEB_80=%s, not at the Service's EXTERNAL-IP %s", addr, ip)
+		t.Errorf("GROUNDFOG_GKE_LB_DEFAULT_WEB_80=%s, not at the Service's EXTERNAL-IP %s", addr, ip)
 	}
 	getBody(t, "http://"+addr+"/", "Welcome to nginx")
 }

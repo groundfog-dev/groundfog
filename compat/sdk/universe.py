@@ -26,7 +26,7 @@ def metadata(**kw):
     google-auth sends to iamcredentials.googleapis.com in Google's universe,
     runs in the request instead of in the background, and fails silently."""
     creds = compute_engine.Credentials(**kw)._set_blocking_regional_access_boundary_lookup()
-    url = f"http://{os.environ['GCPEMU_GATEWAY']}/storage/v1/b?project={project}"
+    url = f"http://{os.environ['GROUNDFOG_GATEWAY']}/storage/v1/b?project={project}"
     AuthorizedSession(creds).get(url, timeout=30).raise_for_status()
     return creds.universe_domain
 
@@ -39,7 +39,7 @@ creds = service_account.Credentials.from_service_account_file(key, scopes=["http
 case("storage-adc", lambda: storage.Client(project=project).create_bucket("py-universe-" + suffix).name)
 case("storage-explicit", lambda: [b.name for b in storage.Client(project=project, credentials=creds).list_buckets()])
 case("storage-explicit-universe", lambda: [b.name for b in storage.Client(
-    project=project, credentials=creds, client_options={"universe_domain": "gcpemu.invalid"}).list_buckets()])
+    project=project, credentials=creds, client_options={"universe_domain": "groundfog.invalid"}).list_buckets()])
 case("metadata", metadata)
 case("pubsub-emulator", lambda: pubsub_v1.PublisherClient().create_topic(name=f"projects/{project}/topics/py-universe-{suffix}").name)
 del os.environ["PUBSUB_EMULATOR_HOST"]

@@ -24,10 +24,10 @@ func frontAdmin(t *testing.T) string {
 			_, _ = io.WriteString(w, `{"ready":true,"services":{}}`)
 		case "/_emu/v1/env":
 			if r.URL.Query().Get("notes") != "true" {
-				_, _ = io.WriteString(w, `{"GCPEMU_GATEWAY":"127.0.0.1:4000"}`)
+				_, _ = io.WriteString(w, `{"GROUNDFOG_GATEWAY":"127.0.0.1:4000"}`)
 				return
 			}
-			_, _ = io.WriteString(w, `{"vars":{"GCPEMU_GATEWAY":"127.0.0.1:4000","GCPEMU_LB_WEB":"192.168.1.5:8080"},`+
+			_, _ = io.WriteString(w, `{"vars":{"GROUNDFOG_GATEWAY":"127.0.0.1:4000","GROUNDFOG_LB_WEB":"192.168.1.5:8080"},`+
 				`"notes":["forwarding rule api on link \"office\" gets no variable: its Instance has no --lb-bind"]}`)
 		case "/_emu/v1/links/lb-frontends":
 			_, _ = io.WriteString(w, `{"links":[`+
@@ -47,7 +47,7 @@ func frontAdmin(t *testing.T) string {
 	return dir
 }
 
-// runCLI runs gcpemu args against the Instance in dir, returning stdout
+// runCLI runs groundfog args against the Instance in dir, returning stdout
 // and stderr.
 func runCLI(t *testing.T, dir string, args ...string) (string, string) {
 	t.Helper()
@@ -57,25 +57,25 @@ func runCLI(t *testing.T, dir string, args ...string) (string, string) {
 	root.SetErr(&errOut)
 	root.SetArgs(append(args, "--config", filepath.Join(dir, "none.yaml"), "--data-dir", dir))
 	if err := root.Execute(); err != nil {
-		t.Fatalf("gcpemu %v: %v", args, err)
+		t.Fatalf("groundfog %v: %v", args, err)
 	}
 	return out.String(), errOut.String()
 }
 
-// `gcpemu env` prints the Linked Instances' variables on stdout and why
-// some got none on stderr, so that `eval $(gcpemu env)` keeps working
+// `groundfog env` prints the Linked Instances' variables on stdout and why
+// some got none on stderr, so that `eval $(groundfog env)` keeps working
 // (#715).
 func TestEnvPrintsLinkedNotesOnStderr(t *testing.T) {
 	out, errOut := runCLI(t, frontAdmin(t), "env")
-	if !strings.Contains(out, "export GCPEMU_LB_WEB='192.168.1.5:8080'") || strings.Contains(out, "office") {
+	if !strings.Contains(out, "export GROUNDFOG_LB_WEB='192.168.1.5:8080'") || strings.Contains(out, "office") {
 		t.Errorf("stdout:\n%s\nwant the variables only", out)
 	}
-	if !strings.Contains(errOut, `# gcpemu: forwarding rule api on link "office" gets no variable: its Instance has no --lb-bind`) {
+	if !strings.Contains(errOut, `# groundfog: forwarding rule api on link "office" gets no variable: its Instance has no --lb-bind`) {
 		t.Errorf("stderr:\n%s\nwant the note as a comment", errOut)
 	}
 }
 
-// `gcpemu status` lists the Linked Instances' Load balancing frontends,
+// `groundfog status` lists the Linked Instances' Load balancing frontends,
 // attributed to their link, and an unreachable link (#715).
 func TestStatusListsLinkedLBFrontends(t *testing.T) {
 	out, _ := runCLI(t, frontAdmin(t), "status")

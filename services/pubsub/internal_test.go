@@ -21,7 +21,7 @@ func doStatus(t *testing.T, h http.Handler, method, path, body string) (int, str
 }
 
 // TestRetentionAndClock covers message retention, snapshot expiry and
-// `gcpemu time advance` (FR-PS-008, ClockObserver).
+// `groundfog time advance` (FR-PS-008, ClockObserver).
 func TestRetentionAndClock(t *testing.T) {
 	svc, h, clk, closeFn := openServiceClock(t, filepath.Join(t.TempDir(), "state.db"))
 	defer closeFn()

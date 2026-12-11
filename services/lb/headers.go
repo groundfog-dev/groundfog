@@ -54,7 +54,7 @@ func variable(name string, rs *reqState) (string, bool) {
 	case "cdn_cache_status":
 		return rs.cacheStatusNow(), true
 	case "cdn_cache_id":
-		return "gcpemu", true
+		return "groundfog", true
 	case "client_region":
 		return "ZZ", true
 	case "client_region_subdivision", "client_city":

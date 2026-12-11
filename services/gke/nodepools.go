@@ -6,9 +6,9 @@ import (
 	"cloud.google.com/go/container/apiv1/containerpb"
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/store"
 )
 
 // Node pools (FR-GKE-003). Node pool reads need container.clusters.get and
@@ -260,7 +260,7 @@ func (a *api) UpdateNodePool(ctx context.Context, req *containerpb.UpdateNodePoo
 			np.UpgradeSettings = req.UpgradeSettings
 		}
 		if len(req.Locations) > 0 {
-			return apierr.Unimplemented("gcpemu does not support changing node pool locations; create a new node pool.")
+			return apierr.Unimplemented("groundfog does not support changing node pool locations; create a new node pool.")
 		}
 		np.Etag = a.s.env.IDs.Hex(8)
 		return nil
@@ -309,14 +309,14 @@ func (a *api) SetNodePoolManagement(ctx context.Context, req *containerpb.SetNod
 }
 
 func (a *api) CompleteNodePoolUpgrade(ctx context.Context, req *containerpb.CompleteNodePoolUpgradeRequest) (*emptypb.Empty, error) {
-	return nil, apierr.Unimplemented("Blue-green node pool upgrades are not supported by gcpemu.")
+	return nil, apierr.Unimplemented("Blue-green node pool upgrades are not supported by groundfog.")
 }
 
 // limitFor checks the node limit for a cluster that will run want nodes;
 // others is the number of nodes other clusters run (nodesElsewhere).
 func (s *Service) limitFor(others, want int) error {
 	if limit := s.maxNodes(); others+want > limit {
-		return apierr.New(8, "gcpemu node limit exceeded: this request needs %d node(s) and %d of %d are in use (set %s to raise the limit).",
+		return apierr.New(8, "groundfog node limit exceeded: this request needs %d node(s) and %d of %d are in use (set %s to raise the limit).",
 			want, others, limit, config.GKEMaxNodesSetting).WithReason("container.googleapis.com", "QUOTA_EXCEEDED")
 	}
 	return nil

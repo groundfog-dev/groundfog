@@ -10,9 +10,9 @@ import (
 	"go.yaml.in/yaml/v3"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/locations"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/locations"
+	"groundfog.dev/internal/store"
 )
 
 // seedFile is the "secrets" section of a seed file (FR-CORE-011):

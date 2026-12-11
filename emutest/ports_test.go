@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/instance"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/instance"
 )
 
 // TestPortRangeSideBySide is FR-CORE-042 / FR-CORE-033 / FR-CI-005: with

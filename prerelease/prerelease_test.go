@@ -23,14 +23,14 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
+	"groundfog.dev/internal/hosttest"
 )
 
 // The variables `just prerelease` exports its runtimes and image
 // parameters as.
 const (
-	runtimesEnv = "GCPEMU_PRERELEASE_RUNTIMES"
-	imageEnv    = "GCPEMU_PRERELEASE_IMAGE"
+	runtimesEnv = "GROUNDFOG_PRERELEASE_RUNTIMES"
+	imageEnv    = "GROUNDFOG_PRERELEASE_IMAGE"
 )
 
 const (
@@ -155,11 +155,11 @@ func setup(t *testing.T, rt string) (done func()) {
 
 // fakeRunEnv names a dir for the report and logs of TestFakeRun, which
 // runs only when it is set.
-const fakeRunEnv = "GCPEMU_PRERELEASE_FAKE_RUN"
+const fakeRunEnv = "GROUNDFOG_PRERELEASE_FAKE_RUN"
 
 func TestMain(m *testing.M) {
-	if os.Getenv(fakeGcpemuEnv) != "" {
-		os.Exit(fakeGcpemu(os.Args[1:]))
+	if os.Getenv(fakeGroundfogEnv) != "" {
+		os.Exit(fakeGroundfog(os.Args[1:]))
 	}
 	if d := os.Getenv(fakeRunEnv); d != "" {
 		distDir = d
@@ -307,7 +307,7 @@ func memoryHint(rt string) string {
 	return "see the runtime's settings"
 }
 
-// useRuntime points docker and gcpemu at the docker context rt for the
+// useRuntime points docker and groundfog at the docker context rt for the
 // rest of t, and records the runtime's version. A Required runtime that
 // is missing, not running or short of memory fails t; a Best-effort one
 // skips it.
@@ -401,7 +401,7 @@ func requireDoctor(t *testing.T, out string, want ...string) {
 	t.Helper()
 	for _, w := range want {
 		if !strings.Contains(out, w) {
-			t.Fatalf("gcpemu doctor does not report %q:\n%s", w, out)
+			t.Fatalf("groundfog doctor does not report %q:\n%s", w, out)
 		}
 	}
 }
@@ -424,7 +424,7 @@ func requireTools(t *testing.T, names ...string) {
 
 // clients runs the host's clients in an environment of their own: a
 // gcloud configuration with the default principal's token, and a
-// kubeconfig of their own, under the variables `gcpemu env` printed.
+// kubeconfig of their own, under the variables `groundfog env` printed.
 type clients struct {
 	dir  string
 	vars map[string]string
@@ -453,7 +453,7 @@ func newClients(t *testing.T) *clients {
 	}}
 }
 
-// load takes in the variables `gcpemu env` printed, as eval or
+// load takes in the variables `groundfog env` printed, as eval or
 // Invoke-Expression would, keeping the clients' own configuration.
 func (c *clients) load(env map[string]string) {
 	for k, v := range env {
@@ -502,7 +502,7 @@ func (c *clients) run(t *testing.T, ctx context.Context, bin string, args ...str
 // gke-gcloud-auth-plugin.
 func (c *clients) kubeconfig(t *testing.T, cluster string) {
 	t.Helper()
-	u := "http://" + c.vars["GCPEMU_GATEWAY"] + "/container/_emu/kubeconfig?cluster=projects/" + project + "/locations/" + zone + "/clusters/" + cluster
+	u := "http://" + c.vars["GROUNDFOG_GATEWAY"] + "/container/_emu/kubeconfig?cluster=projects/" + project + "/locations/" + zone + "/clusters/" + cluster
 	resp, err := http.Get(u)
 	if err != nil {
 		t.Fatal(err)

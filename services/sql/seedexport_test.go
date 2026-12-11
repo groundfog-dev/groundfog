@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/emutest"
+	"groundfog.dev/emutest"
 )
 
 // TestExportSeedRoundTrip covers FR-CORE-013 for Cloud SQL: a stopped

@@ -20,7 +20,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
+	"groundfog.dev/internal/agent"
 )
 
 // The "lb-edge" agent runs in the lb-edge container (services/lb/edge.go). It
@@ -50,7 +50,7 @@ const (
 	ControlPort = 15080
 	RelayPort   = 15081
 	// TokenHeader carries the control port's token.
-	TokenHeader = "X-Gcpemu-Lb-Token"
+	TokenHeader = "X-Groundfog-Lb-Token"
 )
 
 // Image is the image lb-edge and the LAN relay containers run the
@@ -99,9 +99,9 @@ type edgeAgent struct {
 }
 
 func runEdgeAgent(ctx context.Context, _ []string) error {
-	a := &edgeAgent{token: os.Getenv("GCPEMU_LB_TOKEN"), aliases: map[string]bool{}, public: map[string]bool{},
+	a := &edgeAgent{token: os.Getenv("GROUNDFOG_LB_TOKEN"), aliases: map[string]bool{}, public: map[string]bool{},
 		listeners: map[string]net.Listener{}, routes: map[string]string{}}
-	if _, n, err := net.ParseCIDR(os.Getenv("GCPEMU_LB_SUBNET")); err == nil {
+	if _, n, err := net.ParseCIDR(os.Getenv("GROUNDFOG_LB_SUBNET")); err == nil {
 		a.subnet = n
 	}
 	relay, err := net.Listen("tcp", ":"+strconv.Itoa(RelayPort))

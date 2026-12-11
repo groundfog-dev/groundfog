@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/emu"
 )
 
 // containerNetwork is an entry of /_emu/v1/vpc/containerNetworks.

@@ -40,7 +40,7 @@ export function OfferedPorts() {
           <p className="text-sm text-muted-foreground">
             No ports are offered{mine && ' on this Project’s subnetworks'}. Offer one with{' '}
             <code className="font-mono">
-              gcpemu offer &lt;port&gt; --subnetwork projects/P/regions/R/subnetworks/S
+              groundfog offer &lt;port&gt; --subnetwork projects/P/regions/R/subnetworks/S
             </code>
             .
           </p>

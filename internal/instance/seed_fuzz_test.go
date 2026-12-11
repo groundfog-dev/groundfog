@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/store"
 )
 
 // FuzzSeed is #1311: a seed file is YAML a user uploads (POST

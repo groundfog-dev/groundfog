@@ -22,11 +22,11 @@ import (
 	iamv1 "google.golang.org/api/iam/v1"
 	"google.golang.org/api/option"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/ca"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/frontend"
 )
 
 // tokenAuth accepts one bearer token.

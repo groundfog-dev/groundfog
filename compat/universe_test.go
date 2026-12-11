@@ -17,8 +17,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/escapeguard"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/escapeguard"
 )
 
 // SDK library versions the universe probes and the flows install into the
@@ -165,8 +165,8 @@ func expectProbe(t *testing.T, got map[string]string, name, want string) {
 // #244: the metadata server puts host processes in the Invalid universe,
 // so Python google-auth skips its Regional Access Boundary lookup.
 func testUniverse(t *testing.T, e *emulator) {
-	const mismatch = "does not match the universe domain found in the credentials (gcpemu.invalid)"
-	const noOverride = "pubsub.gcpemu.invalid"
+	const mismatch = "does not match the universe domain found in the credentials (groundfog.invalid)"
+	const noOverride = "pubsub.groundfog.invalid"
 	// rabHost is where Python google-auth looks up a Regional Access
 	// Boundary for credentials in Google's universe.
 	const rabHost = "iamcredentials.googleapis.com"
@@ -197,7 +197,7 @@ func testUniverse(t *testing.T, e *emulator) {
 		env := withEnv(e.env, map[string]string{
 			"GOOGLE_APPLICATION_CREDENTIALS": key,
 			// The Python storage client needs a scheme here, which
-			// `gcpemu env` leaves out.
+			// `groundfog env` leaves out.
 			"STORAGE_EMULATOR_HOST": "http://" + e.vars["STORAGE_EMULATOR_HOST"],
 		})
 		got, escaped := probeResults(t, e, env, py, "-I", "sdk/universe.py", key, project, "1")
@@ -241,7 +241,7 @@ func testUniverse(t *testing.T, e *emulator) {
 	// refused host says where it went.
 	t.Run("go-mtls", func(t *testing.T) {
 		if got := e.vars["GOOGLE_API_USE_MTLS_ENDPOINT"]; got != "never" {
-			t.Fatalf("gcpemu env: GOOGLE_API_USE_MTLS_ENDPOINT=%q, want never", got)
+			t.Fatalf("groundfog env: GOOGLE_API_USE_MTLS_ENDPOINT=%q, want never", got)
 		}
 		bin := filepath.Join(t.TempDir(), exe("universego"))
 		if out, err := exec.Command("go", "build", "-tags", "compat", "-o", bin, "./sdk/universego").CombinedOutput(); err != nil {
@@ -250,8 +250,8 @@ func testUniverse(t *testing.T, e *emulator) {
 		for _, c := range []struct {
 			name, mode, want string
 		}{
-			// The shell set "always" before `eval "$(gcpemu env)"`.
-			{"gcpemu-env", "never", noOverride},
+			// The shell set "always" before `eval "$(groundfog env)"`.
+			{"groundfog-env", "never", noOverride},
 			// The shell set it after: the gap the README documents.
 			{"always", "always", "pubsub.mtls.googleapis.com"},
 		} {
@@ -276,7 +276,7 @@ func testUniverse(t *testing.T, e *emulator) {
 			want    string   // in the probe's error
 			refused []string // by the Escape guard
 		}{
-			{"gcpemu-env", nil, "", []string{noOverride}},
+			{"groundfog-env", nil, "", []string{noOverride}},
 			{"always", map[string]string{"GOOGLE_API_USE_MTLS_ENDPOINT": "always"}, "", []string{noOverride}},
 			// gax refuses before it dials.
 			{"client-certificate", map[string]string{"GOOGLE_API_USE_CLIENT_CERTIFICATE": "true"}, "mTLS is not supported outside of googleapis.com universe domain", nil},

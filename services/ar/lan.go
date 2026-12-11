@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/httpserver"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/httpserver"
 )
 
 // --ar-bind (Config.ARBind): the registry is also served on each

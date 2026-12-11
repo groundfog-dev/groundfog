@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // The NEG readiness gate (ADR 0071). GKE's NEG controller gives pods
@@ -249,7 +249,7 @@ func (s *Service) syncNEGGates(ctx context.Context, kc *kubeClient, project stri
 
 const (
 	hookNEGGate = "neggate" // adds the NEG readiness gate to a new pod
-	negGateName = "gcpemu-neg-readiness-gate"
+	negGateName = "groundfog-neg-readiness-gate"
 )
 
 // installNEGGateWebhook registers (or updates) the webhook adding the NEG
@@ -274,10 +274,10 @@ func negGateWebhook(url string, caPEM []byte) map[string]any {
 		"kind":       "MutatingWebhookConfiguration",
 		"metadata": map[string]any{
 			"name":   negGateName,
-			"labels": map[string]string{"app.kubernetes.io/managed-by": "gcpemu"},
+			"labels": map[string]string{"app.kubernetes.io/managed-by": "groundfog"},
 		},
 		"webhooks": []map[string]any{{
-			"name":                    "neg-readiness-gate.gke.gcpemu.dev",
+			"name":                    "neg-readiness-gate.gke.groundfog.dev",
 			"admissionReviewVersions": []string{"v1"},
 			"sideEffects":             "None",
 			"failurePolicy":           "Ignore",

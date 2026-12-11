@@ -37,7 +37,7 @@ type stepLogs struct {
 
 // logMark, a path and a NUL switch the log: it goes through the pipe
 // with the output, so the reader switches after what was written before.
-const logMark = "\x00gcpemu-prerelease-log:"
+const logMark = "\x00groundfog-prerelease-log:"
 
 // teeStdout makes os.Stdout a pipe whose reader copies to the terminal
 // and to the step's log.

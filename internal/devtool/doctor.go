@@ -12,8 +12,8 @@ import (
 // minJust is the version CI pins.
 const minJust = "1.56.0"
 
-// runDoctor checks the tools for building and testing gcpemu (#541);
-// `gcpemu doctor` checks a host for running it. Required tools fail,
+// runDoctor checks the tools for building and testing groundfog (#541);
+// `groundfog doctor` checks a host for running it. Required tools fail,
 // optional ones warn and name the recipes they block. Nothing is installed.
 func runDoctor([]string) error {
 	var fails, warns int
@@ -125,7 +125,7 @@ func runDoctor([]string) error {
 	}
 
 	fmt.Println()
-	fmt.Printf("%d required and %d optional tools missing or too old. For running the emulator: bin/gcpemu doctor\n", fails, warns)
+	fmt.Printf("%d required and %d optional tools missing or too old. For running the emulator: bin/groundfog doctor\n", fails, warns)
 	if fails > 0 {
 		return errReported
 	}

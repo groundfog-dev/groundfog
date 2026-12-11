@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/registryrelay"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/vmrelay"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/registryrelay"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/vmrelay"
 )
 
 // TestStartRemovesLeftoverRegistryRelay: a Registry relay that a previous

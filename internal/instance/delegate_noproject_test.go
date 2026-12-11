@@ -25,8 +25,8 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/project"
 )
 
 // Requests that name no Project are routed across the link too (ADR
@@ -158,7 +158,7 @@ func TestDelegatedServiceAccountToken(t *testing.T) {
 	if !asserted {
 		t.Error("the office did not serve the request as the service account")
 	}
-	if code, body := bearerGet(t, laptop, "/pubsub/v1/projects/"+shared+"/topics", "ya29.gcpemu.not-a-token"); code != http.StatusUnauthorized {
+	if code, body := bearerGet(t, laptop, "/pubsub/v1/projects/"+shared+"/topics", "ya29.groundfog.not-a-token"); code != http.StatusUnauthorized {
 		t.Errorf("listing topics through the laptop with a token no Instance issued = %d %s, want 401", code, body)
 	}
 }

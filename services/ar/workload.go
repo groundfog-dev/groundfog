@@ -3,7 +3,7 @@ package ar
 import (
 	"net/http"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // The workload Service endpoint (frontend.RegistryWorkloadEndpoint) serves the

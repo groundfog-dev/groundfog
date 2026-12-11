@@ -22,8 +22,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/vmrelay"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/vmrelay"
 )
 
 // Net describes a container network.
@@ -180,7 +180,7 @@ func (p *Plane) externalLocked(ctx context.Context) (Net, error) {
 	return n, nil
 }
 
-// ensure finds or creates a network named gcpemu-<id>-<suffix>; the runtime
+// ensure finds or creates a network named groundfog-<id>-<suffix>; the runtime
 // picks a free subnet, pinned so that containers can ask for fixed
 // addresses on it (a Cloud SQL instance's public IP). A network created by
 // someone else between the inspect and the create is used as found (#588).

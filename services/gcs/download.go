@@ -12,7 +12,7 @@ import (
 	storage "google.golang.org/api/storage/v1"
 	"google.golang.org/grpc/codes"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"groundfog.dev/internal/apierr"
 )
 
 // Downloads (FR-GCS-002): alt=media with Range support, streamed from disk.

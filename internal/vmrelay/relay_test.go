@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/yamux"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/runtime"
 )
 
 // startInProcess runs the agent on loopback and returns the emulator's
@@ -556,7 +556,7 @@ func TestRecreateOnStall(t *testing.T) {
 // Docker Desktop or rootless, or when its bridge for the network does not
 // hold the network's gateway on the host: another interface holding it
 // (a VPN, libvirt's virbr0, a second runtime's docker0) proves nothing
-// (#915). GCPEMU_VM_RELAY forces either way and VM is still reported. On
+// (#915). GROUNDFOG_VM_RELAY forces either way and VM is still reported. On
 // Windows and macOS every runtime is a VM runtime, even when a host
 // adapter holds the gateway, as WSL's does (#913).
 func TestDecide(t *testing.T) {
@@ -591,7 +591,7 @@ func TestDecide(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			for _, env := range []struct{ value, reason string }{
-				{"", tc.reason}, {"1", "forced by GCPEMU_VM_RELAY"}, {"0", "disabled by GCPEMU_VM_RELAY"},
+				{"", tc.reason}, {"1", "forced by GROUNDFOG_VM_RELAY"}, {"0", "disabled by GROUNDFOG_VM_RELAY"},
 			} {
 				t.Setenv(Env, env.value)
 				on := env.value == "1" || env.value == "" && tc.vm

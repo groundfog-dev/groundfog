@@ -9,7 +9,7 @@ import (
 	"google.golang.org/api/googleapi"
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
+	"groundfog.dev/emutest"
 )
 
 // TestExecuteSql covers instances.executeSql, the Cloud SQL Data API that

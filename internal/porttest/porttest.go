@@ -1,4 +1,4 @@
-// Package porttest picks free ports for gcpemu's own tests.
+// Package porttest picks free ports for groundfog's own tests.
 //
 // A test that listens on port 0, closes the listener and binds the port
 // again later leaves a window in which another process can take it: the

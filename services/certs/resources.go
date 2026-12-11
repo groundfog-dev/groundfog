@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/store"
 )
 
 // Per-kind hooks of the resource engine.

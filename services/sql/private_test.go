@@ -14,11 +14,11 @@ import (
 	snv1 "google.golang.org/api/servicenetworking/v1"
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/emutestx"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/services/sql"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/emutestx"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/services/sql"
 )
 
 // computeWaiter returns a function that waits for a compute operation.
@@ -70,7 +70,7 @@ func TestPrivateIPOverlap(t *testing.T) {
 		t.Fatal(err)
 	}
 	rng := fmt.Sprintf("10.%d.%d.0/20", 160+rand.IntN(16), rand.IntN(16)*16)
-	name := fmt.Sprintf("gcpemu-test-overlap-%d", rand.Uint32())
+	name := fmt.Sprintf("groundfog-test-overlap-%d", rand.Uint32())
 	if err := emutestx.HostNetwork(t, cl, runtime.NetworkSpec{Name: name, Subnet: rng}); err != nil {
 		t.Logf("creating %s on %s: %v (the range is in use, which overlaps it too)", name, rng, err)
 	}
@@ -152,7 +152,7 @@ func testPrivateIP(t *testing.T, psa string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sqlContainer := "gcpemu-" + rt.InstanceID + "-sql-" + testProject + "-priv"
+	sqlContainer := "groundfog-" + rt.InstanceID + "-sql-" + testProject + "-priv"
 	// psql connects to the private IP from a workload and returns the
 	// client address the instance sees (the Sidecar agent in front of
 	// PostgreSQL holds the connection, so it is read from its socket).

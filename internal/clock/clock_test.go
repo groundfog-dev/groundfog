@@ -31,7 +31,7 @@ func TestFakeMovesOnlyOnRequestSteps(t *testing.T) {
 }
 
 // A request step reaches the fake clock through an Offset, and the offset
-// that `gcpemu time advance` adds is kept.
+// that `groundfog time advance` adds is kept.
 func TestRequestStepThroughOffset(t *testing.T) {
 	o := NewOffset(NewFake())
 	o.Advance(time.Hour)

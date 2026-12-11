@@ -8,15 +8,15 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/store"
 )
 
 // seedWorkloads records subnetwork sp of network vpc as realised on a
 // container network holding workloads vm-0.. at ips, as the runtime would.
 func seedWorkloads(t *testing.T, inst *emutest.Instance, sp, cidr string, ips ...string) {
 	t.Helper()
-	name := "gcpemu-test-nodes"
+	name := "groundfog-test-nodes"
 	st, _ := json.Marshal(map[string]any{"name": name, "subnet": cidr, "range": cidr,
 		"network": "projects/" + proj + "/global/networks/vpc", "region": "us-central1", "subnetwork": sp})
 	err := inst.Internal().Env.Store.Update(func(tx store.Tx) error {

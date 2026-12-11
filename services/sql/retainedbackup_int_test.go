@@ -6,7 +6,7 @@ import (
 
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
+	"groundfog.dev/emutest"
 )
 
 // TestRetainedBackupRestoresADeletedInstance covers FR-SQL-008's Retained

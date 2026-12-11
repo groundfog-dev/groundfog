@@ -6,8 +6,8 @@ import (
 
 	"cloud.google.com/go/cloudbuild/apiv1/v2/cloudbuildpb"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/project"
 )
 
 // The Build's service account (FR-CB-010): the one its steps act as at

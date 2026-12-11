@@ -12,9 +12,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/frontend"
 )
 
 // lockedBuffer is a bytes.Buffer safe for the Instance's log to write to
@@ -57,7 +57,7 @@ func tokenGrant(t *testing.T, inst *testInstance, addr string, form url.Values) 
 }
 
 // TestRefreshGrantWorkloadCaller is ADR 0092 on the OAuth2 refresh token
-// grant (#1284). gcpemu issues no refresh tokens, so every one it takes
+// grant (#1284). groundfog issues no refresh tokens, so every one it takes
 // is a name, not a credential. Under enforce a Workload caller is refused
 // all of them with Google's answer for a refresh token it didn't issue;
 // under audit it gets its token and the would-be refusal is logged; under

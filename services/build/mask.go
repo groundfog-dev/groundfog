@@ -6,8 +6,8 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/maskpath"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/maskpath"
 )
 
 // applyMask copies the fields an update_mask names from src to dst. A

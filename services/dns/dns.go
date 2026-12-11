@@ -20,9 +20,9 @@ import (
 
 	mdns "github.com/miekg/dns"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/store"
 )
 
 // Service is the Cloud DNS service module.
@@ -262,7 +262,7 @@ func (s *Service) EnvVars(gateway string, endpoints map[string]string) map[strin
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_DNS": "http://" + gateway + "/dns/v1/",
 	}
 	if a := endpoints["dns"]; a != "" {
-		out["GCPEMU_DNS"] = a
+		out["GROUNDFOG_DNS"] = a
 	}
 	return out
 }

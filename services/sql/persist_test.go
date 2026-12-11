@@ -13,10 +13,10 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/services/sql"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/services/sql"
 )
 
 // TestPersistenceAcrossRestart covers FR-CORE-031 for Cloud SQL: with a

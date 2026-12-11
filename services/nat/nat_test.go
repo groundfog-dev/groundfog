@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
 )
 
 // `--services nat` pulls in compute (routers/NATs) and is ready once the
@@ -60,7 +60,7 @@ func TestSinkSwitch(t *testing.T) {
 		return s
 	}
 	inst := emutest.Start(t, []string{"nat"})
-	if s := call(inst, "GET", "", 200); s != (state{false, 503, "gcpemu offline: egress blocked"}) {
+	if s := call(inst, "GET", "", 200); s != (state{false, 503, "groundfog offline: egress blocked"}) {
 		t.Fatalf("default: %+v", s)
 	}
 	if s := call(inst, "PUT", `{"enabled":true}`, 200); !s.Enabled {

@@ -25,8 +25,8 @@ import (
 
 	"github.com/hashicorp/yamux"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/agent"
+	"groundfog.dev/internal/runtime"
 )
 
 // Image runs the relay agent (any image works: the agent is a static
@@ -34,7 +34,7 @@ import (
 const Image = "busybox:1.38"
 
 // Env forces the relay on ("1") or off ("0").
-const Env = "GCPEMU_VM_RELAY"
+const Env = "GROUNDFOG_VM_RELAY"
 
 // Decision says whether an Instance uses the relay, and why.
 type Decision struct {
@@ -42,7 +42,7 @@ type Decision struct {
 	// VM: the runtime is a VM runtime, whose networks the host cannot
 	// route into.
 	VM bool
-	// Forced: GCPEMU_VM_RELAY decided On, not the runtime.
+	// Forced: GROUNDFOG_VM_RELAY decided On, not the runtime.
 	Forced bool
 	Reason string
 }
@@ -89,7 +89,7 @@ func HostHolder(addr netip.Addr) ([]string, error) {
 }
 
 // Decide chooses: never when the emulator runs in a container (ADR 0003),
-// since it is already on every network; otherwise as GCPEMU_VM_RELAY says;
+// since it is already on every network; otherwise as GROUNDFOG_VM_RELAY says;
 // otherwise on a VM runtime. On a goos other than Linux every runtime is
 // one (ADR 0056). On Linux it is one when it says it is Docker Desktop or
 // rootless, or when the bridge it reports for network n does not hold n's
@@ -279,7 +279,7 @@ func start(ctx context.Context, rt *runtime.Manager, o Options) (*Relay, error) 
 		Entrypoint: []string{agent.ContainerPath},
 		Env:        []string{agent.EnvVar + "=" + agentName},
 		Labels:     rt.Labels("core", "vmrelay", "relay"),
-		Hostname:   "gcpemu-vmrelay",
+		Hostname:   "groundfog-vmrelay",
 		Networks:   []runtime.Attachment{{Network: o.External}},
 		Ports:      []runtime.Port{{HostIP: "127.0.0.1", ContainerPort: ControlPort}},
 		Init:       true,

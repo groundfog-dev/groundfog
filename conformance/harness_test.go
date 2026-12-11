@@ -36,18 +36,18 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/escapeguard"
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/escapeguard"
+	"groundfog.dev/internal/project"
 )
 
 const (
-	recordEnv  = "GCPEMU_CONFORMANCE_RECORD"
-	projectEnv = "GCPEMU_CONFORMANCE_PROJECT"
+	recordEnv  = "GROUNDFOG_CONFORMANCE_RECORD"
+	projectEnv = "GROUNDFOG_CONFORMANCE_PROJECT"
 	// labelKey labels every resource whose API takes labels; its value is
 	// the run's suffix, which dates it for the sweeper.
-	labelKey = "gcpemu-conformance"
+	labelKey = "groundfog-conformance"
 	// emuProject is the project in compare mode. It must not be a string
 	// the tests send for themselves, such as labelKey: the normaliser
 	// replaces it everywhere with <project>.
@@ -113,7 +113,7 @@ var gcpOnce struct {
 	err  error
 }
 
-// gcpTarget is the project GCPEMU_CONFORMANCE_PROJECT names, reached with
+// gcpTarget is the project GROUNDFOG_CONFORMANCE_PROJECT names, reached with
 // Application Default Credentials.
 func gcpTarget(t testing.TB) *target {
 	t.Helper()
@@ -156,8 +156,8 @@ type mode struct {
 }
 
 // envMode is the mode `just conformance` and `just conformance-record`
-// select: compare against the emulator, or with GCPEMU_CONFORMANCE_RECORD=1
-// record against GCPEMU_CONFORMANCE_PROJECT.
+// select: compare against the emulator, or with GROUNDFOG_CONFORMANCE_RECORD=1
+// record against GROUNDFOG_CONFORMANCE_PROJECT.
 func envMode() mode {
 	m := mode{dir: "testdata", target: emulatorTarget, report: reportMismatches}
 	if os.Getenv(recordEnv) == "1" {
@@ -231,8 +231,8 @@ func begin(t testing.TB, m mode, product, name string, opts ...Option) *conn {
 // Project is the target's project ID.
 func (c *conn) Project() string { return c.target.project }
 
-// Name is a resource name unique to this run: gcpemu-<suffix>-base.
-func (c *conn) Name(base string) string { return "gcpemu-" + c.suffix + "-" + base }
+// Name is a resource name unique to this run: groundfog-<suffix>-base.
+func (c *conn) Name(base string) string { return "groundfog-" + c.suffix + "-" + base }
 
 // Labels are the labels of every resource whose API takes them.
 func (c *conn) Labels() map[string]string { return map[string]string{labelKey: c.suffix} }

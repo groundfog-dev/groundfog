@@ -8,7 +8,7 @@ process.on('unhandledRejection', () => {});
 
 (async () => {
   try {
-    const [t] = await new PubSub({projectId, universeDomain: 'gcpemu.invalid'})
+    const [t] = await new PubSub({projectId, universeDomain: 'groundfog.invalid'})
       .createTopic(`node-mtls-${suffix}`, {timeout: 10000, maxRetries: 0});
     console.log('pubsub-no-override OK', t.name);
   } catch (e) {

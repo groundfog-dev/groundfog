@@ -6,11 +6,11 @@ import (
 	"net"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/edgeagent"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/published"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/services/gke"
+	"groundfog.dev/internal/edgeagent"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/published"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/services/gke"
 )
 
 // JoinSubnetwork starts the edge if needed and attaches it to subnetwork's

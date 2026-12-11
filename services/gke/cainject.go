@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/internal/trust"
-	"github.com/linuxuser586/gcpemu/internal/workload"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/internal/trust"
+	"groundfog.dev/internal/workload"
 )
 
 // CA injection into pods (FR-INT-007, Section 7.4).
@@ -25,14 +25,14 @@ import (
 // (https://<services gateway>:<frontend port>/container/_emu/hooks/...;
 // the frontend's no-SNI certificate covers the host's IP addresses and
 // the caBundle is the instance CA). For each pod created outside
-// kube-system and not opted out with the label gcpemu.dev/inject=disabled
+// kube-system and not opted out with the label groundfog.dev/inject=disabled
 // (on the namespace or the pod) it:
 //
-//   - ensures a ConfigMap "gcpemu-ca-bundle" in the pod's namespace with
+//   - ensures a ConfigMap "groundfog-ca-bundle" in the pod's namespace with
 //     the Public roots plus the Instance CA (a ConfigMap rather
 //     than a hostPath volume keeps pods admissible under Pod Security
 //     "baseline" and "restricted");
-//   - mounts it at /etc/gcpemu/certs and, file-wise, over
+//   - mounts it at /etc/groundfog/certs and, file-wise, over
 //     /etc/ssl/certs/ca-certificates.crt (unless the container already
 //     mounts something there);
 //   - sets SSL_CERT_FILE (Go, OpenSSL), REQUESTS_CA_BUNDLE (Python
@@ -40,7 +40,7 @@ import (
 //     GCE_METADATA_HOST=169.254.169.254 (see metadataHostEnv), unless the
 //     container sets them.
 //
-// A pod labelled gcpemu.dev/googleapis=real (a builder such as BuildKit,
+// A pod labelled groundfog.dev/googleapis=real (a builder such as BuildKit,
 // whose build containers are started by the pod and never get the CA)
 // also gets dnsPolicy None and a dnsConfig naming the node's googleapis
 // resolver (googleAPIsDNSIP, nodeagent.go), which resolves *.googleapis.com
@@ -59,15 +59,15 @@ import (
 // call back into the API server they are admitting for.
 
 const (
-	caInjectorName   = "gcpemu-ca-injector"
-	caBundleName     = "gcpemu-ca-bundle"
+	caInjectorName   = "groundfog-ca-injector"
+	caBundleName     = "groundfog-ca-bundle"
 	caBundleKey      = workload.CABundleKey
 	caBundleDir      = workload.CABundleDir
 	caBundlePath     = workload.CABundlePath
 	systemBundlePath = workload.SystemBundlePath
-	injectLabel      = "gcpemu.dev/inject"
+	injectLabel      = "groundfog.dev/inject"
 	// googleAPIsLabel=googleAPIsReal gives a pod real Google APIs (see above).
-	googleAPIsLabel = "gcpemu.dev/googleapis"
+	googleAPIsLabel = "groundfog.dev/googleapis"
 	googleAPIsReal  = "real"
 	dnsPolicyNone   = "None"
 	clusterDomain   = "cluster.local"
@@ -127,10 +127,10 @@ func caInjectorConfig(url string, caPEM []byte) map[string]any {
 		"kind":       "MutatingWebhookConfiguration",
 		"metadata": map[string]any{
 			"name":   caInjectorName,
-			"labels": map[string]string{"app.kubernetes.io/managed-by": "gcpemu"},
+			"labels": map[string]string{"app.kubernetes.io/managed-by": "groundfog"},
 		},
 		"webhooks": []map[string]any{{
-			"name":                    "ca-injector.gcpemu.dev",
+			"name":                    "ca-injector.groundfog.dev",
 			"admissionReviewVersions": []string{"v1"},
 			"sideEffects":             "NoneOnDryRun",
 			"failurePolicy":           "Fail",
@@ -363,7 +363,7 @@ func containerPatch(base string, c admitContainer) []patchOp {
 	for _, m := range c.VolumeMounts {
 		taken[strings.TrimSuffix(m.MountPath, "/")] = true
 	}
-	ownDir := !taken[caBundleDir] && !taken["/etc/gcpemu"]
+	ownDir := !taken[caBundleDir] && !taken["/etc/groundfog"]
 	var mounts []any
 	if ownDir {
 		mounts = append(mounts, map[string]any{"name": caBundleName, "mountPath": caBundleDir, "readOnly": true})
@@ -427,7 +427,7 @@ func caBundle(ca []byte) []byte {
 
 // bundleRefusal is the status refusing a pod in namespace ns whose CA
 // bundle ConfigMap could not be ensured, for err. kubectl and the pod's
-// controller show Message after `admission webhook "ca-injector.gcpemu.dev"
+// controller show Message after `admission webhook "ca-injector.groundfog.dev"
 // denied the request: `.
 func bundleRefusal(ns string, err error) *admissionStatus {
 	return &admissionStatus{
@@ -496,7 +496,7 @@ func applyCABundle(ctx context.Context, kc *kubeClient, ns, want string) error {
 	case isKubeNotFound(err):
 		err = kc.do(ctx, http.MethodPost, path, "", map[string]any{
 			"apiVersion": "v1", "kind": "ConfigMap",
-			"metadata": map[string]any{"name": caBundleName, "labels": map[string]string{"app.kubernetes.io/managed-by": "gcpemu"}},
+			"metadata": map[string]any{"name": caBundleName, "labels": map[string]string{"app.kubernetes.io/managed-by": "groundfog"}},
 			"data":     map[string]string{caBundleKey: want},
 		}, nil)
 		var ke *kubeError

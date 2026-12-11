@@ -17,7 +17,7 @@ import (
 	"go.yaml.in/yaml/v3"
 	"google.golang.org/protobuf/types/known/durationpb"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"groundfog.dev/internal/apierr"
 )
 
 // Cluster add-ons that follow cluster settings. reconcileAddons installs
@@ -50,7 +50,7 @@ import (
 var addonFS embed.FS
 
 const (
-	addonLabel       = "gcpemu.dev/addon"
+	addonLabel       = "groundfog.dev/addon"
 	gatewayAPIAddon  = "gateway-api"
 	gatewayAPIVer    = "v1.5.1"
 	defaultRotation  = 2 * time.Minute

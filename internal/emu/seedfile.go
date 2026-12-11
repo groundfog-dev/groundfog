@@ -12,7 +12,7 @@ import (
 // ErrUploadedSeedFile refuses a file named by an uploaded seed file. An
 // upload has no directory of its own, and the Instance's directory it
 // used to resolve against holds the Admin token (ADR 0102).
-var ErrUploadedSeedFile = errors.New("an uploaded seed file can't name files; start gcpemu with --seed FILE, or POST /_emu/v1/seed?path=FILE, so that its paths resolve inside its directory")
+var ErrUploadedSeedFile = errors.New("an uploaded seed file can't name files; start groundfog with --seed FILE, or POST /_emu/v1/seed?path=FILE, so that its paths resolve inside its directory")
 
 // A seed file is Untrusted input: it may come from a repository someone
 // else wrote. So every path it names resolves inside baseDir, the seed

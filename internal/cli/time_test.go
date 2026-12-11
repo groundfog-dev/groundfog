@@ -43,7 +43,7 @@ func TestTimeShowAndReset(t *testing.T) {
 	} {
 		t.Run(tt.cmd, func(t *testing.T) {
 			gw, requests := clockAPIGateway(t)
-			out, err := gcpemu(t, "--data-dir", dataDir(t, gw), "time", tt.cmd)
+			out, err := groundfog(t, "--data-dir", dataDir(t, gw), "time", tt.cmd)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -60,7 +60,7 @@ func TestTimeShowAndReset(t *testing.T) {
 // TestTimeResetHelpSaysWhatStaysDone is #1172: the help says a reset only
 // moves the clock, and points at snapshots to undo what an advance did.
 func TestTimeResetHelpSaysWhatStaysDone(t *testing.T) {
-	out, err := gcpemu(t, "time", "reset", "--help")
+	out, err := groundfog(t, "time", "reset", "--help")
 	if err != nil {
 		t.Fatal(err)
 	}

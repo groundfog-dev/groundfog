@@ -8,15 +8,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/project"
 )
 
 // GCE-compatible metadata server (FR-IAM-008).
 
 // DefaultProjectID is the project the metadata server reports when neither
-// GCPEMU_DEFAULT_PROJECT nor the seed sets one.
-const DefaultProjectID = "gcpemu-project"
+// GROUNDFOG_DEFAULT_PROJECT nor the seed sets one.
+const DefaultProjectID = "groundfog-project"
 
 const defaultZone = "us-central1-a"
 
@@ -43,7 +43,7 @@ type MetadataIdentity struct {
 	// Attributes are extra instance attributes (e.g. cluster-name).
 	Attributes map[string]string
 	// Universe is the universe domain, by default the Invalid universe
-	// that `gcpemu env` gives host processes. Callers that reach the
+	// that `groundfog env` gives host processes. Callers that reach the
 	// Instance through the Google front end, as GKE pods do, need
 	// GoogleUniverse.
 	Universe string
@@ -282,8 +282,8 @@ func (s *Service) metadataTree(id MetadataIdentity) map[string]any {
 		},
 		"instance": map[string]any{
 			"id":           strconv.FormatInt(project.Number("instance:"+id.Project+"/"+id.Email)*10_000_000, 10),
-			"name":         "gcpemu",
-			"hostname":     "gcpemu.c." + id.Project + ".internal",
+			"name":         "groundfog",
+			"hostname":     "groundfog.c." + id.Project + ".internal",
 			"zone":         "projects/" + num + "/zones/" + id.Zone,
 			"region":       "projects/" + num + "/regions/" + region,
 			"machine-type": "projects/" + num + "/machineTypes/e2-standard-4",

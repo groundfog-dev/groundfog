@@ -184,7 +184,7 @@ test('a page whose bundle loaded clears the reload count, even if its stylesheet
   expect(failed).toBe(true)
   expect(documents(requests)).toHaveLength(2)
   expect(
-    await page.evaluate(() => sessionStorage.getItem('gcpemu.boot:/console/pubsub')),
+    await page.evaluate(() => sessionStorage.getItem('groundfog.boot:/console/pubsub')),
   ).toBeNull()
 })
 

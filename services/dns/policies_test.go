@@ -6,8 +6,8 @@ import (
 	mdns "github.com/miekg/dns"
 	dnsv1 "google.golang.org/api/dns/v1"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
 )
 
 func TestPolicies(t *testing.T) {

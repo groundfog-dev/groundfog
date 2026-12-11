@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
 )
 
 func status(t *testing.T, method, url, body string) (int, string) {

@@ -1,6 +1,6 @@
 package secrets
 
-import "github.com/linuxuser586/gcpemu/internal/emu"
+import "groundfog.dev/internal/emu"
 
 // HoldSweep blocks sweeps until release is called, as a sweep in flight
 // does (exported to the external tests).

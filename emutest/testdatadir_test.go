@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/runtime"
 )
 
 // TestWithTestDataDirRemovesObjects: a Persistent Instance in a dir the

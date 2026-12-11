@@ -62,7 +62,7 @@ func TestNetworkPoolFallback(t *testing.T) {
 	c := &Client{http: srv.Client(), base: srv.URL + "/" + apiVersion, Endpoint: srv.URL}
 	ctx := context.Background()
 	for range 3 {
-		if _, err := c.CreateNetwork(ctx, NetworkSpec{Name: "gcpemu-x-ext"}); err != nil {
+		if _, err := c.CreateNetwork(ctx, NetworkSpec{Name: "groundfog-x-ext"}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -195,19 +195,19 @@ func TestPinnedNetworkProbeName(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	labels := map[string]string{"gcpemu.instance": "i1"}
-	if _, err := cl.CreateNetwork(context.Background(), NetworkSpec{Name: "gcpemu-i1-svc", Labels: labels, Pin: true}); err != nil {
+	labels := map[string]string{"groundfog.instance": "i1"}
+	if _, err := cl.CreateNetwork(context.Background(), NetworkSpec{Name: "groundfog-i1-svc", Labels: labels, Pin: true}); err != nil {
 		t.Fatal(err)
 	}
 	if len(creates) != 2 {
 		t.Fatalf("creates = %+v; want a probe and the real network", creates)
 	}
 	probe, pinned := creates[0], creates[1]
-	if probe.name == "gcpemu-i1-svc" || !strings.HasPrefix(probe.name, "gcpemu-i1-svc-probe-") || probe.labels["gcpemu.instance"] != "i1" {
+	if probe.name == "groundfog-i1-svc" || !strings.HasPrefix(probe.name, "groundfog-i1-svc-probe-") || probe.labels["groundfog.instance"] != "i1" {
 		t.Errorf("probe = %+v; want its own name and the real network's labels", probe)
 	}
-	if pinned.name != "gcpemu-i1-svc" || pinned.subnet != "172.18.0.0/16" {
-		t.Errorf("pinned = %+v; want gcpemu-i1-svc on 172.18.0.0/16", pinned)
+	if pinned.name != "groundfog-i1-svc" || pinned.subnet != "172.18.0.0/16" {
+		t.Errorf("pinned = %+v; want groundfog-i1-svc on 172.18.0.0/16", pinned)
 	}
 }
 
@@ -264,11 +264,11 @@ func TestPinnedNetworkFallbackProbe(t *testing.T) {
 		t.Fatal(err)
 	}
 	cl.self = "self1"
-	if _, err := cl.CreateNetwork(context.Background(), NetworkSpec{Name: "gcpemu-i1-svc", Pin: true}); err != nil {
+	if _, err := cl.CreateNetwork(context.Background(), NetworkSpec{Name: "groundfog-i1-svc", Pin: true}); err != nil {
 		t.Fatal(err)
 	}
-	if len(connects) != 1 || connects[0] != "gcpemu-i1-svc" {
-		t.Errorf("connects = %q; want the emulator on gcpemu-i1-svc once, never on the probe", connects)
+	if len(connects) != 1 || connects[0] != "groundfog-i1-svc" {
+		t.Errorf("connects = %q; want the emulator on groundfog-i1-svc once, never on the probe", connects)
 	}
 }
 
@@ -331,7 +331,7 @@ func TestPinnedNetworkProbeRemovedOnError(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := cl.CreateNetwork(ctx, NetworkSpec{Name: "gcpemu-i1-svc", Pin: true}); err == nil {
+			if _, err := cl.CreateNetwork(ctx, NetworkSpec{Name: "groundfog-i1-svc", Pin: true}); err == nil {
 				t.Fatal("CreateNetwork succeeded; want the probe's error")
 			}
 			mu.Lock()

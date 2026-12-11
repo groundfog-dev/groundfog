@@ -12,7 +12,7 @@ import (
 	mdns "github.com/miekg/dns"
 	dnsv1 "google.golang.org/api/dns/v1"
 
-	"github.com/linuxuser586/gcpemu/emutest"
+	"groundfog.dev/emutest"
 )
 
 // signedZone creates a public zone with DNSSEC on and nonExistence ne

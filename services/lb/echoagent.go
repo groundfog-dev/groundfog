@@ -11,7 +11,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
+	"groundfog.dev/internal/agent"
 )
 
 // The "lb-echo" agent is a diagnostic HTTP(S) backend for load balancer

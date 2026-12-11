@@ -16,9 +16,9 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/clock"
-	"github.com/linuxuser586/gcpemu/services/cdn"
-	"github.com/linuxuser586/gcpemu/services/lb/urlmap"
+	"groundfog.dev/internal/clock"
+	"groundfog.dev/services/cdn"
+	"groundfog.dev/services/lb/urlmap"
 )
 
 // The request pipeline of a frontend: TLS termination with SNI/certificate

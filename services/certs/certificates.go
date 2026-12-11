@@ -16,11 +16,11 @@ import (
 	mdns "github.com/miekg/dns"
 	cmv1 "google.golang.org/api/certificatemanager/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/inflight"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/ca"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/inflight"
+	"groundfog.dev/internal/store"
 )
 
 // Certificates (FR-LB-004): self-managed certificates are validated and
@@ -382,7 +382,7 @@ func (s *Service) reconcileCert(ctx context.Context, name string) bool {
 	upd := clone(o)
 	var newRec *keyRecord
 	if authorized {
-		cert, err := s.env.CA.Issue(ca.Leaf{DNSNames: m.Domains, Client: c.Scope == "CLIENT_AUTH", Organization: "gcpemu"})
+		cert, err := s.env.CA.Issue(ca.Leaf{DNSNames: m.Domains, Client: c.Scope == "CLIENT_AUTH", Organization: "groundfog"})
 		if err != nil {
 			s.env.Log.Error("certs: issue managed certificate", "certificate", name, "err", err)
 			return false

@@ -14,8 +14,8 @@ import (
 	crmv1 "google.golang.org/api/cloudresourcemanager/v1"
 	"google.golang.org/api/option"
 
-	"github.com/linuxuser586/gcpemu/internal/project"
-	"github.com/linuxuser586/gcpemu/services/iam"
+	"groundfog.dev/internal/project"
+	"groundfog.dev/services/iam"
 )
 
 // TestMetadataServer covers FR-IAM-008 with the official metadata client
@@ -46,7 +46,7 @@ func TestMetadataServer(t *testing.T) {
 	if err != nil || email != num+"-compute@developer.gserviceaccount.com" {
 		t.Fatalf("email: %q %v", email, err)
 	}
-	if ud, err := c.GetWithContext(ctx, "universe/universe-domain"); err != nil || ud != "gcpemu.invalid" {
+	if ud, err := c.GetWithContext(ctx, "universe/universe-domain"); err != nil || ud != "groundfog.invalid" {
 		t.Fatalf("universe domain: %q %v", ud, err)
 	}
 	idt, err := c.GetWithContext(ctx, "instance/service-accounts/default/identity?audience=https://x.example&format=full")

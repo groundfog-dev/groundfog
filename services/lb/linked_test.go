@@ -14,9 +14,9 @@ import (
 	computev1 "google.golang.org/api/compute/v1"
 	"google.golang.org/api/option"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/services/lb"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/services/lb"
 )
 
 // startLinkable starts an instance serving the link protocol on loopback,
@@ -91,7 +91,7 @@ func delegateTo(t *testing.T, front, linked *env) {
 
 // TestFrontEnvReachesLinkedRule: a forwarding rule of a Project delegated
 // to an Instance with --lb-bind gets its variables in the front Instance's
-// `gcpemu env`, at the --lb-bind address, where a client on the front
+// `groundfog env`, at the --lb-bind address, where a client on the front
 // Instance's machine reaches it (#715).
 func TestFrontEnvReachesLinkedRule(t *testing.T) {
 	if c, err := net.DialTimeout("tcp", "127.0.0.1:8080", time.Second); err == nil {
@@ -104,9 +104,9 @@ func TestFrontEnvReachesLinkedRule(t *testing.T) {
 	delegateTo(t, laptop, office)
 
 	vars := laptop.inst.EnvVars()
-	addr := vars["GCPEMU_LB_"+strings.ToUpper(strings.ReplaceAll(proj, "-", "_"))+"_GLOBAL_WEB"]
-	if addr != "127.0.0.1:8080" || vars["GCPEMU_LB_WEB"] != addr {
-		t.Fatalf("the laptop's variables name web at %q, GCPEMU_LB_WEB=%q; want the office's --lb-bind 127.0.0.1:8080", addr, vars["GCPEMU_LB_WEB"])
+	addr := vars["GROUNDFOG_LB_"+strings.ToUpper(strings.ReplaceAll(proj, "-", "_"))+"_GLOBAL_WEB"]
+	if addr != "127.0.0.1:8080" || vars["GROUNDFOG_LB_WEB"] != addr {
+		t.Fatalf("the laptop's variables name web at %q, GROUNDFOG_LB_WEB=%q; want the office's --lb-bind 127.0.0.1:8080", addr, vars["GROUNDFOG_LB_WEB"])
 	}
 	cl := &http.Client{Timeout: 10 * time.Second}
 	if resp, body := get(t, cl, "http://"+addr+"/hello"); resp.StatusCode != 200 || !strings.HasSuffix(body, "/hello") {

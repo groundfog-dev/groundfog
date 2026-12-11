@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/netplane"
+	"groundfog.dev/internal/netplane"
 )
 
-var testExt = netplane.Net{Name: "gcpemu-x-ext", Subnet: "172.25.0.0/16", Gateway: "172.25.0.1"}
+var testExt = netplane.Net{Name: "groundfog-x-ext", Subnet: "172.25.0.0/16", Gateway: "172.25.0.1"}
 
 var errInUse = errors.New("Error response from daemon: failed to set up container networking: Address already in use")
 

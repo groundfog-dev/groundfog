@@ -13,11 +13,11 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/clock"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/reqlog"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/clock"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/reqlog"
+	"groundfog.dev/internal/store"
 )
 
 const (
@@ -54,7 +54,7 @@ func natTestService(t *testing.T, logCfg *computev1.RouterNatLogConfig) (*Servic
 				return err
 			}
 			if err := store.PutJSON(tx, nsVPCNets, path, &vpcNet{
-				Name: "gcpemu-" + sn.name, Subnet: sn.cidr, Range: sn.cidr, Network: tNet, Region: sn.region, Subnetwork: path,
+				Name: "groundfog-" + sn.name, Subnet: sn.cidr, Range: sn.cidr, Network: tNet, Region: sn.region, Subnetwork: path,
 			}); err != nil {
 				return err
 			}
@@ -72,10 +72,10 @@ func natTestService(t *testing.T, logCfg *computev1.RouterNatLogConfig) (*Servic
 			return err
 		}
 		vm := "projects/p/zones/us-central1-a/instances/vm-1"
-		if err := tx.Put(nsIPAlloc, "gcpemu-nodes/ip/10.0.0.2", []byte(vm)); err != nil {
+		if err := tx.Put(nsIPAlloc, "groundfog-nodes/ip/10.0.0.2", []byte(vm)); err != nil {
 			return err
 		}
-		return tx.Put(nsIPAlloc, "gcpemu-nodes/owner/"+vm, []byte("10.0.0.2"))
+		return tx.Put(nsIPAlloc, "groundfog-nodes/owner/"+vm, []byte("10.0.0.2"))
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -224,7 +224,7 @@ func TestNatSinkSwitch(t *testing.T) {
 	s.env.Config.NATSinkResponse = "418:offline"
 	s.egress = map[string]*egressProxy{}
 	g := &egressProxy{s: s, network: tNet, extIP: "172.22.0.2", extGW: "172.22.0.1"}
-	redirect := "-A GCPEMU-PRE -s 10.0.0.0/24 -p tcp -j REDIRECT --to-ports 15001\n"
+	redirect := "-A GROUNDFOG-PRE -s 10.0.0.0/24 -p tcp -j REDIRECT --to-ports 15001\n"
 	rules := func() string {
 		r, err := s.natRules(g, s.netsOf(tNet))
 		if err != nil {
@@ -274,8 +274,8 @@ func TestNatRulesPublicRoutes(t *testing.T) {
 	}
 	r := rules()
 	route := "ip route replace 34.120.0.5/32 via 172.22.0.9 proto 245\n"
-	exempt := strings.Index(r, "-A GCPEMU-PRE -s 10.0.0.0/24 -d 34.120.0.5/32 -j RETURN\n")
-	redirect := strings.Index(r, "-A GCPEMU-PRE -s 10.0.0.0/24 -p tcp -j REDIRECT")
+	exempt := strings.Index(r, "-A GROUNDFOG-PRE -s 10.0.0.0/24 -d 34.120.0.5/32 -j RETURN\n")
+	redirect := strings.Index(r, "-A GROUNDFOG-PRE -s 10.0.0.0/24 -p tcp -j REDIRECT")
 	if !strings.Contains(r, route) || exempt < 0 || redirect < exempt {
 		t.Fatalf("public routes:\n%s", r)
 	}
@@ -287,8 +287,8 @@ func TestNatRulesPublicRoutes(t *testing.T) {
 	}
 	r = rules()
 	route = "ip route replace unreachable 34.120.0.5/32 proto 245\n"
-	exempt = strings.Index(r, "-A GCPEMU-PRE -s 10.0.0.0/24 -d 34.120.0.5/32 -j RETURN\n")
-	redirect = strings.Index(r, "-A GCPEMU-PRE -s 10.0.0.0/24 -p tcp -j REDIRECT")
+	exempt = strings.Index(r, "-A GROUNDFOG-PRE -s 10.0.0.0/24 -d 34.120.0.5/32 -j RETURN\n")
+	redirect = strings.Index(r, "-A GROUNDFOG-PRE -s 10.0.0.0/24 -p tcp -j REDIRECT")
 	if !strings.Contains(r, route) || exempt < 0 || redirect < exempt {
 		t.Fatalf("unreachable public routes:\n%s", r)
 	}
@@ -300,7 +300,7 @@ func TestNatRulesPublicRoutes(t *testing.T) {
 	}
 }
 
-// TestNatRulesDropChain: refused egress goes through GCPEMU-DROP, which
+// TestNatRulesDropChain: refused egress goes through GROUNDFOG-DROP, which
 // NFLOGs new connections for the agent before dropping or rejecting.
 func TestNatRulesDropChain(t *testing.T) {
 	for _, reject := range []bool{false, true} {
@@ -311,19 +311,19 @@ func TestNatRulesDropChain(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		accept := strings.Index(rules, "-A GCPEMU-FWD -s 10.0.0.0/24 -o $EXT -j ACCEPT\n")
-		jump := strings.Index(rules, "-A GCPEMU-FWD -o $EXT -j GCPEMU-DROP\n")
+		accept := strings.Index(rules, "-A GROUNDFOG-FWD -s 10.0.0.0/24 -o $EXT -j ACCEPT\n")
+		jump := strings.Index(rules, "-A GROUNDFOG-FWD -o $EXT -j GROUNDFOG-DROP\n")
 		if accept < 0 || jump < accept || strings.Contains(rules, "-s 10.0.1.0/24 -o $EXT -j ACCEPT") {
 			t.Fatalf("reject=%v: coverage/drop order:\n%s", reject, rules)
 		}
-		final := "-A GCPEMU-DROP -j DROP\n"
+		final := "-A GROUNDFOG-DROP -j DROP\n"
 		if reject {
-			final = "-A GCPEMU-DROP -j REJECT --reject-with icmp-net-unreachable\n"
+			final = "-A GROUNDFOG-DROP -j REJECT --reject-with icmp-net-unreachable\n"
 		}
-		if !strings.Contains(rules, final) || !strings.Contains(rules, ":GCPEMU-DROP - [0:0]\n") || !strings.Contains(rules, "-F GCPEMU-DROP\n") {
+		if !strings.Contains(rules, final) || !strings.Contains(rules, ":GROUNDFOG-DROP - [0:0]\n") || !strings.Contains(rules, "-F GROUNDFOG-DROP\n") {
 			t.Fatalf("reject=%v: drop chain:\n%s", reject, rules)
 		}
-		if !strings.Contains(rules, "\niptables -I GCPEMU-DROP -m conntrack --ctstate NEW -j NFLOG --nflog-group 15 2>/dev/null || ") {
+		if !strings.Contains(rules, "\niptables -I GROUNDFOG-DROP -m conntrack --ctstate NEW -j NFLOG --nflog-group 15 2>/dev/null || ") {
 			t.Fatalf("reject=%v: NFLOG rule:\n%s", reject, rules)
 		}
 	}
@@ -333,7 +333,7 @@ func TestNatRulesDropChain(t *testing.T) {
 func nflogPacketMsg(payload []byte) []byte {
 	var attrs []byte
 	attrs = appendAttr(attrs, 1, []byte{0x08, 0x00, 4, 0}) // NFULA_PACKET_HDR
-	attrs = appendAttr(attrs, 10, []byte("gcpemu\x00"))    // NFULA_PREFIX
+	attrs = appendAttr(attrs, 10, []byte("groundfog\x00")) // NFULA_PREFIX
 	attrs = appendAttr(attrs, nfulaPayload, payload)
 	b := make([]byte, nlmsgHdrLen+4)
 	binary.NativeEndian.PutUint16(b[4:], nfnlSubsysULOG<<8|nfulnlMsgPacket)

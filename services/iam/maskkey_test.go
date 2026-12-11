@@ -10,7 +10,7 @@ import (
 
 	iamv1 "google.golang.org/api/iam/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/project"
 )
 
 // providerWithMapping creates an OIDC provider whose attributeMapping holds

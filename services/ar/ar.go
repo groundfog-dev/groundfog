@@ -52,7 +52,7 @@
 // remaining manifest uses, and blob files go once nothing in the registry
 // refers to them. A periodic pass (cleanup.go) frees links that no
 // manifest uses after a grace period on the Emulator clock, and abandoned
-// uploads; in a Deterministic Instance it runs only on `gcpemu time
+// uploads; in a Deterministic Instance it runs only on `groundfog time
 // advance`.
 //
 // # Registry auth (FR-AR-003)
@@ -83,12 +83,12 @@ import (
 	"cloud.google.com/go/artifactregistry/apiv1/artifactregistrypb"
 	"google.golang.org/genproto/googleapis/cloud/location"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/internal/httpserver"
-	"github.com/linuxuser586/gcpemu/internal/inflight"
-	"github.com/linuxuser586/gcpemu/internal/lro"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/internal/httpserver"
+	"groundfog.dev/internal/inflight"
+	"groundfog.dev/internal/lro"
+	"groundfog.dev/internal/store"
 )
 
 // Service is the Artifact Registry service module.
@@ -382,7 +382,7 @@ func (s *Service) EnvVars(gw string, endpoints map[string]string) map[string]str
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_ARTIFACTREGISTRY": "http://" + gw + "/artifactregistry/",
 	}
 	if reg := endpoints["ar"]; reg != "" {
-		out["GCPEMU_REGISTRY"] = reg
+		out["GROUNDFOG_REGISTRY"] = reg
 	}
 	return out
 }

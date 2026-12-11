@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/loopback"
-	"github.com/linuxuser586/gcpemu/internal/porttest"
+	"groundfog.dev/internal/loopback"
+	"groundfog.dev/internal/porttest"
 )
 
 // checkPort reports a named port free on both families, fails one held on

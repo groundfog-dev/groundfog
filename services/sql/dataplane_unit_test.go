@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/runtime"
 )
 
 // The runtime says "Address already in use" both for a taken container
@@ -16,7 +16,7 @@ func TestHostPortTaken(t *testing.T) {
 		want bool
 	}{
 		{"failed to set up container networking: Address already in use", false},
-		{"driver failed programming external connectivity on endpoint gcpemu-x-sql: Error starting userland proxy: listen tcp4 127.0.0.1:41234: bind: address already in use", true},
+		{"driver failed programming external connectivity on endpoint groundfog-x-sql: Error starting userland proxy: listen tcp4 127.0.0.1:41234: bind: address already in use", true},
 		{"rootlessport listen tcp 127.0.0.1:41234: bind: address already in use", true},
 		// Another port on the same address is not the Cloud SQL instance's.
 		{"listen tcp4 127.0.0.1:412345: bind: address already in use", false},
@@ -35,7 +35,7 @@ func TestHostPortTaken(t *testing.T) {
 func TestNextPublicIP(t *testing.T) {
 	const ip, subnet, inst = "172.21.0.3", "172.21.0.0/16", "i1"
 	ours := runtime.Container{ID: "n", Name: "gke-node", Labels: map[string]string{runtime.LabelInstance: inst}}
-	other := runtime.Container{ID: "o", Name: "gcpemu-i2-x", Labels: map[string]string{runtime.LabelInstance: "i2"}}
+	other := runtime.Container{ID: "o", Name: "groundfog-i2-x", Labels: map[string]string{runtime.LabelInstance: "i2"}}
 	stranger := runtime.Container{ID: "s", Name: "by-hand"}
 	for _, c := range []struct {
 		name    string

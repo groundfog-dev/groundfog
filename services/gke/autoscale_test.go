@@ -8,7 +8,7 @@ import (
 
 	"cloud.google.com/go/container/apiv1/containerpb"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // TestScalePodRequests is the size FR-GKE-015's node provisioning gives a

@@ -22,7 +22,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/google/go-containerregistry/pkg/v1/types"
 
-	"github.com/linuxuser586/gcpemu/internal/netplane"
+	"groundfog.dev/internal/netplane"
 )
 
 func TestRegistryPushPullImage(t *testing.T) {

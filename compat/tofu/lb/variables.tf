@@ -1,5 +1,5 @@
 # Set by TestOpenTofu (compat/tofu_test.go), which also adds the provider
-# requirements and the `gcpemu tofu-provider` block.
+# requirements and the `groundfog tofu-provider` block.
 
 variable "project" {
   type = string

@@ -182,7 +182,7 @@ func genProtos(commit string, files []string, relax map[string][]string) ([]byte
 	if err != nil {
 		cache = os.TempDir()
 	}
-	f := &fetcher{commit: commit, dir: filepath.Join(cache, "gcpemu", "googleapis", commit)}
+	f := &fetcher{commit: commit, dir: filepath.Join(cache, "groundfog", "googleapis", commit)}
 	c := protocompile.Compiler{
 		Resolver: protocompile.WithStandardImports(&protocompile.SourceResolver{Accessor: f.open}),
 	}

@@ -10,9 +10,9 @@ import (
 
 	"cloud.google.com/go/container/apiv1/containerpb"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/services/gke"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/services/gke"
 )
 
 // TestServerKilledDuringCreateRestarts (#1239) kills a cluster's Cluster

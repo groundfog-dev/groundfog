@@ -28,15 +28,15 @@ const sweepAge = 24 * time.Hour
 
 // accountRE matches the account ID of a service account the suite made;
 // service accounts take no labels, so the name carries the suffix.
-var accountRE = regexp.MustCompile(`^gcpemu-([0-9a-z]{10})-`)
+var accountRE = regexp.MustCompile(`^groundfog-([0-9a-z]{10})-`)
 
 // TestSweep deletes what earlier record runs left in the project: every
-// resource labelled gcpemu-conformance, and every service account named
+// resource labelled groundfog-conformance, and every service account named
 // like the suite's, whose suffix dates it more than a day back. `task
 // conformance:record` runs it first; it skips in compare mode.
 func TestSweep(t *testing.T) {
 	if !envMode().record {
-		t.Skip("sweeps only in record mode, against GCPEMU_CONFORMANCE_PROJECT")
+		t.Skip("sweeps only in record mode, against GROUNDFOG_CONFORMANCE_PROJECT")
 	}
 	tg := gcpTarget(t)
 	ctx := context.Background()
@@ -63,7 +63,7 @@ func TestSweep(t *testing.T) {
 	} else {
 		defer cl.Close()
 		it := cl.Buckets(ctx, p)
-		it.Prefix = "gcpemu-"
+		it.Prefix = "groundfog-"
 		each(t, "buckets", it.Next, func(b *storage.BucketAttrs) {
 			if staleLabels(b.Labels) {
 				report("bucket "+b.Name, deleteBucket(ctx, cl.Bucket(b.Name)))

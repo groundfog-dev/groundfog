@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/instance"
+	"groundfog.dev/internal/instance"
 )
 
 // The parsers of the resolver-routes check run on any host: they read
@@ -22,7 +22,7 @@ import (
 func TestAddresses(t *testing.T) {
 	for _, tc := range []struct{ goos, out string }{
 		{"darwin", "name: www.prerelease.test\nip_address: 192.0.2.53\n\n"},
-		{"linux", "www.prerelease.test: 192.0.2.53                   -- link: gcpemu-dns0\n\n-- Information acquired via protocol DNS in 1.2ms.\n-- Data is authenticated: no; Data was acquired via local or encrypted transport: no\n-- Data from: network\n"},
+		{"linux", "www.prerelease.test: 192.0.2.53                   -- link: groundfog-dns0\n\n-- Information acquired via protocol DNS in 1.2ms.\n-- Data is authenticated: no; Data was acquired via local or encrypted transport: no\n-- Data from: network\n"},
 		{"windows", "192.0.2.53\r\n"},
 	} {
 		if got := addresses(tc.out); !slices.Equal(got, []string{"192.0.2.53"}) {
@@ -35,7 +35,7 @@ func TestAddresses(t *testing.T) {
 }
 
 func TestRoutesOwner(t *testing.T) {
-	refused := "Error: instance \"dev\" has the Resolver route for svc.cluster.local; run `gcpemu --instance dev dns uninstall --suffix svc.cluster.local` first\n"
+	refused := "Error: instance \"dev\" has the Resolver route for svc.cluster.local; run `groundfog --instance dev dns uninstall --suffix svc.cluster.local` first\n"
 	if got := routesOwner(refused); got != "dev" {
 		t.Errorf("routesOwner = %q, want dev", got)
 	}
@@ -45,7 +45,7 @@ func TestRoutesOwner(t *testing.T) {
 }
 
 // TestPort53InUse is #921: step 6's skip names the data dir and Instance
-// ID of a gcpemu Instance whose dns endpoint holds port 53, and otherwise
+// ID of a groundfog Instance whose dns endpoint holds port 53, and otherwise
 // says what it always has.
 func TestPort53InUse(t *testing.T) {
 	root := t.TempDir()
@@ -83,6 +83,6 @@ func TestPort53InUse(t *testing.T) {
 	}
 	const plain = "port 53 is in use on the host (ICS, Hyper-V or WSL's DNS proxy may hold it), and NRPT sends queries there: "
 	if msg := port53InUse(inUse, []string{other, dead}); msg != plain+inUse.Error() {
-		t.Errorf("skip message without a gcpemu holder = %q; want %q", msg, plain+inUse.Error())
+		t.Errorf("skip message without a groundfog holder = %q; want %q", msg, plain+inUse.Error())
 	}
 }

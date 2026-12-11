@@ -4,23 +4,23 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/internal/runtime"
 )
 
 var abandonedIDs = []instance.Abandoned{
 	{Tagged: instance.Tagged{ID: "aaa111", Dirs: []string{"/gone/default"},
-		Containers: []runtime.Container{{ID: "c1", Name: "gcpemu-aaa111-sql"}},
-		Networks:   []runtime.Network{{ID: "n1", Name: "gcpemu-aaa111-vpc"}, {ID: "n2", Name: "gcpemu-aaa111-psa"}},
-		Volumes:    []runtime.Volume{{Name: "gcpemu-aaa111-pgdata"}}}},
-	{Tagged: instance.Tagged{ID: "bbb222", Networks: []runtime.Network{{ID: "n3", Name: "gcpemu-bbb222-vpc"}}}, Unverified: true},
-	{Tagged: instance.Tagged{ID: "ccc333", Dirs: []string{"/tmp/gcpemu-test-1"},
-		Containers: []runtime.Container{{ID: "c2", Name: "gcpemu-ccc333-gfe", Running: true}}},
-		EndedTestDirs: []string{"/tmp/gcpemu-test-1"}},
+		Containers: []runtime.Container{{ID: "c1", Name: "groundfog-aaa111-sql"}},
+		Networks:   []runtime.Network{{ID: "n1", Name: "groundfog-aaa111-vpc"}, {ID: "n2", Name: "groundfog-aaa111-psa"}},
+		Volumes:    []runtime.Volume{{Name: "groundfog-aaa111-pgdata"}}}},
+	{Tagged: instance.Tagged{ID: "bbb222", Networks: []runtime.Network{{ID: "n3", Name: "groundfog-bbb222-vpc"}}}, Unverified: true},
+	{Tagged: instance.Tagged{ID: "ccc333", Dirs: []string{"/tmp/groundfog-test-1"},
+		Containers: []runtime.Container{{ID: "c2", Name: "groundfog-ccc333-gfe", Running: true}}},
+		EndedTestDirs: []string{"/tmp/groundfog-test-1"}},
 }
 
 // doctor WARNs about each Abandoned Instance ID with its counts, marks
-// legacy ones unverified and ended tests as such, and points to `gcpemu
+// legacy ones unverified and ended tests as such, and points to `groundfog
 // prune` (#192, #914).
 func TestCheckAbandoned(t *testing.T) {
 	var out strings.Builder
@@ -30,7 +30,7 @@ func TestCheckAbandoned(t *testing.T) {
 		"[WARN] abandoned Instance ID aaa111: 1 container(s), 2 network(s), 1 volume(s)",
 		"[WARN] abandoned Instance ID bbb222: 0 container(s), 1 network(s), 0 volume(s) (unverified",
 		"[WARN] abandoned Instance ID ccc333: 1 container(s), 0 network(s), 0 volume(s) (ended test)",
-		"gcpemu prune",
+		"groundfog prune",
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("missing %q in:\n%s", want, s)
@@ -66,13 +66,13 @@ func TestPrune(t *testing.T) {
 			t.Errorf("%s: pruned %v, err %v", tc.name, got, err)
 		}
 		for _, want := range []string{
-			"containers: gcpemu-aaa111-sql",
-			"networks:   gcpemu-aaa111-vpc, gcpemu-aaa111-psa",
-			"volumes:    gcpemu-aaa111-pgdata (their data is lost)",
+			"containers: groundfog-aaa111-sql",
+			"networks:   groundfog-aaa111-vpc, groundfog-aaa111-psa",
+			"volumes:    groundfog-aaa111-pgdata (their data is lost)",
 			"data dir:   /gone/default",
 			"unverified",
 			"Instance ID ccc333 (ended test)",
-			"Test data dir: /tmp/gcpemu-test-1 (its test has ended; removed too)",
+			"Test data dir: /tmp/groundfog-test-1 (its test has ended; removed too)",
 		} {
 			if !strings.Contains(s, want) {
 				t.Errorf("%s: missing %q in:\n%s", tc.name, want, s)

@@ -10,7 +10,7 @@ import (
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
 	"google.golang.org/protobuf/types/known/durationpb"
 
-	"github.com/linuxuser586/gcpemu/services/build"
+	"groundfog.dev/services/build"
 )
 
 // stopAt runs stop, once, when a Build reaches the checkpoint at, and

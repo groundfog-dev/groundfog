@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/netplane"
+	"groundfog.dev/internal/netplane"
 )
 
 // syncBuffer is a log destination safe for concurrent writes.

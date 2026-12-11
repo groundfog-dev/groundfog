@@ -39,7 +39,7 @@ export const usePrefs = create<Prefs>()(
       setCopyForm: (copyForm) => set({ copyForm }),
     }),
     {
-      name: 'gcpemu-console-prefs',
+      name: 'groundfog-console-prefs',
       storage: createJSONStorage(() => localStorage),
       partialize: ({ theme, sidebarCollapsed, principal, copyForm }) => ({
         theme,

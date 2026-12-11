@@ -13,8 +13,8 @@ import (
 	"google.golang.org/api/option"
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/runtime"
 )
 
 const testProject = "sql-test-project"
@@ -122,11 +122,11 @@ func staticTS(tok string) oauth2.TokenSource {
 }
 
 // connectHost connects to an instance's published host port
-// (GCPEMU_SQL_<INSTANCE>), which every runtime serves whether or not the
+// (GROUNDFOG_SQL_<INSTANCE>), which every runtime serves whether or not the
 // instance serves host clients on its reported address.
 func connectHost(t testing.TB, inst *emutest.Instance, name, user, password, db string) *pgx.Conn {
 	t.Helper()
-	addr := inst.EnvVars()["GCPEMU_SQL_"+strings.ToUpper(strings.ReplaceAll(name, "-", "_"))]
+	addr := inst.EnvVars()["GROUNDFOG_SQL_"+strings.ToUpper(strings.ReplaceAll(name, "-", "_"))]
 	host, port, err := net.SplitHostPort(addr)
 	if err != nil {
 		t.Fatalf("host port of %s: %q: %v", name, addr, err)

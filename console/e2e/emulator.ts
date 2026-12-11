@@ -33,9 +33,9 @@ reclaimEnded()
 let instance
 try {
   instance = await startInstance(services, ['--lro-latency', 'compute=2s'], {
-    env: { GCPEMU_GKE_MAX_NODES: process.env.GCPEMU_GKE_MAX_NODES ?? '12' },
+    env: { GROUNDFOG_GKE_MAX_NODES: process.env.GROUNDFOG_GKE_MAX_NODES ?? '12' },
     onExit: (code) => {
-      console.error(`gcpemu exited (${code}) before the tests finished`)
+      console.error(`groundfog exited (${code}) before the tests finished`)
       process.exit(1)
     },
   })
@@ -43,7 +43,7 @@ try {
   console.error((e as Error).message)
   process.exit(1)
 }
-console.log(`gcpemu ready at ${instance.url}`)
+console.log(`groundfog ready at ${instance.url}`)
 
 const stop = () => void instance.stop().then(() => process.exit(0))
 process.on('SIGTERM', stop)

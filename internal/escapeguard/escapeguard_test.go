@@ -26,9 +26,9 @@ func TestRefusesAndRecords(t *testing.T) {
 	cl := &http.Client{Transport: &http.Transport{Proxy: http.ProxyURL(u)}}
 	// HTTPS goes through CONNECT, plain HTTP as an absolute URL.
 	for _, target := range []string{
-		"https://dns.gcpemu.invalid/dns/v1/projects/p",
+		"https://dns.groundfog.invalid/dns/v1/projects/p",
 		"http://example.com/",
-		"https://dns.gcpemu.invalid/again",
+		"https://dns.groundfog.invalid/again",
 	} {
 		resp, err := cl.Get(target)
 		if err == nil {
@@ -38,7 +38,7 @@ func TestRefusesAndRecords(t *testing.T) {
 			}
 		}
 	}
-	if got, want := g.Take(), []string{"dns.gcpemu.invalid", "example.com"}; !slices.Equal(got, want) {
+	if got, want := g.Take(), []string{"dns.groundfog.invalid", "example.com"}; !slices.Equal(got, want) {
 		t.Errorf("Take() = %v, want %v", got, want)
 	}
 	if got := g.Take(); len(got) != 0 {
@@ -92,8 +92,8 @@ func TestTunnelsServedHosts(t *testing.T) {
 }
 
 func TestDescribe(t *testing.T) {
-	if got := Describe("dns.gcpemu.invalid"); !strings.Contains(got, "dns.googleapis.com") || !strings.Contains(got, "*_custom_endpoint") {
-		t.Errorf("Describe(dns.gcpemu.invalid) = %q", got)
+	if got := Describe("dns.groundfog.invalid"); !strings.Contains(got, "dns.googleapis.com") || !strings.Contains(got, "*_custom_endpoint") {
+		t.Errorf("Describe(dns.groundfog.invalid) = %q", got)
 	}
 	if got, want := Describe("oauth2.googleapis.com"), "Escaped request to oauth2.googleapis.com"; got != want {
 		t.Errorf("Describe = %q, want %q", got, want)
@@ -101,7 +101,7 @@ func TestDescribe(t *testing.T) {
 }
 
 func TestDescribeGcloud(t *testing.T) {
-	for _, h := range []string{"pubsub.gcpemu.invalid", "pubsub.googleapis.com"} {
+	for _, h := range []string{"pubsub.groundfog.invalid", "pubsub.googleapis.com"} {
 		if got := DescribeGcloud(h); !strings.Contains(got, "CLOUDSDK_API_ENDPOINT_OVERRIDES_PUBSUB") {
 			t.Errorf("DescribeGcloud(%s) = %q", h, got)
 		}
@@ -114,8 +114,8 @@ func TestDescribeGcloud(t *testing.T) {
 }
 
 func TestGcloudDropsDescriptorFetch(t *testing.T) {
-	got := Gcloud([]string{"storage.gcpemu.invalid", "pubsub.gcpemu.invalid", "storage.googleapis.com"})
-	if want := []string{"pubsub.gcpemu.invalid", "storage.googleapis.com"}; !slices.Equal(got, want) {
+	got := Gcloud([]string{"storage.groundfog.invalid", "pubsub.groundfog.invalid", "storage.googleapis.com"})
+	if want := []string{"pubsub.groundfog.invalid", "storage.googleapis.com"}; !slices.Equal(got, want) {
 		t.Errorf("Gcloud() = %v, want %v", got, want)
 	}
 }

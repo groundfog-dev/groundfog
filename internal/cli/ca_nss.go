@@ -10,7 +10,7 @@ import (
 
 // Browsers on Linux ignore the OS trust store: Chrome reads the user's
 // shared NSS database (~/.pki/nssdb), a sandboxed Chromium or Chrome
-// (snap, flatpak) its own and Firefox each profile's own cert9.db. `gcpemu ca install` adds the CA to them with certutil, as the
+// (snap, flatpak) its own and Firefox each profile's own cert9.db. `groundfog ca install` adds the CA to them with certutil, as the
 // user who owns them (Section 7.4).
 
 // nssProvider is the package that ships certutil on Debian and Ubuntu.
@@ -34,7 +34,7 @@ var sandboxedChromiumDBs = []nssDB{
 	{".var/app/com.google.Chrome/.pki/nssdb", "Chrome flatpak"},
 }
 
-// nssUser returns the user whose NSS databases gcpemu manages: the
+// nssUser returns the user whose NSS databases groundfog manages: the
 // invoking user, or the one behind sudo when run as root. name is set
 // only in the sudo case, where steps must run as that user.
 func nssUser(root bool) (home, name string) {
@@ -80,12 +80,12 @@ func nssDBs(home string) []nssDB {
 	return dbs
 }
 
-func nssNickname(instance string) string { return "gcpemu-" + instance }
+func nssNickname(instance string) string { return "groundfog-" + instance }
 
 func certutilPresent() bool { _, err := exec.LookPath("certutil"); return err == nil }
 
 // nssCerts counts the certificates db holds under nick: a rotated or
-// re-created CA has the same subject, so an older gcpemu could leave it
+// re-created CA has the same subject, so an older groundfog could leave it
 // beside the current one.
 func nssCerts(db, nick string) int {
 	out, err := exec.Command("certutil", "-L", "-d", "sql:"+db, "-n", nick, "-a").Output()
@@ -108,7 +108,7 @@ const (
 
 // nssPlan returns the certutil steps for mode, run as the NSS user. The
 // CA is added as a trusted CA for TLS servers ("C,,") under the nickname
-// gcpemu-INSTANCE; every existing entry (certutil -D removes one at a
+// groundfog-INSTANCE; every existing entry (certutil -D removes one at a
 // time) is deleted first so a rotated CA replaces the earlier ones.
 // Without certutil the plan is empty and note says what to install. The
 // steps are soft: a failing browser database never fails the rest of the
@@ -123,7 +123,7 @@ func nssPlan(h trustHost, instance string, c trustCert, mode nssMode) (plan []tr
 	}
 	if !h.lookPath("certutil") {
 		if mode == nssInstall {
-			note = "certutil not found: install " + nssProvider + " and re-run `gcpemu ca install` to trust the CA in Chrome and Firefox"
+			note = "certutil not found: install " + nssProvider + " and re-run `groundfog ca install` to trust the CA in Chrome and Firefox"
 		}
 		return nil, note
 	}

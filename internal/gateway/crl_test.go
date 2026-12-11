@@ -8,9 +8,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/ca"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
 )
 
 // TestCRL: the API gateway serves the Instance CA's empty CRL at /ca.crl

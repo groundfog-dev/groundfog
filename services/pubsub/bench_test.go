@@ -10,7 +10,7 @@ import (
 	"cloud.google.com/go/pubsub/v2"
 	"cloud.google.com/go/pubsub/v2/apiv1/pubsubpb"
 
-	"github.com/linuxuser586/gcpemu/emutest"
+	"groundfog.dev/emutest"
 )
 
 // BenchmarkPublishPull measures publish-to-pull throughput of 1 KB messages
@@ -22,10 +22,10 @@ func BenchmarkPublishPull(b *testing.B) {
 	b.ReportMetric(rate, "msg/s")
 }
 
-// TestPublishPullTarget asserts NFR-PERF-006 when GCPEMU_PERF_TESTS=1.
+// TestPublishPullTarget asserts NFR-PERF-006 when GROUNDFOG_PERF_TESTS=1.
 func TestPublishPullTarget(t *testing.T) {
-	if os.Getenv("GCPEMU_PERF_TESTS") != "1" {
-		t.Skip("set GCPEMU_PERF_TESTS=1 to check NFR-PERF-006")
+	if os.Getenv("GROUNDFOG_PERF_TESTS") != "1" {
+		t.Skip("set GROUNDFOG_PERF_TESTS=1 to check NFR-PERF-006")
 	}
 	rate := publishPull(t, 50000, func() {})
 	t.Logf("publish-to-pull %.0f msg/s", rate)

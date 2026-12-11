@@ -7,18 +7,18 @@ import (
 
 	"github.com/spf13/pflag"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
+	"groundfog.dev/internal/config"
 )
 
-// loadUnder loads a `gcpemu start` config with CI set to ci, the given
-// flags and GCPEMU_* variables, and a config file holding yaml.
+// loadUnder loads a `groundfog start` config with CI set to ci, the given
+// flags and GROUNDFOG_* variables, and a config file holding yaml.
 func loadUnder(t *testing.T, ci string, args []string, env map[string]string, yaml string) *config.Config {
 	t.Helper()
 	t.Setenv("CI", ci)
-	for _, k := range []string{"GCPEMU_EPHEMERAL", "GCPEMU_LOG_FORMAT", "GCPEMU_CONSOLE"} {
+	for _, k := range []string{"GROUNDFOG_EPHEMERAL", "GROUNDFOG_LOG_FORMAT", "GROUNDFOG_CONSOLE"} {
 		t.Setenv(k, env[k])
 	}
-	file := filepath.Join(t.TempDir(), "gcpemu.yaml")
+	file := filepath.Join(t.TempDir(), "groundfog.yaml")
 	if err := os.WriteFile(file, []byte(yaml), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func TestCIDefaults(t *testing.T) {
 		{name: "CI=1", ci: "1", logFormat: "text", console: true},
 		{name: "CI=false", ci: "false", logFormat: "text", console: true},
 		{name: "flags", ci: "true", args: []string{"--ephemeral=false", "--log-format", "text", "--console"}, logFormat: "text", console: true},
-		{name: "env", ci: "true", env: map[string]string{"GCPEMU_EPHEMERAL": "false", "GCPEMU_LOG_FORMAT": "text", "GCPEMU_CONSOLE": "true"}, logFormat: "text", console: true},
+		{name: "env", ci: "true", env: map[string]string{"GROUNDFOG_EPHEMERAL": "false", "GROUNDFOG_LOG_FORMAT": "text", "GROUNDFOG_CONSOLE": "true"}, logFormat: "text", console: true},
 		{name: "file", ci: "true", yaml: "ephemeral: false\nlogFormat: text\nconsole: true\n", logFormat: "text", console: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

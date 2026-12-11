@@ -12,11 +12,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/hostmode"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/vmrelay"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/hostmode"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/vmrelay"
 )
 
 // Host mode is Linux-only: macOS and Windows refuse it at start, saying so, rather
@@ -42,7 +42,7 @@ func TestRefuseHostMode(t *testing.T) {
 
 // A Containerized Instance on a VM runtime refuses host mode too: its GOOS
 // is linux, but the host cannot route to the container's bridge IP (#492).
-// The decision is DecideVM's, GCPEMU_VM_RUNTIME included, and a runtime
+// The decision is DecideVM's, GROUNDFOG_VM_RUNTIME included, and a runtime
 // that cannot be reached is no reason to refuse.
 func TestRefuseHostModeOnVMRuntime(t *testing.T) {
 	desktop := runtime.Info{OS: "Docker Desktop", Kernel: "6.10.14-linuxkit"}
@@ -58,7 +58,7 @@ func TestRefuseHostModeOnVMRuntime(t *testing.T) {
 		{name: "on", setting: "auto", inContainer: true, info: desktop, reason: "runtime OS Docker Desktop"},
 		{name: "native Linux runtime", setting: "auto", inContainer: true, info: colima},
 		{name: "native Instance", setting: "true", info: desktop},
-		{name: "forced true", setting: "true", inContainer: true, info: colima, reason: "forced by GCPEMU_VM_RUNTIME"},
+		{name: "forced true", setting: "true", inContainer: true, info: colima, reason: "forced by GROUNDFOG_VM_RUNTIME"},
 		{name: "forced false", setting: "false", inContainer: true, info: desktop},
 		{name: "unreachable", setting: "true", inContainer: true, unreachable: true},
 	} {
@@ -76,7 +76,7 @@ func TestRefuseHostModeOnVMRuntime(t *testing.T) {
 			}
 			continue
 		}
-		if !errors.Is(err, hostmode.ErrVMRuntime) || !strings.HasPrefix(err.Error(), "--host-mode: ") || !strings.Contains(err.Error(), tc.reason) || !strings.Contains(err.Error(), "gcpemu env") {
+		if !errors.Is(err, hostmode.ErrVMRuntime) || !strings.HasPrefix(err.Error(), "--host-mode: ") || !strings.Contains(err.Error(), tc.reason) || !strings.Contains(err.Error(), "groundfog env") {
 			t.Errorf("%s: %v", tc.name, err)
 		}
 	}
@@ -86,7 +86,7 @@ func TestRefuseHostModeOnVMRuntime(t *testing.T) {
 // network's Bridge gateway is not held by its bridge is on a VM runtime
 // too, as Docker Desktop on Linux shows: the host cannot route to the
 // host-mode container (#560).
-// A relay forced on by GCPEMU_VM_RELAY (Linux CI, where the host routes)
+// A relay forced on by GROUNDFOG_VM_RELAY (Linux CI, where the host routes)
 // or off is no reason to refuse.
 func TestRefuseHostModeOnVMRelay(t *testing.T) {
 	const unheld, held = "192.0.2.1", "172.17.0.1"
@@ -118,7 +118,7 @@ func TestRefuseHostModeOnVMRelay(t *testing.T) {
 			}
 			continue
 		}
-		if !errors.Is(err, hostmode.ErrVMRelay) || !strings.HasPrefix(err.Error(), "--host-mode: ") || !strings.Contains(err.Error(), tc.reason) || !strings.Contains(err.Error(), "gcpemu env") {
+		if !errors.Is(err, hostmode.ErrVMRelay) || !strings.HasPrefix(err.Error(), "--host-mode: ") || !strings.Contains(err.Error(), tc.reason) || !strings.Contains(err.Error(), "groundfog env") {
 			t.Errorf("%s: %v", tc.name, err)
 		}
 	}
@@ -150,7 +150,7 @@ func TestNewRefusesHostModeOnVMRuntime(t *testing.T) {
 	probe := hostModeProbe
 	t.Cleanup(func() { hostModeProbe = probe })
 	hostModeProbe = func(string) (hostModeRuntime, bool) {
-		return hostModeRuntime{VM: runtime.VMDecision{On: true, Reason: "forced by GCPEMU_VM_RUNTIME"}}, true
+		return hostModeRuntime{VM: runtime.VMDecision{On: true, Reason: "forced by GROUNDFOG_VM_RUNTIME"}}, true
 	}
 	cfg := config.Defaults()
 	cfg.DataDir = filepath.Join(t.TempDir(), "absent")

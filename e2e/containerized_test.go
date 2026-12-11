@@ -18,9 +18,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/hosttest"
+	"groundfog.dev/internal/runtime"
 )
 
 // TestContainerizedLBIngress (#276, #280): a Containerized Instance, the
@@ -29,22 +29,22 @@ import (
 //
 // Off a VM runtime that is a node address on the Service port:
 // servicelb's on an ordinary network, and the Ready nodes' Fallback-range
-// addresses on a Translated network, which `gcpemu env` prints too. On a
+// addresses on a Translated network, which `groundfog env` prints too. On a
 // VM runtime (ADR 0012) it is a port the emulator's container publishes,
 // at 127.0.0.1: the Service's own port when published at the same host
-// port, otherwise one of --port-range, and `gcpemu env` prints which. A
+// port, otherwise one of --port-range, and `groundfog env` prints which. A
 // Service with no free published port has no ingress. The "auto" case
 // runs as the runtime's info says, except where off Linux the info names
 // no VM runtime (Colima, Podman machine): every runtime there is one, and
-// ADR 0012 has it set GCPEMU_VM_RUNTIME=true, which "forced" does. "forced"
+// ADR 0012 has it set GROUNDFOG_VM_RUNTIME=true, which "forced" does. "forced"
 // runs only where "auto" is not on a VM runtime already.
 //
 // It builds the image from the repository's Dockerfile, whose base image
-// comes from the internet, so it runs only with GCPEMU_NET_TESTS=1.
+// comes from the internet, so it runs only with GROUNDFOG_NET_TESTS=1.
 func TestContainerizedLBIngress(t *testing.T) {
 	emutest.RequireRuntime(t)
-	if os.Getenv("GCPEMU_NET_TESTS") != "1" {
-		t.Skip("GCPEMU_NET_TESTS != 1: building the image pulls its base image")
+	if os.Getenv("GROUNDFOG_NET_TESTS") != "1" {
+		t.Skip("GROUNDFOG_NET_TESTS != 1: building the image pulls its base image")
 	}
 	if _, err := exec.LookPath("docker"); err != nil {
 		t.Skip("docker is not on PATH")
@@ -53,7 +53,7 @@ func TestContainerizedLBIngress(t *testing.T) {
 	// The default VPC goes on a Fallback range; plain's range stays its own.
 	decoyNetwork(t, "10.128.0.0/20")
 
-	name := fmt.Sprintf("gcpemu-e2e-containerized-%d", time.Now().UnixNano())
+	name := fmt.Sprintf("groundfog-e2e-containerized-%d", time.Now().UnixNano())
 	image := name + ":test"
 	buildEmulatorImage(t, image)
 	info := strings.SplitN(hosttest.Docker(t, "info", "--format", "{{.OperatingSystem}}\n{{.KernelVersion}}")+"\n", "\n", 3)
@@ -70,7 +70,7 @@ func TestContainerizedLBIngress(t *testing.T) {
 		if auto.On {
 			t.Skip("the auto case ran on a VM runtime already")
 		}
-		containerizedLBIngress(t, name+"-forced", image, socket, true, []string{"-e", "GCPEMU_VM_RUNTIME=true"})
+		containerizedLBIngress(t, name+"-forced", image, socket, true, []string{"-e", "GROUNDFOG_VM_RUNTIME=true"})
 	})
 }
 
@@ -96,10 +96,10 @@ func containerizedLBIngress(t *testing.T, name, image string, socket []string, v
 		start = append(start, "--port-range", vmRange)
 	}
 	gateway := hosttest.RunEmulator(t, name, image, "", args, start...)
-	gcpemuEnv := func() string { return hosttest.Docker(t, "exec", name, "/gcpemu", "env") }
+	groundfogEnv := func() string { return hosttest.Docker(t, "exec", name, "/groundfog", "env") }
 	if vm {
-		if out := hosttest.Docker(t, "exec", name, "/gcpemu", "doctor"); !strings.Contains(out, "VM runtime: yes") || strings.Contains(out, "[WARN] VM runtime") {
-			t.Errorf("gcpemu doctor does not report a VM runtime with published ports:\n%s", out)
+		if out := hosttest.Docker(t, "exec", name, "/groundfog", "doctor"); !strings.Contains(out, "VM runtime: yes") || strings.Contains(out, "[WARN] VM runtime") {
+			t.Errorf("groundfog doctor does not report a VM runtime with published ports:\n%s", out)
 		}
 	}
 
@@ -128,13 +128,13 @@ func containerizedLBIngress(t *testing.T, name, image string, socket []string, v
 				nodeMetrics(t, k, 2)
 			}
 			lbWeb(t, k)
-			envKey := "GCPEMU_GKE_" + strings.ToUpper(tc.cluster) + "_DEFAULT_WEB_8081"
+			envKey := "GROUNDFOG_GKE_" + strings.ToUpper(tc.cluster) + "_DEFAULT_WEB_8081"
 			if vm {
 				ingress := lbIngress(t, k, "web", 2*time.Minute, func(ing []string) bool { return len(ing) > 0 })
 				if len(ingress) != 1 || ingress[0] != "127.0.0.1" {
 					t.Fatalf("ingress %v, want [127.0.0.1]", ingress)
 				}
-				addr := hosttest.EnvValue(t, gcpemuEnv, envKey)
+				addr := hosttest.EnvValue(t, groundfogEnv, envKey)
 				if _, p, _ := net.SplitHostPort(addr); !inRange(p, vmRange) {
 					t.Errorf("%s=%s, want a port of --port-range %s", envKey, addr, vmRange)
 				}
@@ -142,7 +142,7 @@ func containerizedLBIngress(t *testing.T, name, image string, socket []string, v
 				if !tc.translated {
 					lbService(k, "own", vmOwnPort)
 					lbIngress(t, k, "own", 2*time.Minute, func(ing []string) bool { return len(ing) > 0 })
-					addr := hosttest.EnvValue(t, gcpemuEnv, "GCPEMU_GKE_PLAIN_DEFAULT_OWN_"+vmOwnPort)
+					addr := hosttest.EnvValue(t, groundfogEnv, "GROUNDFOG_GKE_PLAIN_DEFAULT_OWN_"+vmOwnPort)
 					if want := "127.0.0.1:" + vmOwnPort; addr != want {
 						t.Errorf("Service own is at %s, want its own published port %s", addr, want)
 					}
@@ -176,9 +176,9 @@ func containerizedLBIngress(t *testing.T, name, image string, socket []string, v
 			}
 			if tc.translated {
 				want := envKey + "='" + net.JoinHostPort(ingress[0], "8081") + "'"
-				hosttest.Eventually(t, 10*time.Second, "gcpemu env prints "+want, func() bool {
-					return strings.Contains(gcpemuEnv(), want)
-				}, gcpemuEnv)
+				hosttest.Eventually(t, 10*time.Second, "groundfog env prints "+want, func() bool {
+					return strings.Contains(groundfogEnv(), want)
+				}, groundfogEnv)
 			}
 		})
 	}
@@ -308,7 +308,7 @@ func inRange(port, r string) bool {
 }
 
 // buildEmulatorImage builds the repository's Dockerfile around a static
-// gcpemu for the runtime's architecture, and removes it at cleanup. The
+// groundfog for the runtime's architecture, and removes it at cleanup. The
 // image is loaded into the runtime, which Podman's docker-container builder
 // does not do by default, with Docker media types, since Podman drops the
 // HEALTHCHECK of an OCI image.
@@ -316,10 +316,10 @@ func buildEmulatorImage(t *testing.T, tag string) {
 	t.Helper()
 	arch := hosttest.Docker(t, "version", "--format", "{{.Server.Arch}}")
 	dir := t.TempDir()
-	cmd := exec.Command("go", "build", "-trimpath", "-o", filepath.Join(dir, "gcpemu-linux-"+arch), "github.com/linuxuser586/gcpemu/cmd/gcpemu")
+	cmd := exec.Command("go", "build", "-trimpath", "-o", filepath.Join(dir, "groundfog-linux-"+arch), "groundfog.dev/cmd/groundfog")
 	cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux", "GOARCH="+arch)
 	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("go build gcpemu (%s): %v\n%s", arch, err, out)
+		t.Fatalf("go build groundfog (%s): %v\n%s", arch, err, out)
 	}
 	hosttest.Docker(t, "build", "-q", "--provenance=false", "--output", "type=docker,oci-mediatypes=false", "--build-arg", "TARGETARCH="+arch, "-t", tag, "-f", "../Dockerfile", dir)
 	t.Cleanup(func() { _, _ = exec.Command("docker", "rmi", "-f", tag).CombinedOutput() })

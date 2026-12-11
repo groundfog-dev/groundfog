@@ -13,8 +13,8 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/store"
 )
 
 // The Ingress and Gateway API controllers (FR-GKE-010). Every second, with
@@ -481,7 +481,7 @@ func (s *Service) ensureGatewayClasses(ctx context.Context, kc *kubeClient) erro
 				"apiVersion": "gateway.networking.k8s.io/v1", "kind": "GatewayClass",
 				"metadata": map[string]any{"name": n, "labels": map[string]string{addonLabel: gatewayAPIAddon}},
 				"spec": map[string]any{"controllerName": gwController,
-					"description": "GKE " + strings.TrimPrefix(n, "gke-") + " (gcpemu)"},
+					"description": "GKE " + strings.TrimPrefix(n, "gke-") + " (groundfog)"},
 			}
 			err = kc.create(ctx, gwAPI+"/gatewayclasses", obj, &gc)
 		}

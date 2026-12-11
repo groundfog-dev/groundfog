@@ -15,7 +15,7 @@ func TestStartRemovesLeftoverRestoreBundles(t *testing.T) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	left := filepath.Join(dir, "gcpemu-sql-restore-123.tar.gz")
+	left := filepath.Join(dir, "groundfog-sql-restore-123.tar.gz")
 	if err := os.WriteFile(left, []byte("bundle"), 0o600); err != nil {
 		t.Fatal(err)
 	}

@@ -42,7 +42,7 @@ func javaProbe(t *testing.T) (java, classpath string) {
 
 // javaEnv returns env with the Escape guard's JAVA_TOOL_OPTIONS, plus a
 // user.home without gcloud's application-default credentials: the JVM
-// finds that file from user.home, not HOME, and `gcpemu env` ran without
+// finds that file from user.home, not HOME, and `groundfog env` ran without
 // it (#247).
 func javaEnv(t *testing.T, e *emulator, env []string) []string {
 	t.Helper()
@@ -57,7 +57,7 @@ func javaEnv(t *testing.T, e *emulator, env []string) []string {
 }
 
 // testJava covers #602 (IF-008): the Java Storage and Pub/Sub libraries
-// with only the variables `gcpemu env` prints. The Storage library gzips
+// with only the variables `groundfog env` prints. The Storage library gzips
 // its request bodies, which the Instance decodes. Pub/Sub over the
 // emulator's plaintext channel names Google's universe, which the README
 // documents.
@@ -83,7 +83,7 @@ func testJava(t *testing.T, e *emulator) {
 		got, escaped := probeResults(t, e, env, java, "-cp", cp, "Probe", project, "1", "canary")
 		expectProbe(t, got, "storage-no-override", "Proxy returns \"HTTP/1.1 403 Forbidden\"")
 		expectProbe(t, got, "pubsub-no-override", "HttpProxyHandler")
-		if want := []string{"storage.gcpemu.invalid", "pubsub.gcpemu.invalid"}; !slices.Equal(escaped, want) {
+		if want := []string{"storage.groundfog.invalid", "pubsub.groundfog.invalid"}; !slices.Equal(escaped, want) {
 			t.Errorf("the Escape guard refused %v, want %v", escaped, want)
 		}
 	})

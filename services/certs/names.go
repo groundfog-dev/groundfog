@@ -7,9 +7,9 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/listpage"
-	"github.com/linuxuser586/gcpemu/internal/locations"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/listpage"
+	"groundfog.dev/internal/locations"
 )
 
 // API hosts.

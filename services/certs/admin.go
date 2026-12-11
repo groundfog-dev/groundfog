@@ -3,10 +3,10 @@ package certs
 import (
 	"net/http"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"groundfog.dev/internal/apierr"
 )
 
-// serveRotate implements POST /_emu/v1/ca/rotate (`gcpemu ca rotate` on a
+// serveRotate implements POST /_emu/v1/ca/rotate (`groundfog ca rotate` on a
 // running instance): it replaces the instance CA and re-issues every
 // managed certificate from the new root before returning, the load
 // balancer's managed SslCertificates too. Self-managed certificates are

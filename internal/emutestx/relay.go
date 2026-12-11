@@ -1,5 +1,5 @@
-// Package emutestx holds test helpers about gcpemu's own internals, for
-// gcpemu's tests only: they inspect an emutest.Instance's VM relay, and
+// Package emutestx holds test helpers about groundfog's own internals, for
+// groundfog's tests only: they inspect an emutest.Instance's VM relay, and
 // set up objects on the host outside any Instance, tagged so that a killed
 // run's are reclaimed (HostNetwork).
 package emutestx
@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/emutest"
+	"groundfog.dev/emutest"
 )
 
 // RelayStreams returns the VM relay's per-target stream counts
@@ -46,7 +46,7 @@ func RequireRelayStream(t testing.TB, inst *emutest.Instance, what, key string) 
 }
 
 // VMRuntime reports whether the Instance's container runtime is a VM
-// runtime (vmrelay.Decision.VM), whatever GCPEMU_VM_RELAY forces; it is
+// runtime (vmrelay.Decision.VM), whatever GROUNDFOG_VM_RELAY forces; it is
 // false when the emulator runs in a container. It creates the services
 // network if it does not exist yet.
 func VMRuntime(t testing.TB, inst *emutest.Instance) bool {

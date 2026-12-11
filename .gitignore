@@ -2,7 +2,7 @@
 /dist/
 *.test
 *.out
-/gcpemu
+/groundfog
 /console/node_modules/
 /console/dist/*
 !/console/dist/.keep

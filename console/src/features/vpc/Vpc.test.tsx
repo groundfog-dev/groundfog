@@ -175,7 +175,7 @@ const onNodes = (over: Partial<ContainerNetwork> = {}): ContainerNetwork => ({
   network: `projects/${P}/global/networks/vpc`,
   subnetwork: SP,
   region: 'us-central1',
-  bridge: 'gcpemu-x-vpc-vpc-nodes-1234',
+  bridge: 'groundfog-x-vpc-vpc-nodes-1234',
   declaredRange: '10.0.0.0/24',
   fallbackRange: '',
   translated: false,
@@ -183,14 +183,14 @@ const onNodes = (over: Partial<ContainerNetwork> = {}): ContainerNetwork => ({
   // Sorted by name, as the API sends them.
   containers: [
     {
-      name: 'gcpemu-x-nat-vpc',
+      name: 'groundfog-x-nat-vpc',
       service: 'compute',
       role: 'nat',
       declaredAddress: '10.0.0.254',
       address: '10.0.0.254',
     },
     {
-      name: 'gcpemu-x-sql-db',
+      name: 'groundfog-x-sql-db',
       service: 'sql',
       role: 'postgres',
       declaredAddress: '10.0.0.2',
@@ -724,7 +724,7 @@ describe('container networks', () => {
     renderApp(`/compute/regions/us-central1/subnetworks/nodes?project=${P}`)
     const p = await panel()
     const details = await within(p).findByLabelText('Container network details')
-    expect(details).toHaveTextContent('gcpemu-x-vpc-vpc-nodes-1234')
+    expect(details).toHaveTextContent('groundfog-x-vpc-vpc-nodes-1234')
     expect(details).toHaveTextContent('Declared range10.0.0.0/24')
     expect(details).toHaveTextContent('Fallback rangeNone: on the Declared range')
     expect(details).toHaveTextContent('Gateway address10.0.0.1')
@@ -732,9 +732,9 @@ describe('container networks', () => {
     expect(p).not.toHaveTextContent(/not at the Gateway address/)
     const rows = within(p).getAllByTestId('managed-container')
     expect(rows).toHaveLength(2)
-    expect(rows[0]).toHaveTextContent('gcpemu-x-nat-vpc')
+    expect(rows[0]).toHaveTextContent('groundfog-x-nat-vpc')
     expect(rows[0]).toHaveTextContent('NAT egress proxy')
-    expect(rows[1]).toHaveTextContent('gcpemu-x-sql-db')
+    expect(rows[1]).toHaveTextContent('groundfog-x-sql-db')
     expect(rows[1]).toHaveTextContent('sql')
     expect(rows[1]).toHaveTextContent('10.0.0.2')
   })
@@ -747,7 +747,7 @@ describe('container networks', () => {
         hostAddress: '10.240.16.1',
         containers: [
           {
-            name: 'gcpemu-x-sql-db',
+            name: 'groundfog-x-sql-db',
             service: 'sql',
             role: 'postgres',
             declaredAddress: '10.0.0.2',
@@ -792,7 +792,7 @@ describe('container networks', () => {
         subnetwork: undefined,
         allocation: `projects/${P}/global/addresses/psa`,
         region: undefined,
-        bridge: 'gcpemu-x-vpc-vpc-psa-5678',
+        bridge: 'groundfog-x-vpc-vpc-psa-5678',
         declaredRange: '10.8.0.0/16',
         hostAddress: '',
         containers: [],

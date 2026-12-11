@@ -1,4 +1,4 @@
-// Package cli implements the gcpemu command line (FR-CORE-001..007).
+// Package cli implements the groundfog command line (FR-CORE-001..007).
 package cli
 
 import (
@@ -21,9 +21,9 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/gateway"
-	"github.com/linuxuser586/gcpemu/internal/instance"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/gateway"
+	"groundfog.dev/internal/instance"
 )
 
 // flagFields maps flag names to Config field names for precedence handling.
@@ -83,15 +83,15 @@ type rootOpts struct {
 func New(factories map[string]instance.Factory) *cobra.Command {
 	o := &rootOpts{factories: factories}
 	root := &cobra.Command{
-		Use:           "gcpemu",
+		Use:           "groundfog",
 		Short:         "Local emulator for a subset of Google Cloud's Products",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
 	pf := root.PersistentFlags()
 	pf.StringVar(&o.flags.Instance, "instance", "default", "instance name")
-	pf.StringVar(&o.flags.DataDir, "data-dir", "", "instance data directory (default $XDG_STATE_HOME/gcpemu/<instance>, else ~/.local/state/gcpemu/<instance>, or %LOCALAPPDATA%\\gcpemu\\<instance> on Windows)")
-	pf.StringVar(&o.configFile, "config", "gcpemu.yaml", "config file")
+	pf.StringVar(&o.flags.DataDir, "data-dir", "", "instance data directory (default $XDG_STATE_HOME/groundfog/<instance>, else ~/.local/state/groundfog/<instance>, or %LOCALAPPDATA%\\groundfog\\<instance> on Windows)")
+	pf.StringVar(&o.configFile, "config", "groundfog.yaml", "config file")
 
 	root.AddCommand(o.startCmd(), o.stopCmd(), o.statusCmd(), o.resetCmd(), o.logsCmd(),
 		o.envCmd(), o.versionCmd(), o.timeCmd(), o.faultCmd(), o.snapshotCmd(), o.exportCmd(), o.tofuProviderCmd(), o.doctorCmd(), o.pruneCmd(),
@@ -162,6 +162,7 @@ func (o *rootOpts) startCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			warnLegacyHost(cmd.ErrOrStderr())
 			if detach {
 				return startDetached(cmd, cfg)
 			}
@@ -191,8 +192,8 @@ func (o *rootOpts) instanceFlags(f *pflag.FlagSet) {
 	f.StringSliceVar(&o.flags.ARBind, "ar-bind", nil, "also serve the Artifact Registry registry on this address (repeatable), e.g. a LAN IP, over TLS and to authenticated callers only")
 	f.StringSliceVar(&o.flags.GFEBind, "gfe-bind", nil, "also serve the Google front end (storage.googleapis.com, oauth2.googleapis.com, LOCATION-docker.pkg.dev, ...) on port 443 of this address (repeatable), e.g. a LAN IP, to authenticated callers only")
 	f.StringSliceVar(&o.flags.SQLBind, "sql-bind", nil, "also serve every Cloud SQL instance with a public IP on this address (repeatable), e.g. a LAN IP; Postgres password and IAM authentication apply")
-	f.StringSliceVar(&o.flags.LinkBind, "link-bind", nil, "also serve the link protocol on port 4511 of this address (repeatable), e.g. a LAN IP, over mutual TLS to Instances this one paired with (see gcpemu link)")
-	f.StringSliceVar(&o.flags.LinkDiscover, "link-discover", nil, "also list the Instance whose --link-bind is this address (host, or host:port; repeatable) in `gcpemu link discover`, where multicast doesn't reach, as on container networks and in CI")
+	f.StringSliceVar(&o.flags.LinkBind, "link-bind", nil, "also serve the link protocol on port 4511 of this address (repeatable), e.g. a LAN IP, over mutual TLS to Instances this one paired with (see groundfog link)")
+	f.StringSliceVar(&o.flags.LinkDiscover, "link-discover", nil, "also list the Instance whose --link-bind is this address (host, or host:port; repeatable) in `groundfog link discover`, where multicast doesn't reach, as on container networks and in CI")
 	f.StringSliceVar(&o.ports, "port", nil, "port overrides, e.g. gateway=0,gcs=4443; a bare 0 makes every listener pick a free port")
 	f.StringVar(&o.flags.PortRange, "port-range", "", "LO-HI range that free ports are picked from, e.g. 20000-20999")
 	f.StringVar(&o.flags.IAMMode, "iam-mode", config.IAMAudit, "IAM enforcement level: off, audit, enforce")
@@ -212,19 +213,19 @@ func (o *rootOpts) instanceFlags(f *pflag.FlagSet) {
 	f.StringVar(&o.flags.LoopbackAliases, "loopback-aliases", "auto", "for a Containerized Instance on a VM runtime: whether Cloud SQL instances may use the host's loopback aliases 127.0.0.2-127.0.0.254: auto (Docker Desktop only), true or false")
 	f.StringVar(&o.flags.Containerized, "containerized", "auto", "whether this is a Containerized Instance when the container runtime can't tell: auto (the container marker files decide), true or false (a container on the host's network); the runtime's answer wins")
 	f.IntVar(&o.flags.Build.Concurrency, "build-concurrency", 4, "how many Cloud Builds run at once; the rest wait QUEUED")
-	f.BoolVar(&o.flags.HostMode, "host-mode", false, "serve real Google hostnames to host processes via the host-mode container and its DNS (Linux hosts only, not on a VM runtime such as Docker Desktop; see gcpemu env and gcpemu hosts)")
+	f.BoolVar(&o.flags.HostMode, "host-mode", false, "serve real Google hostnames to host processes via the host-mode container and its DNS (Linux hosts only, not on a VM runtime such as Docker Desktop; see groundfog env and groundfog hosts)")
 }
 
 func (o *rootOpts) runForeground(cfg *config.Config) error {
 	logOut := io.Writer(os.Stderr)
-	if os.Getenv("GCPEMU_DETACHED") == "1" {
+	if os.Getenv("GROUNDFOG_DETACHED") == "1" {
 		logOut = os.Stdout // redirected to the log file by the parent
 		o.instanceLog = filepath.Join(cfg.InstanceDir(), instance.LogFile)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	// FR-CI-003: fail fast in CI.
-	in, err := o.host(ctx, cfg, logOut, os.Getenv("GCPEMU_DETACHED") != "1", os.Getenv("CI") == "true")
+	in, err := o.host(ctx, cfg, logOut, os.Getenv("GROUNDFOG_DETACHED") != "1", os.Getenv("CI") == "true")
 	if errors.Is(err, instance.ErrShutDown) {
 		return nil
 	}
@@ -355,7 +356,7 @@ func startDetached(cmd *cobra.Command, cfg *config.Config) error {
 	for _, attr := range detachAttrs() {
 		child = exec.Command(exe, args...)
 		child.Stdout, child.Stderr = logf, logf
-		child.Env = append(os.Environ(), "GCPEMU_DETACHED=1")
+		child.Env = append(os.Environ(), "GROUNDFOG_DETACHED=1")
 		child.SysProcAttr = attr
 		if err = child.Start(); err == nil {
 			break
@@ -385,7 +386,7 @@ func startDetached(cmd *cobra.Command, cfg *config.Config) error {
 			continue
 		}
 		if code, _, err := c.do(http.MethodGet, "/_emu/v1/ready"); err == nil && code == http.StatusOK {
-			fmt.Fprintf(cmd.OutOrStdout(), "gcpemu instance %q ready (pid %d, API gateway %s)\n", cfg.Instance, child.Process.Pid, c.base)
+			fmt.Fprintf(cmd.OutOrStdout(), "groundfog instance %q ready (pid %d, API gateway %s)\n", cfg.Instance, child.Process.Pid, c.base)
 			if c.token != "" {
 				printAdminToken(cmd.ErrOrStderr(), cfg, strings.TrimPrefix(c.base, "http://"), c.token, cfg.ConsoleEnabled())
 			}
@@ -441,7 +442,7 @@ func refuseRunning(cfg *config.Config) error {
 // printAdminToken tells the user how to reach the Admin API and the Web
 // console when the API gateway is bound beyond loopback (FR-UI-009). It
 // writes to the terminal, never to the log, and does not repeat a token
-// the user set in GCPEMU_ADMIN_TOKEN.
+// the user set in GROUNDFOG_ADMIN_TOKEN.
 func printAdminToken(w io.Writer, cfg *config.Config, gw, token string, console bool) {
 	if token == "" {
 		return
@@ -457,9 +458,9 @@ func printAdminToken(w io.Writer, cfg *config.Config, gw, token string, console 
 		fmt.Fprintf(w, "Admin token: %s\n", shown)
 	}
 	if shown == "" {
-		fmt.Fprintf(w, "The admin API and Web console need the admin token from GCPEMU_ADMIN_TOKEN (header %s).\n", gateway.AdminTokenHeader)
+		fmt.Fprintf(w, "The admin API and Web console need the admin token from GROUNDFOG_ADMIN_TOKEN (header %s).\n", gateway.AdminTokenHeader)
 	} else {
-		fmt.Fprintf(w, "The admin API needs this admin token in the %s header; `gcpemu admin token` prints it.\n", gateway.AdminTokenHeader)
+		fmt.Fprintf(w, "The admin API needs this admin token in the %s header; `groundfog admin token` prints it.\n", gateway.AdminTokenHeader)
 	}
 }
 
@@ -527,7 +528,7 @@ func logTail(path string, start int64, n int) string {
 	return strings.Join(lines, "\n")
 }
 
-// stopTimeout is how long `gcpemu stop` waits for an Instance to exit. It
+// stopTimeout is how long `groundfog stop` waits for an Instance to exit. It
 // never kills the process: a stop that gives up leaves it running.
 var stopTimeout = 60 * time.Second
 
@@ -557,14 +558,14 @@ func (o *rootOpts) stopCmd() *cobra.Command {
 				if stopping.PIDScope == "" {
 					why = "this Instance doesn't say whether its process can be watched; upgrade or restart it"
 				}
-				return fmt.Errorf("gcpemu instance %q accepted the shutdown, but its exit is unconfirmed: %s", cfg.Instance, why)
+				return fmt.Errorf("groundfog instance %q accepted the shutdown, but its exit is unconfirmed: %s", cfg.Instance, why)
 			}
 			// Done once the process has exited, so that nothing writes to the
 			// data dir again and scripts can start a new instance right away
 			// (ADR 0064).
 			for deadline := time.Now().Add(stopTimeout); ; time.Sleep(100 * time.Millisecond) {
 				if !instance.ProcessAlive(stopping.Pid) {
-					fmt.Fprintf(cmd.OutOrStdout(), "gcpemu instance %q stopped\n", cfg.Instance)
+					fmt.Fprintf(cmd.OutOrStdout(), "groundfog instance %q stopped\n", cfg.Instance)
 					return nil
 				}
 				if time.Now().After(deadline) {
@@ -735,7 +736,7 @@ func (o *rootOpts) resetCmd() *cobra.Command {
 		Use:   "reset",
 		Short: "Wipe all state of a running instance, keeping configuration",
 		Long: `Wipe all state of a running instance, keeping configuration. The emulator
-clock goes back to real time too, as ` + "`gcpemu time reset`" + ` sets it.`,
+clock goes back to real time too, as ` + "`groundfog time reset`" + ` sets it.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := o.load(cmd.Flags())
 			if err != nil {
@@ -797,7 +798,7 @@ func (o *rootOpts) versionCmd() *cobra.Command {
 		Use:   "version",
 		Short: "Print the version",
 		Run: func(cmd *cobra.Command, args []string) {
-			fmt.Fprintf(cmd.OutOrStdout(), "gcpemu %s\n", instance.Version)
+			fmt.Fprintf(cmd.OutOrStdout(), "groundfog %s\n", instance.Version)
 		},
 	}
 }
@@ -831,7 +832,7 @@ Reading the clock does not move it and runs no lifecycle rules or TTLs.`,
 
 It only moves the clock: what an earlier ` + "`time advance`" + ` set off (lifecycle
 deletions, expired TTLs, retention) stays done. Undoing those is what a
-State snapshot restore is for. ` + "`gcpemu reset`" + ` clears the offset too.`,
+State snapshot restore is for. ` + "`groundfog reset`" + ` clears the offset too.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return o.clockRequest(cmd, http.MethodPost, "/_emu/v1/time/reset")
@@ -840,7 +841,7 @@ State snapshot restore is for. ` + "`gcpemu reset`" + ` clears the offset too.`,
 	return t
 }
 
-// clockRequest sends a `gcpemu time` request to the running Instance and
+// clockRequest sends a `groundfog time` request to the running Instance and
 // prints the clock it answers with.
 func (o *rootOpts) clockRequest(cmd *cobra.Command, method, path string) error {
 	cfg, err := o.load(cmd.Flags())

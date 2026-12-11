@@ -73,7 +73,7 @@ export const invalidate = async (urlMap: Ref, rule: CacheInvalidationRule) =>
     }),
   )
 
-/** purge clears the whole cache (`gcpemu cdn purge`, FR-CDN-008). */
+/** purge clears the whole cache (`groundfog cdn purge`, FR-CDN-008). */
 export const purge = () => unwrap(admin.POST('/_emu/v1/cdn/purge', repeatable))
 
 /** serviceRefs are the backend services and buckets a URL map routes to. */

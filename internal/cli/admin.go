@@ -8,9 +8,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/linuxuser586/gcpemu/internal/admin"
-	"github.com/linuxuser586/gcpemu/internal/gateway"
-	"github.com/linuxuser586/gcpemu/internal/instance"
+	"groundfog.dev/internal/admin"
+	"groundfog.dev/internal/gateway"
+	"groundfog.dev/internal/instance"
 )
 
 func (o *rootOpts) adminCmd() *cobra.Command {
@@ -20,7 +20,7 @@ func (o *rootOpts) adminCmd() *cobra.Command {
 		Short: "Print the running instance's admin token (only when bound beyond loopback)",
 		Long: "Prints the admin token that the admin API and the Web console need when the\n" +
 			"instance's API gateway is bound beyond loopback (send it in the " + gateway.AdminTokenHeader + "\n" +
-			"header). gcpemu commands on this host send it on their own.",
+			"header). groundfog commands on this host send it on their own.",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := o.load(cmd.Flags())

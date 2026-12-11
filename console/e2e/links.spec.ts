@@ -18,7 +18,7 @@ test.describe('#622 Links, Delegated Projects and Pairing requests', () => {
   let office: Instance
   let laptop: Instance
   test.beforeAll(async () => {
-    const env = { GCPEMU_LINK_MDNS_PORT: String(40000 + Math.floor(Math.random() * 20000)) }
+    const env = { GROUNDFOG_LINK_MDNS_PORT: String(40000 + Math.floor(Math.random() * 20000)) }
     office = await startInstance(
       ['iam', 'gcs', 'pubsub'],
       ['--instance', 'office', '--link-bind', '127.0.0.1'],

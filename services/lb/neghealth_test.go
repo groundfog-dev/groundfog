@@ -9,7 +9,7 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // TestNEGEndpointHealth is the load balancer's answer to GKE's NEG

@@ -16,7 +16,7 @@ import (
 	"cloud.google.com/go/cloudbuild/apiv1/v2/cloudbuildpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/runtime"
 )
 
 // Paths every step shares, as on Cloud Build's workers.
@@ -24,7 +24,7 @@ const (
 	workspace = "/workspace"
 	home      = "/builder/home"
 	// scriptFile is where a step's script is written, in its container.
-	scriptFile = "/.gcpemu-build-script"
+	scriptFile = "/.groundfog-build-script"
 )
 
 // errStepTimeout stops a step that ran past its own timeout.

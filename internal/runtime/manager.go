@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
+	"groundfog.dev/internal/agent"
 )
 
 // Manager scopes runtime objects to one emulator instance: it names and
@@ -33,7 +33,7 @@ type Manager struct {
 	// recorded and ask for again when their containers are recreated (a
 	// Cloud SQL instance's public IP). See CreateContainer.
 	Reserved func() []string
-	// Agent finds the linux gcpemu binary for Managed containers; nil
+	// Agent finds the linux groundfog binary for Managed containers; nil
 	// resolves without the cache or the published image (AgentBinary).
 	Agent *agent.Resolver
 	// VM says whether a Containerized Instance is on a VM runtime, whose
@@ -47,7 +47,7 @@ type Manager struct {
 	agentOnce sync.Once
 }
 
-// AgentBinary returns the path of a static linux gcpemu binary for the
+// AgentBinary returns the path of a static linux groundfog binary for the
 // runtime's architecture, to copy into Managed containers.
 func (m *Manager) AgentBinary(ctx context.Context) (string, error) {
 	m.agentOnce.Do(func() {
@@ -203,9 +203,9 @@ func (m *Manager) Labels(service, resource, role string) map[string]string {
 
 var nameUnsafe = regexp.MustCompile(`[^a-zA-Z0-9_.-]+`)
 
-// Name builds a runtime object name "gcpemu-<id>-<parts...>".
+// Name builds a runtime object name "groundfog-<id>-<parts...>".
 func (m *Manager) Name(parts ...string) string {
-	s := "gcpemu-" + m.InstanceID
+	s := "groundfog-" + m.InstanceID
 	for _, p := range parts {
 		s += "-" + strings.Trim(nameUnsafe.ReplaceAllString(p, "-"), "-")
 	}

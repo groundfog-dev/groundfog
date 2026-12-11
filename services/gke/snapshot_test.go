@@ -17,10 +17,10 @@ import (
 
 	"cloud.google.com/go/container/apiv1/containerpb"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/services/gke"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/services/gke"
 )
 
 // TestStateSnapshot covers FR-CORE-012 for GKE: restoring a State

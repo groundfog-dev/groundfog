@@ -7,8 +7,8 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/emu"
 )
 
 // Buckets across links (ADR 0027): a Cloud Storage bucket name is global,

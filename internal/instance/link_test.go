@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/link"
-	"github.com/linuxuser586/gcpemu/internal/porttest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/link"
+	"groundfog.dev/internal/porttest"
 )
 
 // startLinked starts a Persistent Instance named name in dir, its link
@@ -77,7 +77,7 @@ func linkNames(t *testing.T, in *Instance) []string {
 	return out
 }
 
-// Two Instances pair through their Admin APIs, as `gcpemu link` drives
+// Two Instances pair through their Admin APIs, as `groundfog link` drives
 // them, and the Pairings are configuration: Reset and a restart of a
 // Persistent Instance keep them (ADR 0027).
 func TestLinkPairingThroughAdminAPI(t *testing.T) {

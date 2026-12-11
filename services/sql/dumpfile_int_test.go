@@ -12,9 +12,9 @@ import (
 
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/services/sql"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/services/sql"
 )
 
 // requireGzip fails unless file starts with the gzip magic bytes.

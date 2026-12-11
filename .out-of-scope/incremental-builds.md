@@ -17,8 +17,8 @@ practice, the time saved is small:
   fingerprint would have to cover the lockfile, every source file and
   the Node and pnpm versions to be right.
 - **`action`**: a skip would also skip `npm test`. The recipe is run
-  after editing `setup-gcpemu/src`, so its inputs have almost always
-  changed, and CI already fails when the committed `setup-gcpemu/dist` is
+  after editing `setup-groundfog/src`, so its inputs have almost always
+  changed, and CI already fails when the committed `setup-groundfog/dist` is
   stale.
 - **`generate`**: it is run deliberately, after moving the
   `google.golang.org/api` version or editing `apis.yaml`, which are the

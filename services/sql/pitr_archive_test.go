@@ -8,9 +8,9 @@ import (
 
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/services/sql"
-	"github.com/linuxuser586/gcpemu/services/sql/proxy"
+	"groundfog.dev/emutest"
+	"groundfog.dev/services/sql"
+	"groundfog.dev/services/sql/proxy"
 )
 
 // TestCompressedWALArchive covers #1048 on PostgreSQL 14 (the PITR test
@@ -133,7 +133,7 @@ func TestCompressedWALArchive(t *testing.T) {
 		// empty, or the background writer may already have logged into it.
 		// A record now makes it non-empty every run: the shutdown then
 		// switches out of it and archives it with the uncompressed command.
-		exec("walgz", "SELECT pg_logical_emit_message(false, 'gcpemu', 'x')")
+		exec("walgz", "SELECT pg_logical_emit_message(false, 'groundfog', 'x')")
 		if err := sql.RestartContainer(ctx, sqlSvc, testProject, "walgz"); err != nil {
 			t.Fatal(err)
 		}

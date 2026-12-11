@@ -3,8 +3,8 @@ package gke
 import (
 	"fmt"
 
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/runtime"
 )
 
 // externalIPAttempts bounds how many addresses withExternalIP tries.

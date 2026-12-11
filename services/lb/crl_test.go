@@ -14,9 +14,9 @@ import (
 	dnsv1 "google.golang.org/api/dns/v1"
 	"google.golang.org/api/option"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/services/lb"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/services/lb"
 )
 
 // TestManagedCertFollowsCRLURL: a managed SslCertificate's leaf names the

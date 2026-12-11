@@ -13,9 +13,9 @@ import (
 	iamv1 "google.golang.org/api/iam/v1"
 	"google.golang.org/api/option"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/services/iam"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/services/iam"
 )
 
 const testProject = "test-project"
@@ -55,7 +55,7 @@ func startIAMLog(t *testing.T, log io.Writer, opts ...func(*config.Config)) *tes
 		o(&cfg)
 	}
 	var logOut io.Writer = io.Discard
-	if os.Getenv("GCPEMU_TEST_LOG") == "1" {
+	if os.Getenv("GROUNDFOG_TEST_LOG") == "1" {
 		logOut = os.Stderr
 		cfg.LogLevel = "debug"
 	}

@@ -9,7 +9,7 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/services/lb/urlmap"
+	"groundfog.dev/services/lb/urlmap"
 )
 
 // l7Fixture builds translator input from JSON Kubernetes objects.

@@ -1,5 +1,5 @@
 // Runs a Cloud Storage and a Pub/Sub flow through the Node client
-// libraries, configured only by the environment `gcpemu env` sets: each
+// libraries, configured only by the environment `groundfog env` sets: each
 // step prints "<case> OK <result>" or "<case> ERR <error>", and a flow
 // stops at its first error. With a third argument, "canary", it instead
 // sends one Storage and one Pub/Sub request that no endpoint override

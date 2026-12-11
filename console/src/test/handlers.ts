@@ -50,7 +50,7 @@ export function defaultFake(): Fake {
       pid: 4242,
       pidScope: 'darwin',
       version: 'v1.2.3',
-      dir: '/home/dev/.local/state/gcpemu/default',
+      dir: '/home/dev/.local/state/groundfog/default',
       ephemeral: false,
       iamMode: 'audit',
       strictProjects: false,

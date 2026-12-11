@@ -19,9 +19,9 @@ import (
 	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/reqlog"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/reqlog"
 )
 
 // The Projects a request names, by which the API gateway forwards it to
@@ -66,7 +66,7 @@ func TestRequestProjects(t *testing.T) {
 		{"/_emu/v1/projects/team-shared", nil},
 		{"/%5Femu/v1/reset?project=team-shared", nil},
 		{"/console/projects/team-shared", nil},
-		{"/v1/projects/team-shared/_gcpemu/x", nil},
+		{"/v1/projects/team-shared/_groundfog/x", nil},
 		{"/", nil},
 	}
 	for _, c := range rest {

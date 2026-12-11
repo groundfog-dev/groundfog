@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/loopback"
+	"groundfog.dev/internal/loopback"
 )
 
 // loopbackStubs are ifconfig, launchctl and chown for the loopback
@@ -117,7 +117,7 @@ func TestLoopbackPlan(t *testing.T) {
 func TestLoopbackPlist(t *testing.T) {
 	p := loopbackPlist()
 	for _, want := range []string{
-		"<key>Label</key>\n\t<string>io.github.linuxuser586.gcpemu.loopback</string>",
+		"<key>Label</key>\n\t<string>dev.groundfog.loopback</string>",
 		"<string>/bin/sh</string>\n\t\t<string>-c</string>\n\t\t<string>i=2; while [ $i -le 254 ]; do /sbin/ifconfig lo0 alias 127.0.0.$i netmask 255.255.255.255 up; i=$((i+1)); done</string>",
 		"<key>RunAtLoad</key>\n\t<true/>",
 	} {
@@ -158,12 +158,12 @@ func TestCheckLoopback(t *testing.T) {
 	b.Reset()
 	checkLoopback(&b, loopback.AliasesWide)
 	if want := "[WARN] loopback aliases 127.0.0.2-127.0.0.254 are not all /32; a /8 loopback alias keeps mDNSResponder at 100% CPU on macOS 27 and slows every DNS lookup\n" +
-		"       fix: `sudo gcpemu loopback install` adds them again as /32\n"; b.String() != want {
+		"       fix: `sudo groundfog loopback install` adds them again as /32\n"; b.String() != want {
 		t.Errorf("wide: %q, want %q", b.String(), want)
 	}
 	b.Reset()
 	checkLoopback(&b, loopback.AliasesMissing)
-	if !strings.HasPrefix(b.String(), "[--  ] loopback aliases 127.0.0.2-127.0.0.254 missing: `sudo gcpemu loopback install` lets more than one Cloud SQL instance run") ||
+	if !strings.HasPrefix(b.String(), "[--  ] loopback aliases 127.0.0.2-127.0.0.254 missing: `sudo groundfog loopback install` lets more than one Cloud SQL instance run") ||
 		!strings.Contains(b.String(), "Kubernetes Services") {
 		t.Errorf("missing: %q", b.String())
 	}

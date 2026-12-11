@@ -60,7 +60,7 @@ it('acts as a chosen service account, showing what IAM denies it', async () => {
   expect(screen.getByRole('button', { name: 'Acting as' })).toHaveTextContent(SA)
   // A per-browser preference, not part of a shared link.
   expect(router.state.location.search).toBe('?project=alpha-project')
-  expect(localStorage.getItem('gcpemu-console-prefs')).toContain(`serviceAccount:${SA}`)
+  expect(localStorage.getItem('groundfog-console-prefs')).toContain(`serviceAccount:${SA}`)
 
   await user.click(screen.getByRole('button', { name: 'Acting as' }))
   const principals = await screen.findByRole('list', { name: 'Principals' })

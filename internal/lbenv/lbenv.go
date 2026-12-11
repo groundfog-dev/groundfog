@@ -1,15 +1,15 @@
-// Package lbenv derives the `gcpemu env` variables of load balancing
-// endpoints (ADR 0013): forwarding rules' GCPEMU_LB_* and GKE
-// LoadBalancer Service ports' GCPEMU_GKE_*, from their Service endpoint
+// Package lbenv derives the `groundfog env` variables of load balancing
+// endpoints (ADR 0013): forwarding rules' GROUNDFOG_LB_* and GKE
+// LoadBalancer Service ports' GROUNDFOG_GKE_*, from their Service endpoint
 // names. A front Instance derives them over its own endpoints and its
 // Linked Instances' together (ADR 0027, #715), so that uniqueness and
 // withholding span Instances.
 //
 // A forwarding rule's endpoint is "lb:<project>/<region|global>/<name>",
-// printed as GCPEMU_LB_<PROJECT>_<REGION|GLOBAL>_<NAME>, and as
-// GCPEMU_LB_<NAME> while the name is unique. A Service port's is
+// printed as GROUNDFOG_LB_<PROJECT>_<REGION|GLOBAL>_<NAME>, and as
+// GROUNDFOG_LB_<NAME> while the name is unique. A Service port's is
 // "gke:<cluster>/<namespace>/<service>/<port>", printed as
-// GCPEMU_GKE_<CLUSTER>_<NAMESPACE>_<SERVICE>_<PORT>. A variable more than
+// GROUNDFOG_GKE_<CLUSTER>_<NAMESPACE>_<SERVICE>_<PORT>. A variable more than
 // one endpoint would print (a shared name, a cluster name used on two
 // Instances, or two names that flatten alike) is withheld, never pointed
 // at either.
@@ -76,7 +76,7 @@ func Vars(endpoints map[string]string) (map[string]string, []Withheld) {
 func varsOf(key string) []string {
 	name, _ := Unlinked(key)
 	if rest, ok := strings.CutPrefix(name, ServicePrefix); ok {
-		return []string{"GCPEMU_GKE_" + EnvName(rest)}
+		return []string{"GROUNDFOG_GKE_" + EnvName(rest)}
 	}
 	if !strings.HasPrefix(name, RulePrefix) {
 		return nil
@@ -88,7 +88,7 @@ func varsOf(key string) []string {
 	return vars
 }
 
-// Short is GCPEMU_LB_<NAME> for a forwarding rule's endpoint name, and
+// Short is GROUNDFOG_LB_<NAME> for a forwarding rule's endpoint name, and
 // false for any other endpoint.
 func Short(key string) (string, bool) {
 	name, _ := Unlinked(key)
@@ -96,14 +96,14 @@ func Short(key string) (string, bool) {
 	if !strings.HasPrefix(name, RulePrefix) || i < 0 {
 		return "", false
 	}
-	return "GCPEMU_LB_" + EnvName(name[i+1:]), true
+	return "GROUNDFOG_LB_" + EnvName(name[i+1:]), true
 }
 
-// Qualified is GCPEMU_LB_<PROJECT>_<REGION|GLOBAL>_<NAME> for a forwarding
+// Qualified is GROUNDFOG_LB_<PROJECT>_<REGION|GLOBAL>_<NAME> for a forwarding
 // rule's endpoint name.
 func Qualified(key string) string {
 	name, _ := Unlinked(key)
-	return "GCPEMU_LB_" + EnvName(strings.TrimPrefix(name, RulePrefix))
+	return "GROUNDFOG_LB_" + EnvName(strings.TrimPrefix(name, RulePrefix))
 }
 
 // EnvName upper-cases a name for an env var, replacing other characters

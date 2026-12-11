@@ -1,11 +1,11 @@
 name: release
 # A vX.Y.Z tag publishes the static binaries and SHA256SUMS that
-# setup-gcpemu downloads and verifies (FR-CI-001), and moves the major tag
-# (vX) that `uses: linuxuser586/gcpemu/setup-gcpemu@vX` resolves. The image
+# setup-groundfog downloads and verifies (FR-CI-001), and moves the major tag
+# (vX) that `uses: groundfog-dev/groundfog/setup-groundfog@vX` resolves. The image
 # job then publishes the same linux binaries as the OCI image (NFR-PORT-004),
 # once image-check has run each platform's image natively (#498, #630)
 # and image-scan has found no fixable HIGH or CRITICAL in it (#1165).
-# The echo-image job publishes gcpemu-echo, the Conformance suite's test
+# The echo-image job publishes groundfog-echo, the Conformance suite's test
 # backend, to Docker Hub, once echo-image-check has run it natively (#862).
 # The release, image and echo-image jobs sign what they publish with
 # keyless cosign, and the binaries get an SBOM each and SLSA provenance
@@ -49,9 +49,9 @@ jobs:
       - name: Build
         run: |
           just release "$GITHUB_REF_NAME"
-          cd dist && sha256sum gcpemu-* > SHA256SUMS && cat SHA256SUMS
+          cd dist && sha256sum groundfog-* > SHA256SUMS && cat SHA256SUMS
       # NFR-SEC-005. Everything below runs before Publish, so a failure
-      # publishes nothing. The SBOMs stay out of dist, so the dist/gcpemu-*
+      # publishes nothing. The SBOMs stay out of dist, so the dist/groundfog-*
       # globs still match only the binaries.
       - id: syft
         uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
@@ -60,7 +60,7 @@ jobs:
           SYFT: ${{ steps.syft.outputs.cmd }}
         run: |
           mkdir sbom
-          for bin in dist/gcpemu-*; do
+          for bin in dist/groundfog-*; do
             name="$(basename "$bin" .exe)"
             "$SYFT" scan "file:$bin" -o "spdx-json=sbom/$name.spdx.json"
           done
@@ -71,40 +71,40 @@ jobs:
       - id: provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: dist/gcpemu-*
+          subject-path: dist/groundfog-*
       # #1318: the provenance also ships as a release asset, one compact
       # bundle a line, so it verifies with --bundle and no attestation
-      # lookup. Its name keeps it out of the dist/gcpemu-* globs.
+      # lookup. Its name keeps it out of the dist/groundfog-* globs.
       - name: Provenance bundle
         env:
           BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
-        run: jq -c . "$BUNDLE" > dist/gcpemu.intoto.jsonl
+        run: jq -c . "$BUNDLE" > dist/groundfog.intoto.jsonl
       # One per binary: keep these in step with the platforms in the
       # justfile's cross recipe.
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: dist/gcpemu-linux-amd64
-          sbom-path: sbom/gcpemu-linux-amd64.spdx.json
+          subject-path: dist/groundfog-linux-amd64
+          sbom-path: sbom/groundfog-linux-amd64.spdx.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: dist/gcpemu-linux-arm64
-          sbom-path: sbom/gcpemu-linux-arm64.spdx.json
+          subject-path: dist/groundfog-linux-arm64
+          sbom-path: sbom/groundfog-linux-arm64.spdx.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: dist/gcpemu-darwin-amd64
-          sbom-path: sbom/gcpemu-darwin-amd64.spdx.json
+          subject-path: dist/groundfog-darwin-amd64
+          sbom-path: sbom/groundfog-darwin-amd64.spdx.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: dist/gcpemu-darwin-arm64
-          sbom-path: sbom/gcpemu-darwin-arm64.spdx.json
+          subject-path: dist/groundfog-darwin-arm64
+          sbom-path: sbom/groundfog-darwin-arm64.spdx.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: dist/gcpemu-windows-amd64.exe
-          sbom-path: sbom/gcpemu-windows-amd64.spdx.json
+          subject-path: dist/groundfog-windows-amd64.exe
+          sbom-path: sbom/groundfog-windows-amd64.spdx.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: dist/gcpemu-windows-arm64.exe
-          sbom-path: sbom/gcpemu-windows-arm64.spdx.json
+          subject-path: dist/groundfog-windows-arm64.exe
+          sbom-path: sbom/groundfog-windows-arm64.spdx.json
       # docs/releases/vX.Y.Z.md, when present, goes above the generated
       # list of pull requests.
       - name: Publish
@@ -115,12 +115,12 @@ jobs:
           case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
           notes="docs/releases/$GITHUB_REF_NAME.md"
           [ -f "$notes" ] && flags+=(--notes-file "$notes")
-          gh release create "$GITHUB_REF_NAME" dist/gcpemu-* dist/SHA256SUMS \
-            dist/SHA256SUMS.sigstore.json dist/gcpemu.intoto.jsonl sbom/*.spdx.json --verify-tag --generate-notes "${flags[@]}"
+          gh release create "$GITHUB_REF_NAME" dist/groundfog-* dist/SHA256SUMS \
+            dist/SHA256SUMS.sigstore.json dist/groundfog.intoto.jsonl sbom/*.spdx.json --verify-tag --generate-notes "${flags[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-binaries
-          path: dist/gcpemu-linux-*
+          path: dist/groundfog-linux-*
           if-no-files-found: error
       - name: Move the major tag
         if: ${{ !contains(github.ref_name, '-') }}
@@ -157,7 +157,7 @@ jobs:
           context: dist
           file: Dockerfile
           load: true
-          tags: gcpemu:check
+          tags: groundfog:check
       # The check runs internal/devtool, which needs only the standard library.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -167,14 +167,14 @@ jobs:
         with:
           just-version: 1.59.0
       - name: Image readiness check
-        run: just image-check gcpemu:check
+        run: just image-check groundfog:check
       # #1165, ADR 0090: a fixable HIGH or CRITICAL fails before any push.
       - uses: ./.github/actions/trivy
       - name: Image scan
-        run: just image-scan gcpemu:check
+        run: just image-scan groundfog:check
 
   # A separate job, so a registry outage never holds up the binaries that
-  # setup-gcpemu downloads, and it can be re-run on its own. It rebuilds
+  # setup-groundfog downloads, and it can be re-run on its own. It rebuilds
   # both platforms rather than reusing image-check's builds: the Dockerfile
   # only copies files.
   image:
@@ -206,8 +206,8 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: |
-            docker.io/linuxuser586/gcpemu
-            ghcr.io/linuxuser586/gcpemu
+            docker.io/linuxuser586/groundfog
+            ghcr.io/groundfog-dev/groundfog
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
@@ -233,10 +233,10 @@ jobs:
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
         run: |
-          cosign sign --yes "docker.io/linuxuser586/gcpemu@$DIGEST"
-          cosign sign --yes "ghcr.io/linuxuser586/gcpemu@$DIGEST"
+          cosign sign --yes "docker.io/linuxuser586/groundfog@$DIGEST"
+          cosign sign --yes "ghcr.io/groundfog-dev/groundfog@$DIGEST"
 
-  # #862: the Conformance suite's test backend, gcpemu-echo. Its binaries
+  # #862: the Conformance suite's test backend, groundfog-echo. Its binaries
   # are built once, here rather than in the release job so they never reach
   # the GitHub release, and the image job pushes exactly what
   # echo-image-check ran. It waits for the release job only so that a
@@ -256,7 +256,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: echo-binaries
-          path: dist-echo/gcpemu-echo-linux-*
+          path: dist-echo/groundfog-echo-linux-*
           if-no-files-found: error
 
   # Each platform's image on its own runner, like image-check.
@@ -279,9 +279,9 @@ jobs:
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: dist-echo
-          file: cmd/gcpemu-echo/Dockerfile
+          file: cmd/groundfog-echo/Dockerfile
           load: true
-          tags: gcpemu-echo:check
+          tags: groundfog-echo:check
       # The check runs internal/devtool, which needs only the standard library.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -291,10 +291,10 @@ jobs:
         with:
           just-version: 1.59.0
       - name: Echo image check
-        run: just echo-image-check gcpemu-echo:check
+        run: just echo-image-check groundfog-echo:check
       - uses: ./.github/actions/trivy
       - name: Image scan
-        run: just image-scan gcpemu-echo:check
+        run: just image-scan groundfog-echo:check
 
   # Docker Hub only: Cloud Run on GCP, which #859's recordings deploy it
   # to, can't pull from ghcr.io.
@@ -320,7 +320,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: docker.io/linuxuser586/gcpemu-echo
+          images: docker.io/linuxuser586/groundfog-echo
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
@@ -329,7 +329,7 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: dist-echo
-          file: cmd/gcpemu-echo/Dockerfile
+          file: cmd/groundfog-echo/Dockerfile
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
@@ -341,4 +341,4 @@ jobs:
       - name: Sign the image
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
-        run: cosign sign --yes "docker.io/linuxuser586/gcpemu-echo@$DIGEST"
+        run: cosign sign --yes "docker.io/linuxuser586/groundfog-echo@$DIGEST"

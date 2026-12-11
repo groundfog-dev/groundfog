@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/emutest"
+	"groundfog.dev/emutest"
 )
 
 // TestNewWhilePersistentInstanceRuns: a second Instance in the dir of a

@@ -19,7 +19,7 @@ func (o *rootOpts) envCmd() *cobra.Command {
 		Use:   "env",
 		Short: "Print environment variables that point clients at the instance",
 		Long: "Prints environment variables that point clients at the Instance, for\n" +
-			"`eval \"$(gcpemu env)\"`, or for $GITHUB_ENV with --shell github.\n\n" +
+			"`eval \"$(groundfog env)\"`, or for $GITHUB_ENV with --shell github.\n\n" +
 			"KUBECONFIG names the Admin kubeconfig in the Instance's data directory whether or\n" +
 			"not a cluster runs, so its being set doesn't mean a cluster exists. The file lists\n" +
 			"only the running clusters, so it may be missing or empty: missing until the first\n" +
@@ -74,7 +74,7 @@ func envFlags(f *pflag.FlagSet, trustCA, noUniverse *bool) {
 }
 
 // clientEnv returns the variables that point clients at the Instance
-// behind c, which `gcpemu env` prints. Warnings about credentials, and
+// behind c, which `groundfog env` prints. Warnings about credentials, and
 // the Linked Instances' Load balancing frontends that got no variable, go
 // to w.
 func clientEnv(c *adminClient, trustCA, noUniverse bool, w io.Writer) (map[string]string, error) {
@@ -103,7 +103,7 @@ func clientEnv(c *adminClient, trustCA, noUniverse bool, w io.Writer) (map[strin
 		}
 	}
 	for _, n := range reply.Notes {
-		fmt.Fprintf(w, "# gcpemu: %s\n", n)
+		fmt.Fprintf(w, "# groundfog: %s\n", n)
 	}
 	guardADC(c, reply.Vars, w)
 	return reply.Vars, nil
@@ -113,17 +113,17 @@ func clientEnv(c *adminClient, trustCA, noUniverse bool, w io.Writer) (map[strin
 // tail the Build log (SRS 11.3): it reads the log from
 // storage.UNIVERSE_DOMAIN, ignoring endpoint overrides, so under the
 // Invalid universe it fails even for a Build that succeeds. It writes to
-// stderr so that `eval $(gcpemu env)` is unaffected.
+// stderr so that `eval $(groundfog env)` is unaffected.
 func buildLogHints(vars map[string]string, w io.Writer) {
 	universe := vars["CLOUDSDK_CORE_UNIVERSE_DOMAIN"]
 	if vars["CLOUDSDK_API_ENDPOINT_OVERRIDES_CLOUDBUILD"] == "" || universe == "" {
 		return
 	}
-	fmt.Fprintf(w, `# gcpemu: gcloud builds submit can't stream the Build log: gcloud reads it from storage.%s.
+	fmt.Fprintf(w, `# groundfog: gcloud builds submit can't stream the Build log: gcloud reads it from storage.%s.
 #   Pass --async, or set options.logging: NONE in the build config (gcloud then waits without
 #   streaming); --suppress-logs still reads the log. Read it with
 #   gcloud storage cat gs://BUCKET/log-BUILD_ID.txt (the Build's logsBucket), or open its logUrl.
-#   In Host mode, eval "$(gcpemu env --no-universe)" lets gcloud stream it.
+#   In Host mode, eval "$(groundfog env --no-universe)" lets gcloud stream it.
 `, universe)
 }
 

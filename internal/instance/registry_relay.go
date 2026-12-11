@@ -13,10 +13,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/registryrelay"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/vmrelay"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/registryrelay"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/vmrelay"
 )
 
 // The Registry relay (ADR 0043) gives VM-side clients, such as a VM
@@ -117,7 +117,7 @@ type registryRelayDeps struct {
 
 // defaultRelayProbe is registryRelayDeps.probe on goos: the VM relay
 // decision with the runtime's default bridge network standing in for the
-// services network, as in gcpemu doctor.
+// services network, as in groundfog doctor.
 func defaultRelayProbe(goos string, holder vmrelay.Holder) func(context.Context, *runtime.Manager) vmrelay.Decision {
 	return func(ctx context.Context, rt *runtime.Manager) vmrelay.Decision {
 		d, _ := vmrelay.DecideDefault(ctx, goos, false, rt.Client, rt.Info, holder)

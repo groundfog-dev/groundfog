@@ -15,8 +15,8 @@ import (
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 	storage "google.golang.org/api/storage/v1"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/services/sql"
+	"groundfog.dev/emutest"
+	"groundfog.dev/services/sql"
 )
 
 func count(t testing.TB, c *pgx.Conn, q string) int {
@@ -262,7 +262,7 @@ sql:
 	if n := count(t, conn, "SELECT count(*) FROM notes"); n != 1 {
 		t.Fatalf("notes rows = %d, want 1 (init SQL applied once)", n)
 	}
-	if !strings.Contains(inst.EnvVars()["GCPEMU_SQL_SEEDED"], ":") {
-		t.Errorf("GCPEMU_SQL_SEEDED = %q", inst.EnvVars()["GCPEMU_SQL_SEEDED"])
+	if !strings.Contains(inst.EnvVars()["GROUNDFOG_SQL_SEEDED"], ":") {
+		t.Errorf("GROUNDFOG_SQL_SEEDED = %q", inst.EnvVars()["GROUNDFOG_SQL_SEEDED"])
 	}
 }

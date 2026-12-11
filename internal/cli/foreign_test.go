@@ -12,8 +12,8 @@ import (
 
 	"golang.org/x/oauth2/google"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/services"
+	"groundfog.dev/emutest"
+	"groundfog.dev/services"
 )
 
 func writeCreds(t *testing.T, path string, v map[string]string) string {
@@ -38,7 +38,7 @@ func TestForeignCredsFile(t *testing.T) {
 		foreign string            // in the reason; "" for none
 		err     bool
 	}{
-		{"emulator key", map[string]string{"type": "service_account", "universe_domain": "gcpemu.invalid"}, "", false},
+		{"emulator key", map[string]string{"type": "service_account", "universe_domain": "groundfog.invalid"}, "", false},
 		{"google key", map[string]string{"type": "service_account", "universe_domain": "googleapis.com"}, "service_account credentials in the googleapis.com universe", false},
 		{"no universe", map[string]string{"type": "service_account"}, "in the googleapis.com universe", false},
 		{"authorized user", map[string]string{"type": "authorized_user", "refresh_token": "1//x"}, "authorized_user credentials", false},
@@ -93,7 +93,7 @@ func TestWellKnownADCPaths(t *testing.T) {
 	}
 }
 
-// TestEnvForeignCredentials checks that `gcpemu env` points ADC at an
+// TestEnvForeignCredentials checks that `groundfog env` points ADC at an
 // emulator key when gcloud's application-default credentials exist, keeps
 // it until Reset removes its key, and never overrides a user-set
 // GOOGLE_APPLICATION_CREDENTIALS (#247, ADR 0010).
@@ -213,14 +213,14 @@ func TestCheckForeignCreds(t *testing.T) {
 	if out, fails := check(); fails != 1 || !strings.Contains(out, "googleapis.com universe") {
 		t.Errorf("google key: %q, %d failures", out, fails)
 	}
-	t.Setenv(adcEnv, writeCreds(t, filepath.Join(home, "emu.json"), map[string]string{"type": "service_account", "universe_domain": "gcpemu.invalid"}))
+	t.Setenv(adcEnv, writeCreds(t, filepath.Join(home, "emu.json"), map[string]string{"type": "service_account", "universe_domain": "groundfog.invalid"}))
 	if out, fails := check(); fails != 0 || !strings.Contains(out, "emulator key") {
 		t.Errorf("emulator key: %q, %d failures", out, fails)
 	}
 	t.Setenv(adcEnv, "")
 	t.Setenv("CLOUDSDK_CONFIG", home)
 	writeCreds(t, filepath.Join(home, "application_default_credentials.json"), map[string]string{"type": "authorized_user"})
-	if out, fails := check(); fails != 0 || !strings.Contains(out, "gcpemu env") {
+	if out, fails := check(); fails != 0 || !strings.Contains(out, "groundfog env") {
 		t.Errorf("well-known file: %q, %d failures", out, fails)
 	}
 }

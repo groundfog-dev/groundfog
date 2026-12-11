@@ -7,7 +7,7 @@ import (
 	sqlv1 "google.golang.org/api/sqladmin/v1"
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
+	"groundfog.dev/emutest"
 )
 
 // TestHTTPOptionsSQLAdmin: one endpoint serves both Cloud SQL Admin

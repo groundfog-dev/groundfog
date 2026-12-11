@@ -9,8 +9,8 @@ import (
 
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/services/sql"
+	"groundfog.dev/emutest"
+	"groundfog.dev/services/sql"
 )
 
 // TestFinalBackupRestoresADeletedInstance covers FR-SQL-008's Final

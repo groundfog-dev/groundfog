@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 var _ emu.PublicRouter = (*Service)(nil)

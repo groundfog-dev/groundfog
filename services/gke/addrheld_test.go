@@ -14,10 +14,10 @@ import (
 	computev1 "google.golang.org/api/compute/v1"
 	"google.golang.org/api/option"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/services/gke"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/services/gke"
 )
 
 // TestNodeAddressHeld (#146): containers compute did not allocate for,
@@ -41,7 +41,7 @@ func TestNodeAddressHeld(t *testing.T) {
 	// hold starts a container on sn's network with address ip, or one the
 	// runtime picks.
 	hold := func(sn emu.SubnetNet, ip string) error {
-		name := fmt.Sprintf("gcpemu-test-holder-%d", rand.Uint32())
+		name := fmt.Sprintf("groundfog-test-holder-%d", rand.Uint32())
 		id, err := cl.CreateContainer(ctx, runtime.ContainerSpec{
 			Name: name, Image: "busybox:1.38", Entrypoint: []string{"sleep", "600"},
 			Networks: []runtime.Attachment{{Network: sn.Name, IP: ip}},

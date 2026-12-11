@@ -32,7 +32,7 @@ func createServiceAccount(t testing.TB, c *conn, s *iam.Service, base string) *i
 	t.Helper()
 	sa, err := s.Projects.ServiceAccounts.Create("projects/"+c.Project(), &iam.CreateServiceAccountRequest{
 		AccountId:      c.Name(base),
-		ServiceAccount: &iam.ServiceAccount{DisplayName: "gcpemu Conformance suite", Description: "made by the gcpemu Conformance suite"},
+		ServiceAccount: &iam.ServiceAccount{DisplayName: "groundfog Conformance suite", Description: "made by the groundfog Conformance suite"},
 	}).Context(c.ctx).Do()
 	if err != nil {
 		t.Fatalf("create service account: %v", err)

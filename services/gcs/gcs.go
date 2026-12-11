@@ -17,16 +17,16 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/httpserver"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/httpserver"
+	"groundfog.dev/internal/store"
 )
 
 // Name is the service name.
 const Name = "gcs"
 
 // lifecycleInterval is how often the background lifecycle evaluator runs
-// (FR-GCS-008). Tests and `gcpemu time advance` can call EvaluateLifecycle
+// (FR-GCS-008). Tests and `groundfog time advance` can call EvaluateLifecycle
 // directly.
 var lifecycleInterval = 10 * time.Second
 
@@ -73,7 +73,7 @@ func (s *Service) Register(r emu.Router) error {
 	return nil
 }
 
-// ClockAdvanced re-evaluates lifecycle rules after `gcpemu time advance`
+// ClockAdvanced re-evaluates lifecycle rules after `groundfog time advance`
 // (FR-GCS-008).
 func (s *Service) ClockAdvanced(ctx context.Context) error { return s.EvaluateLifecycle(ctx) }
 

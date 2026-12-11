@@ -32,7 +32,7 @@ const govulncheckStream = `{
 {
   "finding": {"osv": "GO-2026-6859", "fixed_version": "v1.27.4", "trace": [
     {"module": "stdlib", "version": "v1.27.3", "package": "net/http", "function": "ServeHTTP"},
-    {"module": "github.com/linuxuser586/gcpemu", "package": "github.com/linuxuser586/gcpemu/internal/admin", "function": "Run"}
+    {"module": "groundfog.dev", "package": "groundfog.dev/internal/admin", "function": "Run"}
   ]}
 }
 `
@@ -63,7 +63,7 @@ func TestVulncheckReportsCalledFindingsOnly(t *testing.T) {
 }
 
 func TestVulncheckAllowlist(t *testing.T) {
-	const issue = "https://github.com/linuxuser586/gcpemu/issues/1"
+	const issue = "https://github.com/groundfog-dev/groundfog/issues/1"
 	for _, tc := range []struct {
 		name          string
 		allow         string
@@ -82,10 +82,10 @@ func TestVulncheckAllowlist(t *testing.T) {
 			wantUnallowed: true, wantProblem: "GO-2026-6859: expires must be a date (YYYY-MM-DD)"},
 		{name: "no issue",
 			allow:         `[{"id": "GO-2026-6859", "expires": "2026-12-31"}]`,
-			wantUnallowed: true, wantProblem: "GO-2026-6859: issue must link a gcpemu GitHub issue"},
+			wantUnallowed: true, wantProblem: "GO-2026-6859: issue must link a groundfog GitHub issue"},
 		{name: "issue elsewhere",
 			allow:         `[{"id": "GO-2026-6859", "issue": "see chat", "expires": "2026-12-31"}]`,
-			wantUnallowed: true, wantProblem: "GO-2026-6859: issue must link a gcpemu GitHub issue"},
+			wantUnallowed: true, wantProblem: "GO-2026-6859: issue must link a groundfog GitHub issue"},
 		{name: "unknown field",
 			allow:         `[{"id": "GO-2026-6859", "issue": "` + issue + `", "expires": "2026-12-31", "expiry": "2027-01-01"}]`,
 			wantUnallowed: true, wantProblem: `unknown field "expiry"`},
@@ -110,7 +110,7 @@ func TestVulncheckAllowlist(t *testing.T) {
 const windowsStream = `{
   "finding": {"osv": "GO-2026-7001", "fixed_version": "v0.40.0", "trace": [
     {"module": "golang.org/x/sys", "version": "v0.39.0", "package": "golang.org/x/sys/windows", "function": "LoadDLL"},
-    {"module": "github.com/linuxuser586/gcpemu", "package": "github.com/linuxuser586/gcpemu/internal/winsvc", "function": "Start"}
+    {"module": "groundfog.dev", "package": "groundfog.dev/internal/winsvc", "function": "Start"}
   ]}
 }
 `
@@ -119,7 +119,7 @@ const windowsStream = `{
 // is stale, and fails the check, whether or not it has expired; one
 // matched by any GOOS's run is not.
 func TestVulncheckStaleEntries(t *testing.T) {
-	const issue = "https://github.com/linuxuser586/gcpemu/issues/1198"
+	const issue = "https://github.com/groundfog-dev/groundfog/issues/1198"
 	stale := ".govulncheck-allow.json: GO-2026-5932 matched no finding; delete it and close " + issue + " if nothing else holds it open"
 	for _, tc := range []struct {
 		name, allow string

@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/edgeagent"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
+	"groundfog.dev/internal/edgeagent"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/loopback"
 )
 
 // The LAN front-end relay (#469): when an unprivileged emulator on Linux
@@ -41,7 +41,7 @@ type lanRelay interface {
 }
 
 // LANRelayName names the LAN front-end relay's container,
-// gcpemu-<id>-gfe-lan.
+// groundfog-<id>-gfe-lan.
 const LANRelayName = "gfe-lan"
 
 // relayRetry are the waits between runtime checks after a transient

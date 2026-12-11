@@ -26,12 +26,12 @@ import (
 	"google.golang.org/api/option"
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/services/lb"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/hosttest"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/services/lb"
 )
 
 // TestReferenceStack runs the SRS 11.2 reference stack against an
@@ -69,14 +69,14 @@ import (
 //  10. tofu destroy leaves no containers.
 //
 // Steps 2 and 4–8 need internet access (Helm, Istio charts and images, step 7's
-// egress target) and run only with GCPEMU_NET_TESTS=1.
+// egress target) and run only with GROUNDFOG_NET_TESTS=1.
 func TestReferenceStack(t *testing.T) {
 	emutest.RequireRuntime(t)
 	tofuBin, err := exec.LookPath("tofu")
 	if err != nil {
 		t.Skip("OpenTofu (tofu) is not on PATH")
 	}
-	netTests := os.Getenv("GCPEMU_NET_TESTS") == "1"
+	netTests := os.Getenv("GROUNDFOG_NET_TESTS") == "1"
 	decoyNetwork(t, psaRange)
 	r := &run{t: t, begin: time.Now()}
 	defer r.report()
@@ -110,13 +110,13 @@ func TestReferenceStack(t *testing.T) {
 		r.step("7 egress via nat", false, r.step7)
 		r.step("8 iam enforce", false, r.step8)
 	} else {
-		t.Log("GCPEMU_NET_TESTS != 1: skipping steps 2 and 4–8 (they download Helm, Istio charts and images and reach the internet)")
+		t.Log("GROUNDFOG_NET_TESTS != 1: skipping steps 2 and 4–8 (they download Helm, Istio charts and images and reach the internet)")
 	}
 	r.step("10 tofu destroy", true, r.step10)
 
 	total := time.Since(r.begin)
 	budget := 10 * time.Minute
-	if v := os.Getenv("GCPEMU_E2E_BUDGET"); v != "" {
+	if v := os.Getenv("GROUNDFOG_E2E_BUDGET"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
 			budget = d
 		}
@@ -142,7 +142,7 @@ func decoyNetwork(t *testing.T, subnet string) {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
-	name := fmt.Sprintf("gcpemu-e2e-decoy-%d", time.Now().UnixNano())
+	name := fmt.Sprintf("groundfog-e2e-decoy-%d", time.Now().UnixNano())
 	if _, err := rt.CreateNetwork(ctx, runtime.NetworkSpec{Name: name, Subnet: subnet}); err != nil {
 		if msg := strings.ToLower(err.Error()); strings.Contains(msg, "overlap") || strings.Contains(msg, "already used") {
 			t.Logf("%s is already held on the host: %v", subnet, err)
@@ -352,7 +352,7 @@ func (r *run) step3(t *testing.T) {
 		first, body = r.get(t, "/")
 		return first != nil && first.StatusCode == 200
 	}, func() string { return body })
-	if !strings.Contains(body, "gcpemu reference stack") {
+	if !strings.Contains(body, "groundfog reference stack") {
 		t.Fatalf("index page: %q", body)
 	}
 	if ct := first.Header.Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
@@ -366,7 +366,7 @@ func (r *run) step3(t *testing.T) {
 		t.Errorf("cached response without Age")
 	}
 	// The same with curl, as the SRS phrases it.
-	if out, ok := r.curl(t, "/"); ok && (!strings.Contains(out, "gcpemu reference stack") || !strings.Contains(strings.ToLower(out), "x-cache-status: hit")) {
+	if out, ok := r.curl(t, "/"); ok && (!strings.Contains(out, "groundfog reference stack") || !strings.Contains(strings.ToLower(out), "x-cache-status: hit")) {
 		t.Errorf("curl https://app.example.test/:\n%s", out)
 	}
 	// HTTP → HTTPS redirect on port 80.
@@ -669,7 +669,7 @@ func (r *run) step9(t *testing.T) {
 func (r *run) step10(t *testing.T) {
 	r.tf.t = t
 	r.tf.run(15*time.Minute, "destroy", "-auto-approve")
-	// `gcpemu status`: the instance owns no Managed containers for
+	// `groundfog status`: the instance owns no Managed containers for
 	// resources any more.
 	var left []string
 	hosttest.Eventually(t, time.Minute, "no leftover containers", func() bool {
@@ -709,26 +709,26 @@ func leftoverContainersSince(before, cts []instance.ContainerInfo) []string {
 
 func TestLeftoverContainersSinceIgnoresEarlier(t *testing.T) {
 	before := []instance.ContainerInfo{
-		{Name: "gcpemu-1-gke-old-server", Service: "gke", Role: "server"},
+		{Name: "groundfog-1-gke-old-server", Service: "gke", Role: "server"},
 	}
 	cts := []instance.ContainerInfo{
-		{Name: "gcpemu-1-gke-old-server", Service: "gke", Role: "server"},
-		{Name: "gcpemu-1-gke-new-node-0", Service: "gke", Role: "node"},
+		{Name: "groundfog-1-gke-old-server", Service: "gke", Role: "server"},
+		{Name: "groundfog-1-gke-new-node-0", Service: "gke", Role: "node"},
 	}
 	got := strings.Join(leftoverContainersSince(before, cts), "\n")
-	if want := "gke/node gcpemu-1-gke-new-node-0"; got != want {
+	if want := "gke/node groundfog-1-gke-new-node-0"; got != want {
 		t.Errorf("leftoverContainersSince = %q, want %q", got, want)
 	}
 }
 
 func TestLeftoverContainersIgnoresCore(t *testing.T) {
 	cts := []instance.ContainerInfo{
-		{Name: "gcpemu-1-vmrelay", Service: "core", Role: "relay"},
-		{Name: "gcpemu-1-hostmode", Service: "core", Role: "frontend"},
-		{Name: "gcpemu-1-sql-db", Service: "sqladmin", Role: "postgres"},
+		{Name: "groundfog-1-vmrelay", Service: "core", Role: "relay"},
+		{Name: "groundfog-1-hostmode", Service: "core", Role: "frontend"},
+		{Name: "groundfog-1-sql-db", Service: "sqladmin", Role: "postgres"},
 	}
 	got := strings.Join(leftoverContainers(cts), "\n")
-	if want := "sqladmin/postgres gcpemu-1-sql-db"; got != want {
+	if want := "sqladmin/postgres groundfog-1-sql-db"; got != want {
 		t.Errorf("leftoverContainers = %q, want %q", got, want)
 	}
 }

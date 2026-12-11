@@ -6,7 +6,7 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
+	"groundfog.dev/internal/ca"
 )
 
 // TestSecurityPolicies covers Cloud Armor policies and their rule methods,

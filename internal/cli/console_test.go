@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// TestConsoleCmd is FR-UI-002: `gcpemu console` opens the running
+// TestConsoleCmd is FR-UI-002: `groundfog console` opens the running
 // instance's console, and explains why when the instance does not serve it.
 func TestConsoleCmd(t *testing.T) {
 	served := true

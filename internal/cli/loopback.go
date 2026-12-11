@@ -8,13 +8,13 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// `gcpemu loopback` adds (or removes) the 127.0.0.2–127.0.0.254 aliases on
+// `groundfog loopback` adds (or removes) the 127.0.0.2–127.0.0.254 aliases on
 // a macOS host's lo0 (ADR 0005): each Cloud SQL instance and each
 // forwarding rule gets its own address there. Linux routes all of
 // 127.0.0.0/8 to loopback, so elsewhere there is nothing to do.
 
 const (
-	loopbackLabel     = "io.github.linuxuser586.gcpemu.loopback"
+	loopbackLabel     = "dev.groundfog.loopback"
 	loopbackDaemonDir = "/Library/LaunchDaemons"
 	loopbackFirst     = 2
 	loopbackLast      = 254
@@ -60,7 +60,7 @@ func loopbackPlan(root bool, dir string, install bool) []trustStep {
 	var b strings.Builder
 	if install {
 		b.WriteString("set -e\n" + loopbackAliasLoop("ifconfig lo0 -alias 127.0.0.$i 2>/dev/null || true; ifconfig lo0 "+loopbackAlias) + "\n")
-		b.WriteString("mkdir -p " + dir + "\ncat > " + plist + " <<'GCPEMU_PLIST'\n" + loopbackPlist() + "GCPEMU_PLIST\n")
+		b.WriteString("mkdir -p " + dir + "\ncat > " + plist + " <<'GROUNDFOG_PLIST'\n" + loopbackPlist() + "GROUNDFOG_PLIST\n")
 		b.WriteString("chown root:wheel " + plist + "\nchmod 644 " + plist + "\n")
 		// launchd may still be tearing the old daemon down, so a bootstrap
 		// right after bootout gets one retry.

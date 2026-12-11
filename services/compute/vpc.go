@@ -12,18 +12,18 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/internal/locations"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/internal/locations"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/store"
 )
 
 // emu.VPC: VPC subnetworks (and private services access ranges) are
 // realised as container bridge networks named
-// gcpemu-<id>-vpc-<network>-<subnet>-<hash>, with the subnetwork's range
+// groundfog-<id>-vpc-<network>-<subnet>-<hash>, with the subnetwork's range
 // and its first host address as the (host-side) gateway, like GCP's .1.
 // When the range (the Declared range) overlaps another network on the
 // host (another emulator instance, a docker network), a free Fallback
@@ -500,9 +500,9 @@ func overlapHolder(nets []runtime.Network, want cidr, self string, status func(i
 		}
 		switch abandoned, unverified := status(id); {
 		case unverified:
-			return s + " of Instance ID " + id + ", which may be Abandoned (unverified: an instance started with --data-dir elsewhere may still own it); run `gcpemu prune` to check"
+			return s + " of Instance ID " + id + ", which may be Abandoned (unverified: an instance started with --data-dir elsewhere may still own it); run `groundfog prune` to check"
 		case abandoned:
-			return s + " of Abandoned Instance ID " + id + "; run `gcpemu prune`"
+			return s + " of Abandoned Instance ID " + id + "; run `groundfog prune`"
 		}
 		return s + " of Instance ID " + id
 	}

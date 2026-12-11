@@ -15,9 +15,9 @@ import (
 
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/services/sql/proxy"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/services/sql/proxy"
 )
 
 // Point-in-time recovery (FR-SQL-008, FR-SQL-010). With
@@ -373,7 +373,7 @@ func (s *Service) stageBundle(ctx context.Context, project, src string, base bas
 	if err != nil {
 		return "", newOpError("INTERNAL_ERROR", "stage restore bundle: %v", err)
 	}
-	f, err := os.CreateTemp(dir, "gcpemu-sql-restore-*.tar.gz")
+	f, err := os.CreateTemp(dir, "groundfog-sql-restore-*.tar.gz")
 	if err != nil {
 		return "", newOpError("INTERNAL_ERROR", "stage restore bundle: %v", err)
 	}

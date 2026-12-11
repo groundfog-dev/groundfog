@@ -3,14 +3,14 @@ package ar
 import (
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
 )
 
 // selfHost recognises only addresses that reach this registry's own
 // listener: a loopback host on its port, and on its bind address. Another
 // Instance on another loopback address and the same port is an upstream
-// like any other (gcpemu-testdir runs Instances that way).
+// like any other (groundfog-testdir runs Instances that way).
 func TestSelfHost(t *testing.T) {
 	svc := func(bind, addr string) *Service {
 		cfg := config.Defaults()

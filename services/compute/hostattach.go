@@ -10,10 +10,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/store"
 )
 
 // The inward half of the Host attachment (ADR 0014): VPC workloads reach
@@ -36,7 +36,7 @@ const (
 	// nsHostAttach holds a hostAttachment per subnetwork path.
 	nsHostAttach = "compute/hostattach"
 	// hostOwner owns the Host address in the network's IP allocations.
-	hostOwner = "gcpemu-host-attachment"
+	hostOwner = "groundfog-host-attachment"
 )
 
 // hostAttachment is the persisted inward Host attachment of a subnetwork.

@@ -15,7 +15,7 @@ export default defineConfig({
     ? [['list'], ['html', { open: 'never' }], ['json', { outputFile: 'playwright-results.json' }]]
     : 'list',
   use: {
-    baseURL: process.env.GCPEMU_E2E_URL,
+    baseURL: process.env.GROUNDFOG_E2E_URL,
     // CI's console-e2e job uploads the report when a trace.zip is left in
     // test-results, so it relies on traces being kept only for failures.
     trace: 'retain-on-failure',
@@ -27,7 +27,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'node e2e/emulator.ts',
-    wait: { stdout: /gcpemu ready at (?<gcpemu_e2e_url>http:\/\/\S+)/ },
+    wait: { stdout: /groundfog ready at (?<groundfog_e2e_url>http:\/\/\S+)/ },
     // The run-start reclaim (e2e/instance.ts) may take up to 60 s first.
     timeout: 150_000,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 15_000 },

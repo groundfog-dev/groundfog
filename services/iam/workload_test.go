@@ -3,7 +3,7 @@ package iam
 import (
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/project"
 )
 
 func TestGKEWorkloadMember(t *testing.T) {

@@ -7,15 +7,15 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/filelock"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
+	"groundfog.dev/internal/filelock"
+	"groundfog.dev/internal/loopback"
 )
 
 // hostLockFile is shared by every test binary of the user (it lives in
 // their temporary directory): without loopback aliases, the Cloud SQL
 // instances of all of them serve host clients on the one address
 // 127.0.0.1 (ADR 0005, #316).
-var hostLockFile = filepath.Join(os.TempDir(), "gcpemu-test-host-loopback.lock")
+var hostLockFile = filepath.Join(os.TempDir(), "groundfog-test-host-loopback.lock")
 
 // holdHostLoopback takes the host's loopback lock when the host has no
 // loopback aliases, waiting for other tests (in any process) that hold it

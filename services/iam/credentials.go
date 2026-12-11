@@ -11,9 +11,9 @@ import (
 	iamcredentials "google.golang.org/api/iamcredentials/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/store"
 )
 
 // IAM Credentials API (FR-IAM-007), REST and gRPC.

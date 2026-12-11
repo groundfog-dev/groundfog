@@ -3,7 +3,7 @@ package link_test
 import (
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/link"
+	"groundfog.dev/internal/link"
 )
 
 // verifying has an Instance say that every ID token it is asked about is

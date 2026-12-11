@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	"github.com/linuxuser586/gcpemu/internal/link"
+	"groundfog.dev/internal/ca"
+	"groundfog.dev/internal/link"
 )
 
 // linked is a link.Manager serving on a loopback listener, with what a test
@@ -111,7 +111,7 @@ type pairResult struct {
 	err error
 }
 
-// pairAsync starts from pairing with to, as `gcpemu link pair` does once
+// pairAsync starts from pairing with to, as `groundfog link pair` does once
 // its user has approved to's identity.
 func pairAsync(t *testing.T, from, to *linked) <-chan pairResult {
 	t.Helper()
@@ -269,7 +269,7 @@ func TestRejectedPairing(t *testing.T) {
 	}
 }
 
-// `gcpemu ca rotate` breaks an Instance's Pairings, and both sides report
+// `groundfog ca rotate` breaks an Instance's Pairings, and both sides report
 // it, naming the link.
 func TestRotatedCABreaksPairings(t *testing.T) {
 	laptop, office := newLinked(t, "laptop", ""), newLinked(t, "office", "")

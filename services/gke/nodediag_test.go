@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/runtime"
 )
 
 // TestKubeRouterRulesKeepsItsChainsAndJumps checks the #1273 report keeps
@@ -98,7 +98,7 @@ func kubeRouterRules(save string) string {
 
 // nodeRules returns kubeRouterRules for each running GKE node container of
 // the Instance whose runtime connect returns, found by the runtime labels
-// gcpemu sets on them. Like hosttest.Kube, it never fails the test: a
+// groundfog sets on them. Like hosttest.Kube, it never fails the test: a
 // runtime, listing or exec error goes in the report.
 func nodeRules(connect func(context.Context) (*runtime.Manager, error)) string {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -115,7 +115,7 @@ func nodeRules(connect func(context.Context) (*runtime.Manager, error)) string {
 	}
 	var out strings.Builder
 	for _, c := range cs {
-		fmt.Fprintf(&out, "--- node %s (%s, %s)\n", c.Labels["gcpemu.gke.node"], c.Name, c.Status)
+		fmt.Fprintf(&out, "--- node %s (%s, %s)\n", c.Labels["groundfog.gke.node"], c.Name, c.Status)
 		if !c.Running {
 			continue
 		}

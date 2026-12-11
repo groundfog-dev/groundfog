@@ -19,7 +19,7 @@ const redirected: string[] = []
 const forwarded: string[] = []
 
 test.beforeAll(async () => {
-  const upstream = new URL(String(process.env.GCPEMU_E2E_URL))
+  const upstream = new URL(String(process.env.GROUNDFOG_E2E_URL))
   proxy = http.createServer((req, res) => {
     const path = req.url ?? '/'
     if (!req.headers.cookie?.includes(`${SESSION}=signed-in`)) {

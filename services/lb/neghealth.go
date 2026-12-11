@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // NEGEndpointHealth implements emu.NEGHealth for GKE's NEG readiness gate

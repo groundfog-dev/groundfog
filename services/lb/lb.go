@@ -21,11 +21,11 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/inflight"
-	"github.com/linuxuser586/gcpemu/internal/store"
-	"github.com/linuxuser586/gcpemu/services/compute"
-	"github.com/linuxuser586/gcpemu/services/gke"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/inflight"
+	"groundfog.dev/internal/store"
+	"groundfog.dev/services/compute"
+	"groundfog.dev/services/gke"
 )
 
 // Service is the lb service module.
@@ -74,7 +74,7 @@ type Options struct {
 // New returns the service.
 func New(env *emu.Env) emu.Service {
 	s := &Service{env: env, local: http.NewServeMux(), certKick: make(chan struct{}, 1)}
-	s.opts.Store(&Options{DirectDial: os.Getenv("GCPEMU_LB_DIRECT_DIAL") == "1"})
+	s.opts.Store(&Options{DirectDial: os.Getenv("GROUNDFOG_LB_DIRECT_DIAL") == "1"})
 	s.dp = newDataplane(s)
 	return s
 }

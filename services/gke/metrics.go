@@ -32,7 +32,7 @@ import (
 // cluster, namespace, pod, container and owning workload.
 
 const (
-	metricsScope           = "github.com/linuxuser586/gcpemu/services/gke"
+	metricsScope           = "groundfog.dev/services/gke"
 	defaultMetricsInterval = time.Minute
 )
 

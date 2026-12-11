@@ -14,7 +14,7 @@ import (
 	"go.yaml.in/yaml/v3"
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // Seeding (FR-CORE-011): SQL instances with databases, users and init

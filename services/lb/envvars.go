@@ -3,18 +3,18 @@ package lb
 import (
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/lbenv"
+	"groundfog.dev/internal/lbenv"
 )
 
 // Forwarding rule env vars (ADR 0013, #314). Each rule's Service endpoint
 // is named "lb:<project>/<region|global>/<name>", which depends only on
 // the rule.
-// `gcpemu env` prints it as GCPEMU_LB_<PROJECT>_<REGION|GLOBAL>_<NAME>,
-// and as GCPEMU_LB_<NAME> while the name is unique across all projects
+// `groundfog env` prints it as GROUNDFOG_LB_<PROJECT>_<REGION|GLOBAL>_<NAME>,
+// and as GROUNDFOG_LB_<NAME> while the name is unique across all projects
 // and scopes. A variable more than one rule would print (a shared name,
 // or two qualified keys that flatten alike) is withheld, never pointed at
 // either rule. The variables are derived by package lbenv, never stored;
-// the Instance derives the ones `gcpemu env` prints, and this Service
+// the Instance derives the ones `groundfog env` prints, and this Service
 // reports the ones withheld.
 
 // endpointKey is the name of a frontend's rule's Service endpoint.
@@ -26,14 +26,14 @@ func endpointKey(fe *frontend) string {
 	return "lb:" + fe.project + "/" + sc + "/" + fe.fr.Name
 }
 
-// withheldVar is a GCPEMU_LB_* variable that more than one rule would
+// withheldVar is a GROUNDFOG_LB_* variable that more than one rule would
 // print, with the Service endpoint names of those rules in order.
 type withheldVar struct {
 	name string
 	keys []string
 }
 
-// lbWithheld returns the GCPEMU_LB_* variables of the rules among the lb:
+// lbWithheld returns the GROUNDFOG_LB_* variables of the rules among the lb:
 // entries of endpoints withheld as ambiguous (package lbenv), sorted by
 // variable.
 func lbWithheld(endpoints map[string]string) []withheldVar {
@@ -83,7 +83,7 @@ func (d *dataplane) warnWithheld() {
 			continue
 		}
 		info := w.info()
-		d.s.env.Log.Warn("lb: forwarding rules share an env var, which `gcpemu env` does not print",
+		d.s.env.Log.Warn("lb: forwarding rules share an env var, which `groundfog env` does not print",
 			"variable", w.name, "forwardingRules", info.ForwardingRules, "qualified", info.Qualified)
 	}
 	d.withheld = now

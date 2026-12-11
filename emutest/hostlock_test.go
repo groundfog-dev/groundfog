@@ -45,7 +45,7 @@ func TestHostLockExcludes(t *testing.T) {
 // TestHostLockHolderDies is the lock passing on when the process holding
 // it is killed.
 func TestHostLockHolderDies(t *testing.T) {
-	if p := os.Getenv("GCPEMU_TEST_HOSTLOCK_HOLD"); p != "" {
+	if p := os.Getenv("GROUNDFOG_TEST_HOSTLOCK_HOLD"); p != "" {
 		release, err := acquireHostLock(p, time.Time{})
 		if err != nil {
 			os.Exit(2)
@@ -63,7 +63,7 @@ func TestHostLockHolderDies(t *testing.T) {
 	}
 	path := filepath.Join(t.TempDir(), "lock")
 	cmd := exec.Command(os.Args[0], "-test.run=^TestHostLockHolderDies$")
-	cmd.Env = append(os.Environ(), "GCPEMU_TEST_HOSTLOCK_HOLD="+path)
+	cmd.Env = append(os.Environ(), "GROUNDFOG_TEST_HOSTLOCK_HOLD="+path)
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}

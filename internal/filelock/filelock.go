@@ -1,6 +1,6 @@
 // Package filelock takes exclusive OS locks on files, which the OS drops
 // when the holding process dies. Test processes of every emutest version
-// and the gcpemu CLI share them, so the locking scheme is a contract
+// and the groundfog CLI share them, so the locking scheme is a contract
 // (ADR 0047).
 package filelock
 

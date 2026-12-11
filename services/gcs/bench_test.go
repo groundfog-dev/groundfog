@@ -9,7 +9,7 @@ import (
 
 	"cloud.google.com/go/storage"
 
-	"github.com/linuxuser586/gcpemu/emutest"
+	"groundfog.dev/emutest"
 )
 
 // BenchmarkThroughput measures single-stream upload and download through
@@ -58,10 +58,10 @@ func BenchmarkThroughput(b *testing.B) {
 }
 
 // TestThroughputTarget asserts FR-GCS-010 (>= 200 MB/s single-stream
-// upload and download) when GCPEMU_PERF_TESTS=1, on a quiet host.
+// upload and download) when GROUNDFOG_PERF_TESTS=1, on a quiet host.
 func TestThroughputTarget(t *testing.T) {
-	if os.Getenv("GCPEMU_PERF_TESTS") != "1" {
-		t.Skip("set GCPEMU_PERF_TESTS=1 to check FR-GCS-010")
+	if os.Getenv("GROUNDFOG_PERF_TESTS") != "1" {
+		t.Skip("set GROUNDFOG_PERF_TESTS=1 to check FR-GCS-010")
 	}
 	const size = 256 << 20
 	inst := emutest.Start(t, []string{"gcs"})

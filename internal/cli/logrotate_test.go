@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/instance"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/instance"
 )
 
 // appendLog opens path as the detached child's stdout is opened: append
@@ -42,7 +42,7 @@ func readFile(t *testing.T, path string) string {
 
 func TestRotateLogKeepsThreeOldFiles(t *testing.T) {
 	const limit, growth = 1024, 300
-	path := filepath.Join(t.TempDir(), "gcpemu.log")
+	path := filepath.Join(t.TempDir(), "groundfog.log")
 	w := appendLog(t, path)
 	log := slog.New(slog.NewTextHandler(w, nil))
 	var last string
@@ -82,7 +82,7 @@ func TestRotateLogKeepsThreeOldFiles(t *testing.T) {
 			t.Errorf("%s is %d bytes, over the limit plus one check's growth", e.Name(), fi.Size())
 		}
 	}
-	if got, want := strings.Join(names, " "), "gcpemu.log gcpemu.log.1 gcpemu.log.2 gcpemu.log.3"; got != want {
+	if got, want := strings.Join(names, " "), "groundfog.log groundfog.log.1 groundfog.log.2 groundfog.log.3"; got != want {
 		t.Errorf("files = %s, want %s", got, want)
 	}
 	if two := readFile(t, path+".2"); !strings.Contains(two, "round 4 ") {
@@ -92,12 +92,12 @@ func TestRotateLogKeepsThreeOldFiles(t *testing.T) {
 		t.Errorf(".3 does not hold round 3:\n%s", three)
 	}
 	if cur := readFile(t, path); !strings.Contains(cur, "instance log rotated") || !strings.Contains(cur, "level=INFO") {
-		t.Errorf("gcpemu.log has no instance log rotated Info record:\n%s", cur)
+		t.Errorf("groundfog.log has no instance log rotated Info record:\n%s", cur)
 	}
 }
 
 func TestRotateLogTruncatesUnderOpenAppendWriters(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "gcpemu.log")
+	path := filepath.Join(t.TempDir(), "groundfog.log")
 	other := appendLog(t, path) // a subprocess, or the parent's handle
 	if _, err := other.Write(bytes.Repeat([]byte("old line\n"), 500)); err != nil {
 		t.Fatal(err)
@@ -109,13 +109,13 @@ func TestRotateLogTruncatesUnderOpenAppendWriters(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got := readFile(t, path); got != "after rotation\n" {
-		t.Errorf("gcpemu.log = %q, want only the line written after rotation", got)
+		t.Errorf("groundfog.log = %q, want only the line written after rotation", got)
 	}
 }
 
 func TestRotateLogTrimsAnOversizedFileAtALineBoundary(t *testing.T) {
 	const limit = 1024
-	path := filepath.Join(t.TempDir(), "gcpemu.log")
+	path := filepath.Join(t.TempDir(), "groundfog.log")
 	var b strings.Builder
 	for i := 0; b.Len() < 5*limit; i++ {
 		fmt.Fprintf(&b, "line %d of an oversized log\n", i)
@@ -155,7 +155,7 @@ func bigLog(t *testing.T, path string, limit int) *slog.Logger {
 }
 
 func TestRotateLogCopyFailureLosesTheLogButTruncates(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "gcpemu.log")
+	path := filepath.Join(t.TempDir(), "groundfog.log")
 	log := bigLog(t, path, 1024)
 	old := copyLogTail
 	copyLogTail = func(src, dst string, size, maxSize int64) error {
@@ -176,7 +176,7 @@ func TestRotateLogCopyFailureLosesTheLogButTruncates(t *testing.T) {
 }
 
 func TestRotationRetriesOnlyTheTruncateAfterItFails(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "gcpemu.log")
+	path := filepath.Join(t.TempDir(), "groundfog.log")
 	log := bigLog(t, path, 1024)
 	fails := 1
 	var beforeRetry string
@@ -215,7 +215,7 @@ func TestRotationRetriesOnlyTheTruncateAfterItFails(t *testing.T) {
 }
 
 func TestRotationStopsWhenDoneCloses(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "gcpemu.log")
+	path := filepath.Join(t.TempDir(), "groundfog.log")
 	stop := make(chan struct{})
 	close(stop)
 	select {
@@ -292,7 +292,7 @@ func TestOnlyTheRealClockRotates(t *testing.T) {
 	}
 }
 
-// TestForegroundStartWritesNoInstanceLog runs a real foreground `gcpemu
+// TestForegroundStartWritesNoInstanceLog runs a real foreground `groundfog
 // start`, stopped during Seeding: it logs to stderr, and leaves no
 // Instance log in its data directory.
 func TestForegroundStartWritesNoInstanceLog(t *testing.T) {
@@ -303,11 +303,11 @@ func TestForegroundStartWritesNoInstanceLog(t *testing.T) {
 	dir := t.TempDir()
 	child := exec.Command(exe, "start", "--data-dir", dir, "--config", os.DevNull, "--port", "0", "--services", "gcs", "--seed", seedFile(t), "--wait-timeout", waitTimeout.String())
 	for _, kv := range os.Environ() {
-		if !strings.HasPrefix(kv, "GCPEMU_DETACHED=") {
+		if !strings.HasPrefix(kv, "GROUNDFOG_DETACHED=") {
 			child.Env = append(child.Env, kv)
 		}
 	}
-	child.Env = append(child.Env, "GCPEMU_TEST_FAKE=stopped-seeding")
+	child.Env = append(child.Env, "GROUNDFOG_TEST_FAKE=stopped-seeding")
 	var stderr bytes.Buffer
 	child.Stdout, child.Stderr = io.Discard, &stderr
 	if err := child.Run(); err != nil {

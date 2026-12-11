@@ -15,11 +15,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/lanbind"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
-	emuruntime "github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/trust"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/lanbind"
+	"groundfog.dev/internal/loopback"
+	emuruntime "groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/trust"
 )
 
 // Linux, macOS and native Windows are supported, Windows with the Runtime
@@ -81,7 +81,7 @@ func TestCheckRuntimeArch(t *testing.T) {
 // on a VM runtime the loopback-alias decision, and warns when no
 // --port-range port is published (ADR 0012).
 func TestReportVMRuntime(t *testing.T) {
-	aliases := emuruntime.AliasDecision{Reason: "disabled by GCPEMU_LOOPBACK_ALIASES"}
+	aliases := emuruntime.AliasDecision{Reason: "disabled by GROUNDFOG_LOOPBACK_ALIASES"}
 	on := emuruntime.VMDecision{On: true, Reason: "runtime OS Docker Desktop"}
 	off := emuruntime.VMDecision{Reason: "runtime OS Ubuntu"}
 	ranged := map[int]string{4562: "127.0.0.1:4562", 20000: "127.0.0.1:20000", 20001: "127.0.0.1:20001"}
@@ -94,7 +94,7 @@ func TestReportVMRuntime(t *testing.T) {
 	}{
 		{"off", off, "", nil, []string{"[ok  ] VM runtime: no (runtime OS Ubuntu)"}, []string{"WARN", "loopback aliases"}},
 		{"published", on, "20000-20019", ranged, []string{"[ok  ] VM runtime: yes (runtime OS Docker Desktop)", "2 --port-range port(s) published",
-			"[ok  ] loopback aliases for Cloud SQL: no (disabled by GCPEMU_LOOPBACK_ALIASES)"}, []string{"WARN"}},
+			"[ok  ] loopback aliases for Cloud SQL: no (disabled by GROUNDFOG_LOOPBACK_ALIASES)"}, []string{"WARN"}},
 		{"no range", on, "", ranged, []string{"[WARN]", "--port-range", "-p 127.0.0.1:"}, nil},
 		{"range unpublished", on, "21000-21019", ranged, []string{"[WARN]", "-p 127.0.0.1:21000-21019:21000-21019"}, nil},
 	} {
@@ -119,7 +119,7 @@ func TestReportVMRuntime(t *testing.T) {
 func TestReportEviction(t *testing.T) {
 	node := func(name string, extra ...string) emuruntime.Container {
 		return emuruntime.Container{
-			Labels: map[string]string{emuruntime.LabelResource: "projects/p/locations/l/clusters/c", "gcpemu.gke.node": name},
+			Labels: map[string]string{emuruntime.LabelResource: "projects/p/locations/l/clusters/c", "groundfog.gke.node": name},
 			Cmd:    append([]string{"agent", "--node-name", name, "--kubelet-arg=max-pods=110"}, extra...),
 		}
 	}
@@ -212,23 +212,23 @@ func TestReportUnpublished(t *testing.T) {
 	}
 }
 
-// A running Instance lists the GCPEMU_LB_* variables `gcpemu env` withholds
+// A running Instance lists the GROUNDFOG_LB_* variables `groundfog env` withholds
 // because more than one forwarding rule would print them (ADR 0013), with
 // the qualified variables to use instead, or a rename when those are
 // withheld too.
 func TestReportWithheldLBVars(t *testing.T) {
 	body := `{"listeners":[],"withheld":[
-		{"variable":"GCPEMU_LB_P_A_GLOBAL_X","forwardingRules":["projects/p-a/global/forwardingRules/global-x","projects/p-a-global/global/forwardingRules/x"],
-		 "qualified":["GCPEMU_LB_P_A_GLOBAL_X","GCPEMU_LB_P_A_GLOBAL_X"]},
-		{"variable":"GCPEMU_LB_WEB","forwardingRules":["projects/p/global/forwardingRules/web","projects/p/regions/us-central1/forwardingRules/web"],
-		 "qualified":["GCPEMU_LB_P_GLOBAL_WEB","GCPEMU_LB_P_US_CENTRAL1_WEB"]}]}`
+		{"variable":"GROUNDFOG_LB_P_A_GLOBAL_X","forwardingRules":["projects/p-a/global/forwardingRules/global-x","projects/p-a-global/global/forwardingRules/x"],
+		 "qualified":["GROUNDFOG_LB_P_A_GLOBAL_X","GROUNDFOG_LB_P_A_GLOBAL_X"]},
+		{"variable":"GROUNDFOG_LB_WEB","forwardingRules":["projects/p/global/forwardingRules/web","projects/p/regions/us-central1/forwardingRules/web"],
+		 "qualified":["GROUNDFOG_LB_P_GLOBAL_WEB","GROUNDFOG_LB_P_US_CENTRAL1_WEB"]}]}`
 	var out strings.Builder
 	reportUnpublished(&out, []byte(body))
 	got := out.String()
 	for _, want := range []string{
-		"[WARN] `gcpemu env` does not print GCPEMU_LB_WEB: forwarding rules projects/p/global/forwardingRules/web and projects/p/regions/us-central1/forwardingRules/web share it",
-		"fix: use GCPEMU_LB_P_GLOBAL_WEB or GCPEMU_LB_P_US_CENTRAL1_WEB",
-		"[WARN] `gcpemu env` does not print GCPEMU_LB_P_A_GLOBAL_X: forwarding rules projects/p-a/global/forwardingRules/global-x and projects/p-a-global/global/forwardingRules/x share it",
+		"[WARN] `groundfog env` does not print GROUNDFOG_LB_WEB: forwarding rules projects/p/global/forwardingRules/web and projects/p/regions/us-central1/forwardingRules/web share it",
+		"fix: use GROUNDFOG_LB_P_GLOBAL_WEB or GROUNDFOG_LB_P_US_CENTRAL1_WEB",
+		"[WARN] `groundfog env` does not print GROUNDFOG_LB_P_A_GLOBAL_X: forwarding rules projects/p-a/global/forwardingRules/global-x and projects/p-a-global/global/forwardingRules/x share it",
 		"fix: rename one of the forwarding rules",
 	} {
 		if !strings.Contains(got, want) {
@@ -267,11 +267,11 @@ func TestReportSQLHosts(t *testing.T) {
 	reportSQLHosts(&out, []byte(`{"instances":[],"aliasesRefused":true}`))
 	got = out.String()
 	if !strings.Contains(got, "[WARN] the runtime refused a loopback alias, so Cloud SQL instances use only 127.0.0.1") ||
-		!strings.Contains(got, "sudo gcpemu loopback install") {
+		!strings.Contains(got, "sudo groundfog loopback install") {
 		t.Errorf("output lacks the refusal and its fix:\n%s", got)
 	}
 	// Doctor runs in the container, which can't tell the host OS.
-	for _, want := range []string{"only a macOS host", "Linux and Windows hosts already have them", "GCPEMU_LOOPBACK_ALIASES=true unless the runtime is Docker Desktop"} {
+	for _, want := range []string{"only a macOS host", "Linux and Windows hosts already have them", "GROUNDFOG_LOOPBACK_ALIASES=true unless the runtime is Docker Desktop"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("fix lacks %q:\n%s", want, got)
 		}
@@ -423,7 +423,7 @@ func TestReportExcludedPorts(t *testing.T) {
 // In a Containerized Instance, CA trust is the host's: doctor notes how to
 // trust the CA there, and checks neither the container's bundles, its NSS
 // databases nor its container runtimes (#493, #28). On the host, a CA the
-// OS store lacks gets a note pointing at `gcpemu ca install`.
+// OS store lacks gets a note pointing at `groundfog ca install`.
 func TestCheckCATrust(t *testing.T) {
 	saved := systemBundles
 	defer func() { systemBundles = saved }()
@@ -443,10 +443,10 @@ func TestCheckCATrust(t *testing.T) {
 		want        string
 	}{
 		{"in a container", pemBytes, true, false, "[--  ] Instance CA trust is the host's in a container: on the host, not in the container, run " +
-			"`docker exec CONTAINER /gcpemu ca print > gcpemu-ca.pem` and `gcpemu --instance container ca install --cert gcpemu-ca.pem` " +
+			"`docker exec CONTAINER /groundfog ca print > groundfog-ca.pem` and `groundfog --instance container ca install --cert groundfog-ca.pem` " +
 			"(README: \"Trusting the CA on the host\")\n"},
 		{"trusted", pemBytes, false, true, "[ok  ] Instance CA trusted by the OS trust store\n"},
-		{"not trusted", other, false, false, "[--  ] Instance CA not trusted by the OS trust store (run `gcpemu ca install`)\n"},
+		{"not trusted", other, false, false, "[--  ] Instance CA not trusted by the OS trust store (run `groundfog ca install`)\n"},
 	} {
 		var out strings.Builder
 		checkCATrust(&out, "default", tc.pem, tc.inContainer, colima)
@@ -496,7 +496,7 @@ func writeTestFile(t *testing.T, name string, b []byte) {
 }
 
 // Docker trusts the Instance CA for image pulls only when every registry
-// host's certs.d holds gcpemu-INSTANCE.crt matching it (#28).
+// host's certs.d holds groundfog-INSTANCE.crt matching it (#28).
 func TestCheckRuntimeTrustDocker(t *testing.T) {
 	pemBytes := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: []byte("der")})
 	hosts := registryHosts()
@@ -504,7 +504,7 @@ func TestCheckRuntimeTrustDocker(t *testing.T) {
 		t.Fatalf("registry hosts %v, want several", hosts)
 	}
 	h := testEtc(t, "docker")
-	crt := func(host string) string { return filepath.Join(h.etc, "docker", "certs.d", host, "gcpemu-dev.crt") }
+	crt := func(host string) string { return filepath.Join(h.etc, "docker", "certs.d", host, "groundfog-dev.crt") }
 	for _, host := range hosts {
 		writeTestFile(t, crt(host), pemBytes)
 	}
@@ -520,7 +520,7 @@ func TestCheckRuntimeTrustDocker(t *testing.T) {
 	writeTestFile(t, crt(hosts[1]), []byte("another CA\n"))
 	out.Reset()
 	checkRuntimeTrust(&out, h, "dev", pemBytes, "")
-	want := fmt.Sprintf("[--  ] Instance CA not trusted by Docker for 2 of %d registry hosts (run `gcpemu ca install`)\n", len(hosts))
+	want := fmt.Sprintf("[--  ] Instance CA not trusted by Docker for 2 of %d registry hosts (run `groundfog ca install`)\n", len(hosts))
 	if out.String() != want {
 		t.Errorf("two missing: output %q, want %q", out.String(), want)
 	}
@@ -528,16 +528,16 @@ func TestCheckRuntimeTrustDocker(t *testing.T) {
 
 // containerd trusts the Instance CA for a registry host when its hosts.toml
 // names the shared CA file `ca install` writes and that file matches. A
-// hosts.toml gcpemu did not write, which `ca install` leaves alone, gets
+// hosts.toml groundfog did not write, which `ca install` leaves alone, gets
 // the manual fix by name (#28).
 func TestCheckRuntimeTrustContainerd(t *testing.T) {
 	pemBytes := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: []byte("der")})
 	hosts := registryHosts()
 	h := testEtc(t, "containerd")
-	shared := h.etc + "/gcpemu/gcpemu-dev.crt"
+	shared := h.etc + "/groundfog/groundfog-dev.crt"
 	toml := func(host string) string { return filepath.Join(h.etc, "containerd", "certs.d", host, "hosts.toml") }
 	for _, host := range hosts {
-		writeTestFile(t, toml(host), []byte("# written by gcpemu (dev)\nserver = \"https://"+host+"\"\n\n[host.\"https://"+host+"\"]\n  ca = \""+shared+"\"\n"))
+		writeTestFile(t, toml(host), []byte("# written by groundfog (dev)\nserver = \"https://"+host+"\"\n\n[host.\"https://"+host+"\"]\n  ca = \""+shared+"\"\n"))
 	}
 	run := func() string {
 		var out strings.Builder
@@ -548,11 +548,11 @@ func TestCheckRuntimeTrustContainerd(t *testing.T) {
 		return fmt.Sprintf("[--  ] Instance CA not trusted by containerd for %d of %d registry hosts", n, len(hosts))
 	}
 
-	if got, want := run(), notTrusted(len(hosts))+" (run `gcpemu ca install`)\n"; got != want {
+	if got, want := run(), notTrusted(len(hosts))+" (run `groundfog ca install`)\n"; got != want {
 		t.Errorf("no shared CA: output %q, want %q", got, want)
 	}
 	writeTestFile(t, shared, []byte("another CA\n"))
-	if got, want := run(), notTrusted(len(hosts))+" (run `gcpemu ca install`)\n"; got != want {
+	if got, want := run(), notTrusted(len(hosts))+" (run `groundfog ca install`)\n"; got != want {
 		t.Errorf("mismatched shared CA: output %q, want %q", got, want)
 	}
 	writeTestFile(t, shared, pemBytes)
@@ -561,14 +561,14 @@ func TestCheckRuntimeTrustContainerd(t *testing.T) {
 	}
 
 	writeTestFile(t, toml(hosts[0]), []byte("server = \"https://"+hosts[0]+"\"\n"))
-	want := notTrusted(1) + " (add `ca = \"" + shared + "\"` to " + toml(hosts[0]) + ", which `gcpemu ca install` does not change)\n"
+	want := notTrusted(1) + " (add `ca = \"" + shared + "\"` to " + toml(hosts[0]) + ", which `groundfog ca install` does not change)\n"
 	if got := run(); got != want {
 		t.Errorf("user-written hosts.toml: output %q, want %q", got, want)
 	}
 	if err := os.Remove(toml(hosts[1])); err != nil {
 		t.Fatal(err)
 	}
-	want = notTrusted(2) + " (run `gcpemu ca install`; add `ca = \"" + shared + "\"` to " + toml(hosts[0]) + ", which `gcpemu ca install` does not change)\n"
+	want = notTrusted(2) + " (run `groundfog ca install`; add `ca = \"" + shared + "\"` to " + toml(hosts[0]) + ", which `groundfog ca install` does not change)\n"
 	if got := run(); got != want {
 		t.Errorf("user-written and missing hosts.toml: output %q, want %q", got, want)
 	}
@@ -585,7 +585,7 @@ func TestCheckRuntimeTrustCRI(t *testing.T) {
 	run := func() string {
 		var out strings.Builder
 		checkRuntimeTrust(&out, h, "dev", pemBytes, "")
-		_, cri, _ := strings.Cut(out.String(), "registry hosts (run `gcpemu ca install`)\n")
+		_, cri, _ := strings.Cut(out.String(), "registry hosts (run `groundfog ca install`)\n")
 		return cri
 	}
 	if got := run(); got != "" {
@@ -843,7 +843,7 @@ func TestReportRegistryPortHolder(t *testing.T) {
 		endpoint string
 		want     string
 	}{
-		{"another Instance's relay", relayHolder{name: "gcpemu-abc-registryrelay", dir: "/data/other"}, "unix:///var/run/docker.sock", "held by gcpemu-abc-registryrelay, the Registry relay of the Instance in /data/other"},
+		{"another Instance's relay", relayHolder{name: "groundfog-abc-registryrelay", dir: "/data/other"}, "unix:///var/run/docker.sock", "held by groundfog-abc-registryrelay, the Registry relay of the Instance in /data/other"},
 		{"OrbStack", relayHolder{}, "unix:///Users/me/.orbstack/run/docker.sock", "a container with host networking that listens on port 4561 holds it here too"},
 		{"Colima", relayHolder{}, "unix:///Users/me/.colima/default/docker.sock", "a container with host networking"},
 		{"Docker Desktop", relayHolder{}, "unix:///Users/me/.docker/run/docker.sock", ""},

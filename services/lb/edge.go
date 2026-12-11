@@ -21,11 +21,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
-	"github.com/linuxuser586/gcpemu/internal/edgeagent"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/services/gke"
+	"groundfog.dev/internal/agent"
+	"groundfog.dev/internal/edgeagent"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/services/gke"
 )
 
 // The lb-edge container (FR-LB-002, FR-INT-001): started on demand when a
@@ -446,8 +446,8 @@ func (e *edge) ensureLocked(ctx context.Context) error {
 		Cmd:        []string{},
 		Env: []string{
 			agent.EnvVar + "=" + edgeagent.EdgeAgentName,
-			"GCPEMU_LB_TOKEN=" + e.token,
-			"GCPEMU_LB_SUBNET=" + n.Subnet,
+			"GROUNDFOG_LB_TOKEN=" + e.token,
+			"GROUNDFOG_LB_SUBNET=" + n.Subnet,
 		},
 		Labels:   rt.Labels("lb", "edge", "edge"),
 		Hostname: "lb-edge",

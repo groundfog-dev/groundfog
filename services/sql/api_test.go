@@ -16,8 +16,8 @@ import (
 	sqlv1 "google.golang.org/api/sqladmin/v1"
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/services/sql"
+	"groundfog.dev/emutest"
+	"groundfog.dev/services/sql"
 )
 
 func httpCode(err error) (int, string) {

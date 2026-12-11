@@ -10,8 +10,8 @@ import (
 	"go.yaml.in/yaml/v3"
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/store"
 )
 
 // applySeedYAML applies a "sql" section to s.

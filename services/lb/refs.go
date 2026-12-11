@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/services/compute"
+	"groundfog.dev/services/compute"
 )
 
 // Reference handling: canonicalisation of resource references given as

@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/store"
 )
 
 // Backup expiry (FR-SQL-008), on the emulator clock: a periodic sweep and
@@ -21,7 +21,7 @@ const expirySweepInterval = time.Second
 
 // ClockAdvanced takes the Automated backups that became due
 // (automatedbackup.go), and waits for any the sweep started, and deletes
-// the backups that expired, before returning (`gcpemu time advance`).
+// the backups that expired, before returning (`groundfog time advance`).
 func (s *Service) ClockAdvanced(ctx context.Context) error {
 	s.bgMu.Lock()
 	gen := s.bg.ctx

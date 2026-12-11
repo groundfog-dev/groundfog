@@ -16,15 +16,15 @@ import (
 	"cloud.google.com/go/cloudbuild/apiv1/v2/cloudbuildpb"
 	"google.golang.org/grpc/codes"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/runtime"
 )
 
 // gitImage clones a gitSource, as Cloud Build's own fetcher runs git.
 const gitImage = "alpine/git:v2.56.1"
 
 // revFile is where the git fetcher writes the commit it checked out.
-const revFile = "/.gcpemu-revision"
+const revFile = "/.groundfog-revision"
 
 // maxZipSource caps a zip storageSource, which is read into memory.
 const maxZipSource = 1 << 30
@@ -119,7 +119,7 @@ func (s *Service) fetchStorage(ctx context.Context, rt *runtime.Manager, r *live
 	if err := rt.EnsureImage(ctx, image, rt.Offline); err != nil {
 		return fmt.Errorf("pulling %s to extract the source into: %w", image, err)
 	}
-	err = s.withFetcher(ctx, rt, b, vols, runtime.ContainerSpec{Image: image, Entrypoint: []string{"/.gcpemu-unused"}}, func(id string) error {
+	err = s.withFetcher(ctx, rt, b, vols, runtime.ContainerSpec{Image: image, Entrypoint: []string{"/.groundfog-unused"}}, func(id string) error {
 		return rt.ArchiveTo(ctx, id, workspace, archive)
 	})
 	if err != nil {

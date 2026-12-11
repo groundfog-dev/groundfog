@@ -19,9 +19,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
-	"github.com/linuxuser586/gcpemu/internal/lanbind"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/agent"
+	"groundfog.dev/internal/lanbind"
+	"groundfog.dev/internal/runtime"
 )
 
 // LANRelay manages a LAN relay container: on the host network, with
@@ -34,7 +34,7 @@ import (
 type LANRelay struct {
 	// Runtime returns the container runtime.
 	Runtime func(context.Context) (*runtime.Manager, error)
-	// Name names the container (gcpemu-<id>-<Name>) and its log lines.
+	// Name names the container (groundfog-<id>-<Name>) and its log lines.
 	Name string
 	// Service, Resource and Role label the container.
 	Service, Resource, Role string
@@ -128,7 +128,7 @@ func (r *LANRelay) ensureLocked(ctx context.Context) error {
 		Cmd:        []string{},
 		Env: []string{
 			agent.EnvVar + "=" + LANAgentName,
-			"GCPEMU_LB_TOKEN=" + r.token,
+			"GROUNDFOG_LB_TOKEN=" + r.token,
 		},
 		Labels:   rt.Labels(r.Service, r.Resource, r.Role),
 		CapAdd:   []string{"NET_BIND_SERVICE"},
@@ -215,7 +215,7 @@ func (r *LANRelay) Close(ctx context.Context) {
 // runLANAgent is a LANRelay container's Sidecar agent: edgeAgent listeners on host
 // addresses, configured on a control port it reports on stdout.
 func runLANAgent(ctx context.Context, _ []string) error {
-	return serveLAN(ctx, os.Stdout, os.Getenv("GCPEMU_LB_TOKEN"))
+	return serveLAN(ctx, os.Stdout, os.Getenv("GROUNDFOG_LB_TOKEN"))
 }
 
 // serveLAN listens for control on a free port on the host's loopback,
@@ -240,7 +240,7 @@ func serveLAN(ctx context.Context, out io.Writer, token string) error {
 
 // controlPrefix starts the line the Sidecar agent in LAN mode writes its
 // control address on.
-const controlPrefix = "gcpemu agent " + LANAgentName + ": control "
+const controlPrefix = "groundfog agent " + LANAgentName + ": control "
 
 // writeControl writes the line that tells the emulator addr, the control
 // address the Sidecar agent in LAN mode listens on.

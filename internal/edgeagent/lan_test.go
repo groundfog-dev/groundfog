@@ -12,13 +12,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/runtime"
 )
 
 func TestControlLineRoundTrip(t *testing.T) {
 	var b strings.Builder
 	writeControl(&b, "127.0.0.1:40123")
-	logs := "starting\n" + b.String() + "gcpemu agent lb-lan: listening on 10.0.0.5:80\n"
+	logs := "starting\n" + b.String() + "groundfog agent lb-lan: listening on 10.0.0.5:80\n"
 	if got, ok := readControl(logs); !ok || got != "127.0.0.1:40123" {
 		t.Errorf("readControl = %q, %v; want 127.0.0.1:40123, true", got, ok)
 	}

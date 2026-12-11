@@ -11,9 +11,9 @@ import (
 	"cloud.google.com/go/container/apiv1/containerpb"
 	"google.golang.org/protobuf/types/known/durationpb"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	projectid "github.com/linuxuser586/gcpemu/internal/project"
-	"github.com/linuxuser586/gcpemu/services/gke"
+	"groundfog.dev/emutest"
+	projectid "groundfog.dev/internal/project"
+	"groundfog.dev/services/gke"
 )
 
 // The cluster settings gatewayApiConfig, secretManagerConfig and
@@ -21,11 +21,11 @@ import (
 // Manager secret through secrets-store-gke.csi.k8s.io as its KSA (bound
 // with GKE's principal:// member), a SecretSync writes it to a Kubernetes
 // Secret, and disabling the settings removes the components. The CSI
-// driver images are pulled through Artifact Registry (GCPEMU_NET_TESTS=1).
+// driver images are pulled through Artifact Registry (GROUNDFOG_NET_TESTS=1).
 func TestClusterAddons(t *testing.T) {
 	emutest.RequireRuntime(t)
-	if os.Getenv("GCPEMU_NET_TESTS") != "1" {
-		t.Skip("set GCPEMU_NET_TESTS=1 to pull the Secrets Store CSI driver images")
+	if os.Getenv("GROUNDFOG_NET_TESTS") != "1" {
+		t.Skip("set GROUNDFOG_NET_TESTS=1 to pull the Secrets Store CSI driver images")
 	}
 	t.Parallel()
 	emutest.HoldClusterSlot(t)
@@ -271,7 +271,7 @@ func TestAddonCRDsEstablished(t *testing.T) {
 		if obj == nil {
 			t.Fatalf("no %s in the standard manifest", o.kind)
 		}
-		obj["metadata"].(map[string]any)["labels"] = map[string]any{"gcpemu.dev/addon": "gateway-api"}
+		obj["metadata"].(map[string]any)["labels"] = map[string]any{"groundfog.dev/addon": "gateway-api"}
 		e.mustKube("POST", o.coll, obj, nil)
 	}
 	// Wait until the API server enforces the policy: a dry-run replace of

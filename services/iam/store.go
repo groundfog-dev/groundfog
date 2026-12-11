@@ -9,9 +9,9 @@ import (
 
 	iamv1 "google.golang.org/api/iam/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/project"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/project"
+	"groundfog.dev/internal/store"
 )
 
 // Store namespaces.

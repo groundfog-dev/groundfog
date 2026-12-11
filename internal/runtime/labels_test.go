@@ -9,12 +9,12 @@ import (
 	"testing"
 )
 
-// Every object records its Instance's data dir, so that `gcpemu prune`
+// Every object records its Instance's data dir, so that `groundfog prune`
 // can tell an Abandoned Instance ID from a live one (#192).
 func TestLabelsRecordDir(t *testing.T) {
-	m := &Manager{InstanceID: "abc", Dir: "/state/gcpemu/default"}
+	m := &Manager{InstanceID: "abc", Dir: "/state/groundfog/default"}
 	l := m.Labels("sql", "p/db", "postgres")
-	if l[LabelInstance] != "abc" || l[LabelDir] != "/state/gcpemu/default" || l[LabelService] != "sql" {
+	if l[LabelInstance] != "abc" || l[LabelDir] != "/state/groundfog/default" || l[LabelService] != "sql" {
 		t.Errorf("Labels = %v", l)
 	}
 	if l := (&Manager{InstanceID: "abc"}).Labels("", "", ""); len(l) != 1 {
@@ -29,7 +29,7 @@ func TestVolumes(t *testing.T) {
 			w.WriteHeader(404)
 			return
 		}
-		_, _ = io.WriteString(w, `{"Volumes":[{"Name":"v1","Labels":{"gcpemu.instance":"abc","gcpemu.dir":"/d"}}]}`)
+		_, _ = io.WriteString(w, `{"Volumes":[{"Name":"v1","Labels":{"groundfog.instance":"abc","groundfog.dir":"/d"}}]}`)
 	}))
 	defer srv.Close()
 	cl, err := New("tcp://" + strings.TrimPrefix(srv.URL, "http://"))

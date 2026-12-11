@@ -9,9 +9,9 @@ import (
 
 	"cloud.google.com/go/cloudbuild/apiv1/v2/cloudbuildpb"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/services/build"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/services/build"
 )
 
 // dockerImage is the image of the test steps that use docker, the Build
@@ -227,7 +227,7 @@ func TestBuildDaemonCache(t *testing.T) {
 }
 
 // On a runtime that refuses privileged containers, a Build fails saying
-// so, and the Admin API reports it for gcpemu doctor.
+// so, and the Admin API reports it for groundfog doctor.
 func TestBuildDaemonRefused(t *testing.T) {
 	e := start(t)
 	svc, _ := e.inst.Internal().Env.Lookup("build")

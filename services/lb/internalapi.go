@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/locations"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/locations"
 )
 
 // emu.LoadBalancerResources: GKE's Ingress and Gateway controllers

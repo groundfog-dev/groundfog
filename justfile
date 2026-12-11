@@ -6,7 +6,7 @@
 
 set windows-shell := ["powershell.exe", "-NoProfile", "-Command"]
 
-ldflags := "-s -w -X github.com/linuxuser586/gcpemu/internal/instance.Version="
+ldflags := "-s -w -X groundfog.dev/internal/instance.Version="
 exe := if os() == "windows" { ".exe" } else { "" }
 
 # #541: a bare `just` lists the recipes rather than building.
@@ -14,27 +14,27 @@ exe := if os() == "windows" { ".exe" } else { "" }
 default:
     @just --list --unsorted
 
-# #541: the tools for building and testing gcpemu; `gcpemu doctor` checks
+# #541: the tools for building and testing groundfog; `groundfog doctor` checks
 # a host for running it. Required tools fail, optional ones warn and name
 # the recipes they block. Nothing is installed.
-[doc("Check the tools for building and testing gcpemu (bin/gcpemu doctor checks running it)")]
+[doc("Check the tools for building and testing groundfog (bin/groundfog doctor checks running it)")]
 doctor:
     @go run ./internal/devtool doctor
 
 # Builds the console first when pnpm is on PATH; without it the binary
 # embeds the "console not built" placeholder. just's which() needs the
 # unstable `set lists`, so devtool looks pnpm up.
-[doc("Build bin/gcpemu, with the Web console when pnpm is on PATH")]
+[doc("Build bin/groundfog, with the Web console when pnpm is on PATH")]
 [env("CGO_ENABLED", "0")]
 build version=`go run ./internal/devtool version`:
     @{{ if `go run ./internal/devtool which pnpm` == "" { "echo 'warning: pnpm not found; embedding the Web console placeholder (install Node.js 26 and pnpm for the real console)'" } else { "just console" } }}
-    go build -trimpath -ldflags '{{ ldflags }}{{ version }}' -o bin/gcpemu{{ exe }} ./cmd/gcpemu
+    go build -trimpath -ldflags '{{ ldflags }}{{ version }}' -o bin/groundfog{{ exe }} ./cmd/groundfog
 
 # ADR 0005: the linux binary that Managed containers run, next to
-# bin/gcpemu, for the container runtime's architecture (the host's when
+# bin/groundfog, for the container runtime's architecture (the host's when
 # docker doesn't answer). Needed when the host isn't linux on that
 # architecture and the build isn't a release (vX.Y.Z).
-[doc("Build bin/gcpemu-linux-<arch> for the container runtime's architecture")]
+[doc("Build bin/groundfog-linux-<arch> for the container runtime's architecture")]
 agent version=`go run ./internal/devtool version` arch=`go run ./internal/devtool docker-arch`: (cross-one "linux" arch version "bin")
 
 [doc("Build the Web console bundle into console/dist/bundle (needs pnpm)")]
@@ -44,15 +44,15 @@ console:
     pnpm build
 
 # FR-UI-023: Playwright on Chromium, Firefox and WebKit against a binary
-# with the real console. gcpemu-testdir holds the owner locks of the
+# with the real console. groundfog-testdir holds the owner locks of the
 # tests' Test data dirs (ADR 0077); it is never released.
 [doc("Run the Web console's Playwright tests against a fresh build")]
 [working-directory("console")]
 console-e2e: build
-    go build -trimpath -o ../bin/gcpemu-testdir{{ exe }} ../cmd/gcpemu-testdir
+    go build -trimpath -o ../bin/groundfog-testdir{{ exe }} ../cmd/groundfog-testdir
     pnpm exec playwright test
 
-# #396: tests that run GKE clusters share GCPEMU_TEST_CLUSTERS slots (2)
+# #396: tests that run GKE clusters share GROUNDFOG_TEST_CLUSTERS slots (2)
 # across packages, so services/gke outlasts go test's default 10m.
 [doc("Run the Go tests")]
 test:
@@ -106,13 +106,13 @@ dco commits:
 
 # The whole e2e package, with no -run filter (#494), so no test is left out:
 # the SRS 11.2 Reference stack (container runtime + tofu; steps 2 and 4-8
-# download Helm, Istio charts and images: set GCPEMU_NET_TESTS=0 to skip them)
+# download Helm, Istio charts and images: set GROUNDFOG_NET_TESTS=0 to skip them)
 # and the Containerized Instance tests, which build the OCI image (they need
 # the net and Docker too). Each test's own checks decide whether it runs.
 # TestAutopilot alone is skipped: just autopilot runs it, in its own CI job.
 # TestGKESizing skips itself unless just gke-sizing runs it.
 [doc("Run the SRS 11.2 Reference stack and the Containerized Instance tests")]
-[env("GCPEMU_NET_TESTS", if env("GCPEMU_NET_TESTS", "") == "" { "1" } else { env("GCPEMU_NET_TESTS") })]
+[env("GROUNDFOG_NET_TESTS", if env("GROUNDFOG_NET_TESTS", "") == "" { "1" } else { env("GROUNDFOG_NET_TESTS") })]
 e2e:
     go test -tags e2e ./e2e -skip '^TestAutopilot$' -count=1 -timeout 30m -v
 
@@ -120,29 +120,29 @@ e2e:
 # Kubernetes conformance (Sonobuoy quick mode), scaling past one node, a
 # privileged pod refused and Istio sidecar injection. Needs the net.
 [doc("Run the SRS 11.4 Autopilot acceptance test")]
-[env("GCPEMU_NET_TESTS", "1")]
+[env("GROUNDFOG_NET_TESTS", "1")]
 autopilot:
     go test -tags e2e ./e2e -run '^TestAutopilot$' -count=1 -timeout 45m -v
 
 # #1069: measure an Autopilot cluster's Cluster server and nodes, idle and
-# under load, at 1 node and at GCPEMU_GKE_SIZING_NODES nodes (at least 4),
+# under load, at 1 node and at GROUNDFOG_GKE_SIZING_NODES nodes (at least 4),
 # for the README's GKE sizing table. Prints the table; rerun it when the
-# k3s image changes. GCPEMU_GKE_SIZING_CLI=podman samples with podman stats.
+# k3s image changes. GROUNDFOG_GKE_SIZING_CLI=podman samples with podman stats.
 [doc("Measure GKE Cluster server and node memory/CPU for the README sizing table")]
-[env("GCPEMU_GKE_SIZING", "1")]
-gke-sizing $GCPEMU_GKE_SIZING_NODES="5" version=`go run ./internal/devtool version`:
-    go test -ldflags "-X github.com/linuxuser586/gcpemu/internal/instance.Version={{ version }}" -tags e2e ./e2e -run '^TestGKESizing$' -count=1 -timeout 60m -v
+[env("GROUNDFOG_GKE_SIZING", "1")]
+gke-sizing $GROUNDFOG_GKE_SIZING_NODES="5" version=`go run ./internal/devtool version`:
+    go test -ldflags "-X groundfog.dev/internal/instance.Version={{ version }}" -tags e2e ./e2e -run '^TestGKESizing$' -count=1 -timeout 60m -v
 
 # #606: the Pre-release host checks (docs/release.md) on each runtime in
 # runtimes, docker contexts (default: the Required runtimes). Every OS runs
-# bin/gcpemu on the host, so build it first. On macOS loopback and dns
+# bin/groundfog on the host, so build it first. On macOS loopback and dns
 # install need sudo, whose timestamp the tests keep alive; on Linux they
 # run only for the runtimes named. macOS and Windows build the release's
 # image unless image names one; on Windows dns install shows UAC dialogs.
 # Each runtime's VLAN result goes into README.md. The parameters are
 # exported under the names the tests read.
 [doc("Run the Pre-release host checks on macOS or Windows (just prerelease <context,...> <image>)")]
-prerelease $GCPEMU_PRERELEASE_RUNTIMES="" $GCPEMU_PRERELEASE_IMAGE="": build
+prerelease $GROUNDFOG_PRERELEASE_RUNTIMES="" $GROUNDFOG_PRERELEASE_IMAGE="": build
     {{ if os() == "macos" { "sudo -v" } else { "" } }}
     go test -tags prerelease ./prerelease -count=1 -timeout 2h -v
 
@@ -157,17 +157,17 @@ image-check image:
 # dist-echo/, not dist/, so they stay out of the GitHub release; its image
 # copies them like the main image does:
 #
-#   docker buildx build --platform linux/amd64,linux/arm64 -f cmd/gcpemu-echo/Dockerfile dist-echo
-[doc("Build the gcpemu-echo linux binaries into dist-echo/")]
+#   docker buildx build --platform linux/amd64,linux/arm64 -f cmd/groundfog-echo/Dockerfile dist-echo
+[doc("Build the groundfog-echo linux binaries into dist-echo/")]
 echo-dist: (echo-one "amd64") (echo-one "arm64")
 
 [private]
 [env("CGO_ENABLED", "0")]
 [env("GOOS", "linux")]
 echo-one $GOARCH:
-    go build -trimpath -ldflags '-s -w' -o dist-echo/gcpemu-echo-linux-{{ GOARCH }} ./cmd/gcpemu-echo
+    go build -trimpath -ldflags '-s -w' -o dist-echo/groundfog-echo-linux-{{ GOARCH }} ./cmd/groundfog-echo
 
-[doc("Check a built gcpemu-echo image answers on PORT (just echo-image-check <ref>; never builds or pulls it)")]
+[doc("Check a built groundfog-echo image answers on PORT (just echo-image-check <ref>; never builds or pulls it)")]
 echo-image-check image:
     @go run ./internal/devtool echo-image-check {{ image }}
 
@@ -178,9 +178,9 @@ echo-image-check image:
 vulncheck:
     @go run ./internal/devtool vulncheck
 
-# SRS 2.4.2, ADR 0090: the licences of what gcpemu ships. Trivy reads them
+# SRS 2.4.2, ADR 0090: the licences of what groundfog ships. Trivy reads them
 # from installed dependencies (the Go module cache, console and
-# setup-gcpemu node_modules); devtool names what to install when one is
+# setup-groundfog node_modules); devtool names what to install when one is
 # missing.
 [doc("Check dependency licences against SRS 2.4.2 (needs Trivy)")]
 licence-check:
@@ -211,7 +211,7 @@ compat:
 
 # SRS 11.1 / IF-001 OpenTofu acceptance: every module in compat/tofu with
 # google and google-beta at the current and previous minor
-# (GCPEMU_TOFU_PROVIDERS narrows it, e.g. google-beta or google@8.6.0).
+# (GROUNDFOG_TOFU_PROVIDERS narrows it, e.g. google-beta or google@8.6.0).
 [doc("Run the SRS 11.1 OpenTofu acceptance tests")]
 tofu:
     go test -tags compat ./compat -run TestOpenTofu -count=1 -timeout 35m -v
@@ -231,13 +231,13 @@ conformance:
     go test -tags conformance ./conformance -count=1 -timeout 15m -v
 
 # Records GCP's responses into conformance/testdata, against the project
-# GCPEMU_CONFORMANCE_PROJECT names with Application Default Credentials,
+# GROUNDFOG_CONFORMANCE_PROJECT names with Application Default Credentials,
 # after sweeping what earlier runs left there. The second run takes the
 # Products' tests by name prefix; the harness's own tests need no GCP.
-[doc("Record the Conformance suite against GCPEMU_CONFORMANCE_PROJECT (real GCP)")]
-[env("GCPEMU_CONFORMANCE_RECORD", "1")]
+[doc("Record the Conformance suite against GROUNDFOG_CONFORMANCE_PROJECT (real GCP)")]
+[env("GROUNDFOG_CONFORMANCE_RECORD", "1")]
 conformance-record:
-    @{{ if env("GCPEMU_CONFORMANCE_PROJECT", "") == "" { error("set GCPEMU_CONFORMANCE_PROJECT to the GCP project to record against") } else { "" } }}
+    @{{ if env("GROUNDFOG_CONFORMANCE_PROJECT", "") == "" { error("set GROUNDFOG_CONFORMANCE_PROJECT to the GCP project to record against") } else { "" } }}
     go test -tags conformance ./conformance -run '^TestSweep$' -count=1 -timeout 15m -v
     go test -tags conformance ./conformance -run '^Test(Storage|PubSub|SecretManager|DNS|ArtifactRegistry|IAM)' -count=1 -timeout 30m -v
 
@@ -258,19 +258,19 @@ cross version=`go run ./internal/devtool version`: (cross-one "linux" "amd64" ve
 [doc("Build the static binary for this host's OS/arch into dist/")]
 cross-host version=`go run ./internal/devtool version`: (cross-one `go env GOOS` `go env GOARCH` version)
 
-# One static binary, dir/gcpemu-<os>-<arch>, for cross and agent. GOOS and
+# One static binary, dir/groundfog-<os>-<arch>, for cross and agent. GOOS and
 # GOARCH are exported parameters, since [env] can't read parameters and
 # must not reach the backticks that `go run` devtool for the host.
 [private]
 [env("CGO_ENABLED", "0")]
 cross-one $GOOS $GOARCH version dir="dist":
     @echo 'building {{ GOOS }}/{{ GOARCH }}'
-    go build -trimpath -ldflags '{{ ldflags }}{{ version }}' -o {{ dir }}/gcpemu-{{ GOOS }}-{{ GOARCH }}{{ if GOOS == "windows" { ".exe" } else { "" } }} ./cmd/gcpemu
+    go build -trimpath -ldflags '{{ ldflags }}{{ version }}' -o {{ dir }}/groundfog-{{ GOOS }}-{{ GOARCH }}{{ if GOOS == "windows" { ".exe" } else { "" } }} ./cmd/groundfog
 
-# FR-CI-001/002: the setup-gcpemu GitHub Action; dist/ is committed (the
+# FR-CI-001/002: the setup-groundfog GitHub Action; dist/ is committed (the
 # runner executes it as is), so rebuild and commit it with the sources.
-[doc("Test and rebuild the setup-gcpemu action (commit its dist/)")]
-[working-directory("setup-gcpemu")]
+[doc("Test and rebuild the setup-groundfog action (commit its dist/)")]
+[working-directory("setup-groundfog")]
 action:
     npm ci
     npm test

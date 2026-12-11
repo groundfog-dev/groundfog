@@ -11,9 +11,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/vmrelay"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/vmrelay"
 )
 
 // fakeRaced is a Docker API on which another creator makes the network
@@ -71,15 +71,15 @@ func TestEnsureAdoptsExisting(t *testing.T) {
 		{"ext", (*netplane.Plane).External},
 	} {
 		t.Run(tc.suffix, func(t *testing.T) {
-			m := fakeRaced(t, "gcpemu-i1-"+tc.suffix, http.StatusConflict, "network with name gcpemu-i1-"+tc.suffix+" already exists", "127.0.0.1")
+			m := fakeRaced(t, "groundfog-i1-"+tc.suffix, http.StatusConflict, "network with name groundfog-i1-"+tc.suffix+" already exists", "127.0.0.1")
 			p := netplane.New(m, func() map[string]string { return nil }, "127.0.0.1", slog.Default())
 			defer p.Close(context.Background())
 			n, err := tc.get(p, context.Background())
 			if err != nil {
 				t.Fatal(err)
 			}
-			if n.Name != "gcpemu-i1-"+tc.suffix || n.Gateway != "127.0.0.1" {
-				t.Errorf("net = %+v; want gcpemu-i1-%s with gateway 127.0.0.1", n, tc.suffix)
+			if n.Name != "groundfog-i1-"+tc.suffix || n.Gateway != "127.0.0.1" {
+				t.Errorf("net = %+v; want groundfog-i1-%s with gateway 127.0.0.1", n, tc.suffix)
 			}
 		})
 	}
@@ -88,7 +88,7 @@ func TestEnsureAdoptsExisting(t *testing.T) {
 // TestEnsureAdoptedNeedsGateway: a network adopted after "already exists"
 // must have an IPv4 gateway, like one found by the first inspect.
 func TestEnsureAdoptedNeedsGateway(t *testing.T) {
-	m := fakeRaced(t, "gcpemu-i1-svc", http.StatusConflict, "network with name gcpemu-i1-svc already exists", "")
+	m := fakeRaced(t, "groundfog-i1-svc", http.StatusConflict, "network with name groundfog-i1-svc already exists", "")
 	p := netplane.New(m, func() map[string]string { return nil }, "127.0.0.1", slog.Default())
 	defer p.Close(context.Background())
 	if _, err := p.Services(context.Background()); err == nil || !strings.Contains(err.Error(), "has no IPv4 gateway") {
@@ -99,7 +99,7 @@ func TestEnsureAdoptedNeedsGateway(t *testing.T) {
 // TestEnsureOtherCreateError: create errors other than "already exists"
 // are returned as they are.
 func TestEnsureOtherCreateError(t *testing.T) {
-	m := fakeRaced(t, "gcpemu-i1-svc", http.StatusInternalServerError, "disk full", "127.0.0.1")
+	m := fakeRaced(t, "groundfog-i1-svc", http.StatusInternalServerError, "disk full", "127.0.0.1")
 	p := netplane.New(m, func() map[string]string { return nil }, "127.0.0.1", slog.Default())
 	defer p.Close(context.Background())
 	if _, err := p.Services(context.Background()); err == nil || !strings.Contains(err.Error(), "runtime API 500: disk full") {

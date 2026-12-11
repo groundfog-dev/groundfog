@@ -18,23 +18,23 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/internal/runtime"
 )
 
 // The reclaim of the checks' CLI-started Instances (#921) runs on any
-// host: a fake gcpemu stands in for the Instance and a fake Docker API
+// host: a fake groundfog stands in for the Instance and a fake Docker API
 // for the runtime.
 
-// fakeGcpemuEnv makes the test binary act as gcpemu: TestMain hands its
-// arguments to fakeGcpemu.
-const fakeGcpemuEnv = "GCPEMU_PRERELEASE_FAKE_GCPEMU"
+// fakeGroundfogEnv makes the test binary act as groundfog: TestMain hands its
+// arguments to fakeGroundfog.
+const fakeGroundfogEnv = "GROUNDFOG_PRERELEASE_FAKE_GROUNDFOG"
 
-// fakeGcpemu acts as gcpemu with args, for the data dir --data-dir names,
+// fakeGroundfog acts as groundfog with args, for the data dir --data-dir names,
 // and returns its exit code. start --detach leaves a detached child,
 // which writes its pid and sleeps, as an Instance serves; the ID is
 // "fake-" and the dir's name. stop, like every other command, fails.
-func fakeGcpemu(args []string) int {
+func fakeGroundfog(args []string) int {
 	var dir string
 	for i, a := range args {
 		if a == "--data-dir" && i+1 < len(args) {
@@ -57,7 +57,7 @@ func fakeGcpemu(args []string) int {
 			}
 			time.Sleep(50 * time.Millisecond)
 		}
-		fmt.Fprintln(os.Stderr, "fake gcpemu: the Instance wrote no pid")
+		fmt.Fprintln(os.Stderr, "fake groundfog: the Instance wrote no pid")
 		return 1
 	case "serve":
 		if err := os.WriteFile(filepath.Join(dir, instance.PIDFile), []byte(strconv.Itoa(os.Getpid())), 0o600); err != nil {
@@ -66,13 +66,13 @@ func fakeGcpemu(args []string) int {
 		time.Sleep(10 * time.Minute)
 		return 0
 	}
-	fmt.Fprintf(os.Stderr, "fake gcpemu: %s fails\n", args[0])
+	fmt.Fprintf(os.Stderr, "fake groundfog: %s fails\n", args[0])
 	return 1
 }
 
-// useFakeGcpemu runs a copy of the test binary named exe as gcpemuBin,
+// useFakeGroundfog runs a copy of the test binary named exe as groundfogBin,
 // with the Test data dirs under a root of t's own, for the rest of t.
-func useFakeGcpemu(t *testing.T, exe string) {
+func useFakeGroundfog(t *testing.T, exe string) {
 	t.Helper()
 	b, err := os.ReadFile(os.Args[0])
 	if err != nil {
@@ -82,10 +82,10 @@ func useFakeGcpemu(t *testing.T, exe string) {
 	if err := os.WriteFile(bin, b, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv(fakeGcpemuEnv, "1")
-	oldBin, oldRoot := gcpemuBin, testDirRoot
-	gcpemuBin, testDirRoot = bin, t.TempDir()
-	t.Cleanup(func() { gcpemuBin, testDirRoot = oldBin, oldRoot })
+	t.Setenv(fakeGroundfogEnv, "1")
+	oldBin, oldRoot := groundfogBin, testDirRoot
+	groundfogBin, testDirRoot = bin, t.TempDir()
+	t.Cleanup(func() { groundfogBin, testDirRoot = oldBin, oldRoot })
 }
 
 // startFake starts a fake Instance in a Test data dir whose owner lock
@@ -98,8 +98,8 @@ func startFake(t *testing.T) (*hostInstance, int) {
 		t.Fatal(err)
 	}
 	t.Cleanup(h.release)
-	if out, err := h.gcpemu(context.Background(), "start", "--detach"); err != nil {
-		t.Fatalf("fake gcpemu start: %v\n%s", err, out)
+	if out, err := h.groundfog(context.Background(), "start", "--detach"); err != nil {
+		t.Fatalf("fake groundfog start: %v\n%s", err, out)
 	}
 	b, err := os.ReadFile(filepath.Join(h.dir, instance.PIDFile))
 	if err != nil {
@@ -228,17 +228,17 @@ func gone(pid int) bool {
 	return false
 }
 
-// TestHostEndReclaimsWhenStopFails is #921: when a check's gcpemu stop
-// fails, its cleanup still kills the Instance's process, named gcpemu,
+// TestHostEndReclaimsWhenStopFails is #921: when a check's groundfog stop
+// fails, its cleanup still kills the Instance's process, named groundfog,
 // and removes its containers, networks and volumes and its dir, and the
 // check still reports the failed stop.
 func TestHostEndReclaimsWhenStopFails(t *testing.T) {
-	useFakeGcpemu(t, "gcpemu")
+	useFakeGroundfog(t, "groundfog")
 	h, pid := startFake(t)
 	d, _ := useFakeDocker(t, h)
 	err := h.end(context.Background())
-	if err == nil || !strings.Contains(err.Error(), "gcpemu stop") {
-		t.Errorf("end = %v; want the failed gcpemu stop", err)
+	if err == nil || !strings.Contains(err.Error(), "groundfog stop") {
+		t.Errorf("end = %v; want the failed groundfog stop", err)
 	}
 	if !gone(pid) {
 		t.Error("the Instance process still runs after the check's cleanup")
@@ -246,11 +246,11 @@ func TestHostEndReclaimsWhenStopFails(t *testing.T) {
 	d.assertReclaimed(t, h)
 }
 
-// TestHostChildDoesNotHoldOwnerLock is #921: the processes gcpemu start
+// TestHostChildDoesNotHoldOwnerLock is #921: the processes groundfog start
 // leaves running do not inherit the check's owner lock, so the lock can
 // be taken as soon as the check lets go of it (or its process dies).
 func TestHostChildDoesNotHoldOwnerLock(t *testing.T) {
-	useFakeGcpemu(t, "gcpemu")
+	useFakeGroundfog(t, "groundfog")
 	h, pid := startFake(t)
 	h.release()
 	if !instance.ProcessAlive(pid) {
@@ -266,19 +266,19 @@ func TestHostChildDoesNotHoldOwnerLock(t *testing.T) {
 // TestRunStartReclaim is #921: before the first check, a run reclaims the
 // Test data dirs whose test has ended: ended, whose objects record it,
 // and bare, whose Instance made none. Their processes are killed only if
-// named gcpemu, and their objects and dirs are removed either way. owned,
+// named groundfog, and their objects and dirs are removed either way. owned,
 // whose test still runs, is left alone.
 func TestRunStartReclaim(t *testing.T) {
 	for _, tc := range []struct {
 		exe    string
 		killed bool
 	}{
-		{exe: "gcpemu", killed: true},
-		{exe: "GCPEMU", killed: true},
-		{exe: "not-gcpemu"},
+		{exe: "groundfog", killed: true},
+		{exe: "GROUNDFOG", killed: true},
+		{exe: "not-groundfog"},
 	} {
 		t.Run(tc.exe, func(t *testing.T) {
-			useFakeGcpemu(t, tc.exe)
+			useFakeGroundfog(t, tc.exe)
 			ended, endedPid := startFake(t)
 			bare, barePid := startFake(t)
 			owned, ownedPid := startFake(t)
@@ -317,7 +317,7 @@ func TestRunStartReclaim(t *testing.T) {
 // answer, the run-start reclaim leaves a dir that no object records, whose
 // objects may be on that runtime, for a later run.
 func TestRunStartReclaimKeepsUnrecorded(t *testing.T) {
-	useFakeGcpemu(t, "gcpemu")
+	useFakeGroundfog(t, "groundfog")
 	bare, barePid := startFake(t)
 	bare.release()
 	_, cl := useFakeDocker(t)

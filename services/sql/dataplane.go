@@ -14,12 +14,12 @@ import (
 
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/store"
-	"github.com/linuxuser586/gcpemu/services/sql/proxy"
+	"groundfog.dev/internal/agent"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/store"
+	"groundfog.dev/services/sql/proxy"
 )
 
 // Data plane (FR-SQL-001, FR-SQL-004): one container per instance running
@@ -208,11 +208,11 @@ func (s *Service) startContainerWith(ctx context.Context, project, name string, 
 	}
 	files := []runtime.File{
 		{Name: strings.TrimPrefix(agent.ContainerPath, "/"), Path: bin, Mode: 0o755},
-		{Name: "gcpemu/" + proxy.ServerCert, Data: []byte(rec.ServerCertPEM)},
-		{Name: "gcpemu/" + proxy.ServerKey, Data: []byte(rec.ServerKeyPEM), Mode: 0o600},
-		{Name: "gcpemu/" + proxy.ClientCA, Data: []byte(rec.ClientCAPEM)},
-		{Name: "gcpemu/" + proxy.HBAFile, Data: []byte(hbaConf)},
-		{Name: "docker-entrypoint-initdb.d/00-gcpemu.sql", Data: []byte(bootstrapSQL(rec))},
+		{Name: "groundfog/" + proxy.ServerCert, Data: []byte(rec.ServerCertPEM)},
+		{Name: "groundfog/" + proxy.ServerKey, Data: []byte(rec.ServerKeyPEM), Mode: 0o600},
+		{Name: "groundfog/" + proxy.ClientCA, Data: []byte(rec.ClientCAPEM)},
+		{Name: "groundfog/" + proxy.HBAFile, Data: []byte(hbaConf)},
+		{Name: "docker-entrypoint-initdb.d/00-groundfog.sql", Data: []byte(bootstrapSQL(rec))},
 	}
 	files = append(files, extra...)
 	control := fmt.Sprintf("http://%s/sqladmin/_agent/v1/projects/%s/instances/%s", gw, project, name)
@@ -750,7 +750,7 @@ func orDefault(v, d string) string {
 // after IAM authentication and by the emulator's admin commands) and over
 // 127.0.0.1 with SCRAM (BUILT_IN users passed through); pg_basebackup
 // (pitr.go) uses a local replication connection.
-const hbaConf = `# gcpemu Cloud SQL
+const hbaConf = `# groundfog Cloud SQL
 local   all          all                trust
 local   replication  all                trust
 host    all          all  127.0.0.1/32  scram-sha-256

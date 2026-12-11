@@ -7,11 +7,11 @@ import (
 
 	storage "google.golang.org/api/storage/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/store"
 )
 
 // Lifecycle rules (FR-GCS-008), evaluated against the emulator clock so
-// `gcpemu time advance` makes objects age.
+// `groundfog time advance` makes objects age.
 
 const day = 24 * time.Hour
 
@@ -115,7 +115,7 @@ func anyAffix(list []string, name string, f func(string, string) bool) bool {
 }
 
 // EvaluateLifecycle applies every bucket's lifecycle rules once, using the
-// emulator clock. The core can call it after `gcpemu time advance`; it also
+// emulator clock. The core can call it after `groundfog time advance`; it also
 // runs periodically in the background.
 func (s *Service) EvaluateLifecycle(ctx context.Context) error {
 	if s.blobs == nil {

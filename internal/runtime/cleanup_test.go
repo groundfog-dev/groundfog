@@ -16,7 +16,7 @@ import (
 func TestCleanupRemovesProbes(t *testing.T) {
 	var mu sync.Mutex
 	var deleted []string
-	nets := map[string]string{"n1": "gcpemu-i1-svc", "n2": "gcpemu-i1-ext", "n3": "gcpemu-i1-svc-probe-0a1b2c3d"}
+	nets := map[string]string{"n1": "groundfog-i1-svc", "n2": "groundfog-i1-ext", "n3": "groundfog-i1-svc-probe-0a1b2c3d"}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		defer mu.Unlock()
@@ -25,12 +25,12 @@ func TestCleanupRemovesProbes(t *testing.T) {
 		case r.Method == "GET" && strings.HasSuffix(p, "/containers/json"):
 			_, _ = io.WriteString(w, `[]`)
 		case r.Method == "GET" && strings.HasSuffix(p, "/networks"):
-			_, _ = io.WriteString(w, `[{"Id":"n1","Name":"gcpemu-i1-svc"},{"Id":"n2","Name":"gcpemu-i1-ext"},{"Id":"n3","Name":"gcpemu-i1-svc-probe-0a1b2c3d"}]`)
+			_, _ = io.WriteString(w, `[{"Id":"n1","Name":"groundfog-i1-svc"},{"Id":"n2","Name":"groundfog-i1-ext"},{"Id":"n3","Name":"groundfog-i1-svc-probe-0a1b2c3d"}]`)
 		case r.Method == "GET" && strings.Contains(p, "/networks/"):
 			id := p[strings.LastIndex(p, "/")+1:]
 			_, _ = io.WriteString(w, `{"Id":"`+id+`","Name":"`+nets[id]+`"}`)
 		case r.Method == "GET" && strings.HasSuffix(p, "/volumes"):
-			_, _ = io.WriteString(w, `{"Volumes":[{"Name":"gcpemu-i1-data"}]}`)
+			_, _ = io.WriteString(w, `{"Volumes":[{"Name":"groundfog-i1-data"}]}`)
 		case r.Method == "DELETE":
 			deleted = append(deleted, p)
 		default:

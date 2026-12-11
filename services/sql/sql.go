@@ -1,7 +1,7 @@
 // Package sql emulates Cloud SQL for PostgreSQL (SRS 5.6). The control
 // plane is the sqladmin REST API (v1beta4 and v1) with its own Operation
 // resource; each instance's data plane is a real PostgreSQL server in a
-// container whose entrypoint is the gcpemu sql-proxy agent (package proxy),
+// container whose entrypoint is the groundfog sql-proxy agent (package proxy),
 // which enforces authorized networks, SSL modes and IAM database
 // authentication and terminates the Cloud SQL connector's TLS on port 3307.
 package sql
@@ -20,13 +20,13 @@ import (
 
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/store"
-	"github.com/linuxuser586/gcpemu/services/sql/proxy"
+	"groundfog.dev/internal/agent"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/loopback"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/store"
+	"groundfog.dev/services/sql/proxy"
 )
 
 func init() {
@@ -284,7 +284,7 @@ func (s *Service) ResourceCounts() map[string]int {
 // Reset cancels the background work started before it and waits for it
 // (bounded by ctx, plus emu.StopGrace), so none of it creates a container
 // or writes a record afterwards (#306). It then removes every instance
-// container and volume and the backup files (`gcpemu reset`). Work started after Reset runs on
+// container and volume and the backup files (`groundfog reset`). Work started after Reset runs on
 // a fresh background context, unless the service is stopped.
 func (s *Service) Reset(ctx context.Context) error {
 	s.bgMu.Lock()
@@ -346,14 +346,14 @@ func removeLabelled(ctx context.Context, rt *runtime.Manager, labels map[string]
 // https://sqladmin.googleapis.com/ with paths "sql/v1beta4/...", so the
 // override is the "/sqladmin/" mount (which also accepts the version-less
 // form). Each instance's published PostgreSQL port is exported as
-// GCPEMU_SQL_<INSTANCE> (upper-cased, '-' → '_') = host:port.
+// GROUNDFOG_SQL_<INSTANCE> (upper-cased, '-' → '_') = host:port.
 func (s *Service) EnvVars(gateway string, _ map[string]string) map[string]string {
 	out := map[string]string{
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_SQL": "http://" + gateway + "/sqladmin/",
 	}
 	for name, addr := range s.HostAddrs() {
 		_, inst := splitKey(name)
-		out["GCPEMU_SQL_"+strings.ToUpper(strings.ReplaceAll(inst, "-", "_"))] = addr
+		out["GROUNDFOG_SQL_"+strings.ToUpper(strings.ReplaceAll(inst, "-", "_"))] = addr
 	}
 	return out
 }

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
+	"groundfog.dev/internal/config"
 )
 
 // Option customises an Instance before it starts.
@@ -17,7 +17,7 @@ type Option struct {
 // WithLogOutput also writes the Instance's log, at info level and above,
 // to w, from before it starts. The Instance writes to w from many
 // goroutines, one record per Write call, so w must be safe for concurrent
-// use. Set GCPEMU_TEST_LOG=1 to see the log on stderr as well.
+// use. Set GROUNDFOG_TEST_LOG=1 to see the log on stderr as well.
 func WithLogOutput(w io.Writer) Option {
 	return Option{logOut: w, apply: func(c *config.Config) {
 		if c.LogLevel == "warn" || c.LogLevel == "error" {
@@ -42,11 +42,11 @@ func WithConsole() Option {
 }
 
 // WithSQLHostClients has Cloud SQL instances with a public IP serve host
-// clients on a loopback address on a VM runtime (ADR 0005), as gcpemu
+// clients on a loopback address on a VM runtime (ADR 0005), as groundfog
 // does, for tests that dial the address an instance reports (the Cloud
 // SQL connector, pgx or psql to its PRIMARY IP). Without it they serve
 // none, and the host reaches each instance only on its published port
-// (GCPEMU_SQL_<INSTANCE>). On a host without loopback aliases every
+// (GROUNDFOG_SQL_<INSTANCE>). On a host without loopback aliases every
 // instance would serve on 127.0.0.1, so the Instance then holds a lock
 // shared by the user's test binaries for as long as it runs, and their
 // instances must serve one at a time.
@@ -55,13 +55,13 @@ func WithSQLHostClients() Option {
 }
 
 // WithSeed applies the Seed file at path before the Instance reports
-// ready, as `gcpemu start --seed` does.
+// ready, as `groundfog start --seed` does.
 func WithSeed(path string) Option { return WithConfig(func(c *config.Config) { c.Seed = path }) }
 
 // WithDataDir runs a Persistent Instance in dir instead of an Ephemeral
 // one: its state is kept in dir, and an Instance started later in the same
 // dir finds it there. The Instance never removes dir, and its networks and
-// volumes outlive the test until `gcpemu prune` removes them. For a dir
+// volumes outlive the test until `groundfog prune` removes them. For a dir
 // the test owns (a Test data dir), use WithTestDataDir.
 func WithDataDir(dir string) Option {
 	return WithConfig(func(c *config.Config) { c.Ephemeral, c.DataDir = false, dir })
@@ -100,7 +100,7 @@ func WithOffline() Option { return WithConfig(func(c *config.Config) { c.Offline
 
 // WithExternal delegates the API named api ("firestore", "spanner", …),
 // which no Service serves, to the External emulator at addr (host:port),
-// as `gcpemu start --external api=addr` does. An addr of "managed" has the
+// as `groundfog start --external api=addr` does. An addr of "managed" has the
 // Instance run Google's emulator for firestore, datastore, spanner or
 // bigtable itself, which needs a container runtime (see RequireRuntime).
 func WithExternal(api, addr string) Option {
@@ -113,6 +113,6 @@ func WithExternal(api, addr string) Option {
 }
 
 // WithConfig edits the Instance's configuration directly. It is for
-// gcpemu's own tests only: config.Config is internal to gcpemu, and the
+// groundfog's own tests only: config.Config is internal to groundfog, and the
 // knobs it reaches carry no compatibility promise.
 func WithConfig(f func(*config.Config)) Option { return Option{apply: f} }

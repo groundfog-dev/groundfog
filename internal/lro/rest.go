@@ -11,8 +11,8 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/listpage"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/listpage"
 )
 
 // ServeREST serves the google.longrunning REST mappings for this service's

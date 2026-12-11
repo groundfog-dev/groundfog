@@ -16,8 +16,8 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/project"
 )
 
 const testProject = "test-proj"

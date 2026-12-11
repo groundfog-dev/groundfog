@@ -22,9 +22,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/store"
 )
 
 // Saved data of Managed emulators (ADR 0036): Firestore's and Datastore's
@@ -46,7 +46,7 @@ const (
 	managedDataDir = "managed-emulators"
 	// managedExportDir is where exports are written inside the container;
 	// its archive's entries are named under its base name.
-	managedExportDir = "/tmp/gcpemu-export"
+	managedExportDir = "/tmp/groundfog-export"
 	// managedManifest, in managedExportDir, lists the exports.
 	managedManifest = "databases.json"
 	// managedSaveTimeout bounds the whole export step of a stop.

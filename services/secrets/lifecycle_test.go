@@ -14,8 +14,8 @@ import (
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/services/secrets"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/services/secrets"
 )
 
 // pullEvents drains a Pub/Sub subscription and returns its eventType

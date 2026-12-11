@@ -112,7 +112,7 @@ func TestFailedStepLog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"fake gcpemu: say fails", failure} {
+	for _, want := range []string{"fake groundfog: say fails", failure} {
 		if !bytes.Contains(stepLog, []byte(want)) {
 			t.Errorf("the step's log does not have %q:\n%s", want, stepLog)
 		}
@@ -147,7 +147,7 @@ func TestFakeRun(t *testing.T) {
 		done()
 		step(t, "fake", "1-fails", time.Minute, func(t *testing.T, ctx context.Context) {
 			cmd := exec.CommandContext(ctx, os.Args[0], "say")
-			cmd.Env = append(os.Environ(), fakeGcpemuEnv+"=1")
+			cmd.Env = append(os.Environ(), fakeGroundfogEnv+"=1")
 			stream(t, cmd)
 		})
 	})

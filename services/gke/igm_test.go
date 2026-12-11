@@ -14,11 +14,11 @@ import (
 	computev1 "google.golang.org/api/compute/v1"
 	"google.golang.org/grpc"
 
-	"github.com/linuxuser586/gcpemu/internal/clock"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/store"
-	"github.com/linuxuser586/gcpemu/services/compute"
+	"groundfog.dev/internal/clock"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/store"
+	"groundfog.dev/services/compute"
 )
 
 // TestInstanceGroups: node pools are visible as zonal instance group

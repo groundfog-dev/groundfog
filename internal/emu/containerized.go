@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/runtime"
 )
 
 // ContainerizedWait is how long a caller deciding at start waits for the

@@ -11,8 +11,8 @@ import (
 	goruntime "runtime"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/escapeguard"
-	"github.com/linuxuser586/gcpemu/internal/sonobuoytest"
+	"groundfog.dev/internal/escapeguard"
+	"groundfog.dev/internal/sonobuoytest"
 )
 
 // sonobuoy downloads the pinned sonobuoy for the host into the cache

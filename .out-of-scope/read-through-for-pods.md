@@ -5,14 +5,14 @@ on real Cloud Storage, such as `chrome-for-testing-public` behind
 Playwright's browser downloads or `proxy-golang-org-prod` behind the Go
 module proxy, gets 404 `NoSuchBucket` from the Instance, because the
 node's DNS sends `storage.googleapis.com` to the Google front end. No
-list of buckets in `gcpemu.yaml` changes that.
+list of buckets in `groundfog.yaml` changes that.
 
 The answer for such a pod is the label from ADR 0019:
 
 ```yaml
 metadata:
   labels:
-    gcpemu.dev/googleapis: real
+    groundfog.dev/googleapis: real
 ```
 
 The pod then resolves `*.googleapis.com` to real Google, as on GCP, and

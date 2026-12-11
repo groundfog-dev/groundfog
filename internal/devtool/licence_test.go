@@ -44,7 +44,7 @@ func TestLicenceAllowed(t *testing.T) {
 const trivyLicences = `{
   "Results": [
     {"Target": "go.mod", "Class": "lang-pkgs", "Type": "gomod", "Packages": [
-      {"ID": "github.com/linuxuser586/gcpemu", "Relationship": "root"},
+      {"ID": "groundfog.dev", "Relationship": "root"},
       {"ID": "cel.dev/cel-go@v0.33.2", "Licenses": ["Apache-2.0"]},
       {"ID": "example.com/gpl@v1.0.0", "Licenses": ["GPL-3.0-only"]},
       {"ID": "example.com/nolicence@v1.0.0"}
@@ -80,7 +80,7 @@ func TestLicenceReport(t *testing.T) {
 }
 
 func TestLicenceExceptions(t *testing.T) {
-	const issue = "https://github.com/linuxuser586/gcpemu/issues/1"
+	const issue = "https://github.com/groundfog-dev/groundfog/issues/1"
 	for _, tc := range []struct {
 		name           string
 		exceptions     string
@@ -97,7 +97,7 @@ func TestLicenceExceptions(t *testing.T) {
 			wantUnlicensed: true, wantProblem: "example.com/nolicence@v1.0.0: expired on 2026-11-20"},
 		{name: "no issue",
 			exceptions:     `[{"id": "example.com/nolicence@v1.0.0", "expires": "2026-12-31"}]`,
-			wantUnlicensed: true, wantProblem: "issue must link a gcpemu GitHub issue"},
+			wantUnlicensed: true, wantProblem: "issue must link a groundfog GitHub issue"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r, err := licenceReport([]byte(trivyLicences), []byte(tc.exceptions), nil, now)
@@ -132,7 +132,7 @@ func TestLicenceStaleTrivyIgnore(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{".trivyignore.yaml: GPL-3.0-only matched no finding; delete it and close https://github.com/linuxuser586/gcpemu/issues/2 if nothing else holds it open"}
+	want := []string{".trivyignore.yaml: GPL-3.0-only matched no finding; delete it and close https://github.com/groundfog-dev/groundfog/issues/2 if nothing else holds it open"}
 	if !slices.Equal(r.Stale, want) {
 		t.Errorf("stale = %q, want %q", r.Stale, want)
 	}
@@ -144,7 +144,7 @@ func TestLicenceStaleTrivyIgnore(t *testing.T) {
 // TestLicenceStaleException: a .licence-exceptions.json entry for a
 // package Trivy read a licence for, or never saw, is stale.
 func TestLicenceStaleException(t *testing.T) {
-	const issue = "https://github.com/linuxuser586/gcpemu/issues/1"
+	const issue = "https://github.com/groundfog-dev/groundfog/issues/1"
 	exceptions := `[
   {"id": "example.com/nolicence@v1.0.0", "issue": "` + issue + `", "expires": "2026-12-31"},
   {"id": "example.com/nolicence@v0.9.0", "issue": "` + issue + `", "expires": "2026-12-31"}
@@ -167,7 +167,7 @@ func TestLicenceStaleException(t *testing.T) {
 const trivyLicencesRead = `{
   "Results": [
     {"Target": "go.mod", "Class": "lang-pkgs", "Type": "gomod", "Packages": [
-      {"ID": "github.com/linuxuser586/gcpemu", "Relationship": "root"},
+      {"ID": "groundfog.dev", "Relationship": "root"},
       {"ID": "cel.dev/cel-go@v0.33.2", "Licenses": ["Apache-2.0"]},
       {"ID": "example.com/nolicence@v1.0.0"}
     ]}

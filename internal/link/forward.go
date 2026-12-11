@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // Forwarding (ADR 0027): the front Instance forwards a request naming a
@@ -21,10 +21,10 @@ import (
 const (
 	forwardPrefix = "/link/v1/api"
 	// principalHeader carries the Principal the front Instance asserts.
-	principalHeader = "Gcpemu-Link-Principal"
+	principalHeader = "Groundfog-Link-Principal"
 	// refusedHeader marks a link refusal, so that the front Instance tells
 	// it apart from the forwarded request's own answer.
-	refusedHeader = "Gcpemu-Link-Refused"
+	refusedHeader = "Groundfog-Link-Refused"
 )
 
 // ServeFunc serves a request forwarded over the link from, whose caller
@@ -175,5 +175,5 @@ func (m *Manager) usable(name string) (Link, error) {
 		}
 		return q, m.broken(q)
 	}
-	return Link{}, fmt.Errorf("no link named %q; `gcpemu link list` lists them", name)
+	return Link{}, fmt.Errorf("no link named %q; `groundfog link list` lists them", name)
 }

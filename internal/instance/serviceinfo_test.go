@@ -5,8 +5,8 @@ import (
 	"net"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
 )
 
 // infoSvc contributes an entry to /_emu/v1/info under its Name (#1065).

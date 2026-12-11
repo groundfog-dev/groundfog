@@ -16,14 +16,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/fault"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/internal/gateway"
-	"github.com/linuxuser586/gcpemu/internal/lanbind"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/fault"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/internal/gateway"
+	"groundfog.dev/internal/lanbind"
+	"groundfog.dev/internal/store"
 )
 
 type fakeSvc struct{ started, stopped bool }
@@ -45,7 +45,7 @@ func (f *fakeSvc) Ready() error                { return nil }
 
 // TestEndpointsFileWrittenAfterPIDFile is #990: endpoints.json is what
 // tells clients an Instance is up, so the PID file exists by then. If
-// not, `gcpemu stop` has no process to wait for and returns while the
+// not, `groundfog stop` has no process to wait for and returns while the
 // Instance still writes to its data directory. A directory in the PID
 // file's place fails Start, and endpoints.json must not exist by then.
 func TestEndpointsFileWrittenAfterPIDFile(t *testing.T) {
@@ -579,7 +579,7 @@ func TestConsole(t *testing.T) {
 			if info.Console != tc.served {
 				t.Errorf("info.console = %v, want %v", info.Console, tc.served)
 			}
-			// gcpemu stop on the same host can watch this Instance's process.
+			// groundfog stop on the same host can watch this Instance's process.
 			if info.PIDScope == "" || info.PIDScope != PIDScope() {
 				t.Errorf("info.pidScope = %q, want %q", info.PIDScope, PIDScope())
 			}
@@ -889,8 +889,8 @@ func TestEnvVarsBoundToAllInterfaces(t *testing.T) {
 			}
 			var vars map[string]string
 			getJSON(t, "http://"+gw+"/_emu/v1/env", http.Header{gateway.AdminTokenHeader: {in.AdminToken()}}, &vars)
-			if vars["GCPEMU_GATEWAY"] != gw {
-				t.Errorf("GCPEMU_GATEWAY = %q, want %q", vars["GCPEMU_GATEWAY"], gw)
+			if vars["GROUNDFOG_GATEWAY"] != gw {
+				t.Errorf("GROUNDFOG_GATEWAY = %q, want %q", vars["GROUNDFOG_GATEWAY"], gw)
 			}
 			if got := vars["CLOUDSDK_API_ENDPOINT_OVERRIDES_DNS"]; got != "http://"+gw+"/dns/" {
 				t.Errorf("CLOUDSDK_API_ENDPOINT_OVERRIDES_DNS = %q, want http://%s/dns/", got, gw)

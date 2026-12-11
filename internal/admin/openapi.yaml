@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: gcpemu admin API
+  title: groundfog admin API
   version: v1
   description: |
     The emulator's own control interface (SRS 7.3, FR-CORE-045), served on
@@ -10,9 +10,9 @@ info:
     On loopback (the default bind) it needs no credentials. When the API
     gateway is bound beyond loopback, every path except `health` and `ready`
     needs the instance's admin token (FR-UI-009), sent in the
-    `X-Gcpemu-Admin-Token` header or in the `gcpemu_admin` cookie that the
+    `X-Groundfog-Admin-Token` header or in the `groundfog_admin` cookie that the
     console URL printed at startup sets; without it the answer is 401.
-    `gcpemu admin token` prints the token.
+    `groundfog admin token` prints the token.
 
     Errors are `{"error": "message"}` unless noted; endpoints provided by a
     service module (cdn, ca) return Google's JSON error envelope.
@@ -25,7 +25,7 @@ security:
 paths:
   /_emu/v1/openapi.yaml:
     get:
-      summary: This document (also printed by `gcpemu admin openapi`).
+      summary: This document (also printed by `groundfog admin openapi`).
       operationId: openapi
       responses:
         "200":
@@ -157,7 +157,7 @@ paths:
               schema: { $ref: "#/components/schemas/Endpoints" }
   /_emu/v1/env:
     get:
-      summary: Environment variables clients need (`gcpemu env`).
+      summary: Environment variables clients need (`groundfog env`).
       operationId: env
       parameters:
         - name: trust
@@ -178,7 +178,7 @@ paths:
             With true, answer {"vars": ..., "notes": [...]}: the notes say which
             Load balancing frontends of the Linked Instances this Instance
             delegates to got no variable, and why (ADR 0027), for
-            `gcpemu env` to print on stderr.
+            `groundfog env` to print on stderr.
           schema: { type: boolean, default: false }
       responses:
         "200":
@@ -221,7 +221,7 @@ paths:
     post:
       summary: >-
         Write a key file for the host metadata server's service account, for
-        `gcpemu env` to point GOOGLE_APPLICATION_CREDENTIALS at when gcloud's
+        `groundfog env` to point GOOGLE_APPLICATION_CREDENTIALS at when gcloud's
         application-default credentials would otherwise win (ADR 0010). The
         file already written is kept while its key is valid.
       operationId: adcKey
@@ -238,7 +238,7 @@ paths:
         "500": { $ref: "#/components/responses/Error" }
   /_emu/v1/registry-relay:
     get:
-      summary: The Registry relay's state (ADR 0043; gcpemu doctor).
+      summary: The Registry relay's state (ADR 0043; groundfog doctor).
       operationId: registryRelay
       description: >-
         On a VM runtime the Instance starts the Registry relay in the
@@ -264,7 +264,7 @@ paths:
                   podman: { type: string, description: The step Podman machine users take, as Podman sends localhost registries HTTPS. }
   /_emu/v1/vm-relay/probe:
     post:
-      summary: Probe the VM relay's inward path (ADR 0050, #1381; gcpemu doctor).
+      summary: Probe the VM relay's inward path (ADR 0050, #1381; groundfog doctor).
       operationId: vmRelayProbe
       description: >-
         When the Instance runs a VM relay, it records the Control session's
@@ -341,7 +341,7 @@ paths:
         "500": { $ref: "#/components/responses/Error" }
   /_emu/v1/seed:
     get:
-      summary: Export the Instance's resources as a seed file (`gcpemu export`, FR-CORE-013).
+      summary: Export the Instance's resources as a seed file (`groundfog export`, FR-CORE-013).
       operationId: exportSeed
       description: |
         Projects, each Service's resources and the Fault rules, as YAML
@@ -392,7 +392,7 @@ paths:
         - `iamDenial`: an IamDenial without its role, Project and granted
           fields, sent for every call the audit IAM enforcement level
           would deny.
-        - `reset`: `{}`; all state was replaced (`gcpemu reset` or a State
+        - `reset`: `{}`; all state was replaced (`groundfog reset` or a State
           snapshot restore). Refetch everything.
         - `gap`: `{}`; only sent first on a resumed stream whose missed
           events are no longer retained or whose ID belongs to another
@@ -508,7 +508,7 @@ paths:
               schema: { $ref: "#/components/schemas/ResourceCounts" }
   /_emu/v1/conditions:
     get:
-      summary: The state of Wait conditions (`gcpemu wait`, FR-CI-007).
+      summary: The state of Wait conditions (`groundfog wait`, FR-CI-007).
       operationId: conditions
       description: |
         Evaluates each Wait condition, written KIND=TARGET with TARGET
@@ -582,7 +582,7 @@ paths:
                     items: { $ref: "#/components/schemas/Operation" }
   /_emu/v1/reset:
     post:
-      summary: Wipe all state, keeping configuration (`gcpemu reset`).
+      summary: Wipe all state, keeping configuration (`groundfog reset`).
       operationId: reset
       description: |
         While it runs the Instance is not ready, and every request but the
@@ -594,7 +594,7 @@ paths:
         "500": { $ref: "#/components/responses/Error" }
   /_emu/v1/snapshots:
     get:
-      summary: Saved State snapshots (`gcpemu snapshot list`, FR-CORE-012).
+      summary: Saved State snapshots (`groundfog snapshot list`, FR-CORE-012).
       operationId: listSnapshots
       responses:
         "200":
@@ -609,7 +609,7 @@ paths:
                     items: { $ref: "#/components/schemas/Snapshot" }
         "500": { $ref: "#/components/responses/Error" }
     post:
-      summary: Save all state as a State snapshot (`gcpemu snapshot save`).
+      summary: Save all state as a State snapshot (`groundfog snapshot save`).
       operationId: saveSnapshot
       description: |
         Saves the Store, GCS and Artifact Registry blobs, a dump of every
@@ -644,7 +644,7 @@ paths:
         "500": { $ref: "#/components/responses/Error" }
   /_emu/v1/snapshots/{name}/restore:
     post:
-      summary: Replace all state with a State snapshot (`gcpemu snapshot restore`).
+      summary: Replace all state with a State snapshot (`groundfog snapshot restore`).
       operationId: restoreSnapshot
       description: |
         Resets the Instance and loads the snapshot, keeping configuration,
@@ -666,7 +666,7 @@ paths:
         "500": { $ref: "#/components/responses/Error" }
   /_emu/v1/snapshots/{name}:
     delete:
-      summary: Delete a State snapshot (`gcpemu snapshot delete`).
+      summary: Delete a State snapshot (`groundfog snapshot delete`).
       operationId: deleteSnapshot
       parameters:
         - name: name
@@ -680,7 +680,7 @@ paths:
         "500": { $ref: "#/components/responses/Error" }
   /_emu/v1/time/advance:
     post:
-      summary: Advance the emulator clock (`gcpemu time advance`, FR-GCS-008).
+      summary: Advance the emulator clock (`groundfog time advance`, FR-GCS-008).
       operationId: advanceTime
       parameters:
         - name: by
@@ -698,7 +698,7 @@ paths:
         "500": { $ref: "#/components/responses/Error" }
   /_emu/v1/time:
     get:
-      summary: Read the emulator clock (`gcpemu time show`).
+      summary: Read the emulator clock (`groundfog time show`).
       description: >-
         Reading the clock does not move it or run any time-driven behaviour
         (lifecycle rules, TTLs), unlike an advance by 0s.
@@ -711,7 +711,7 @@ paths:
               schema: { $ref: "#/components/schemas/Clock" }
   /_emu/v1/time/reset:
     post:
-      summary: Set the emulator clock back to real time (`gcpemu time reset`).
+      summary: Set the emulator clock back to real time (`groundfog time reset`).
       description: >-
         Sets the offset that advances added back to zero, so the clock reads
         its base again: real time, or a Deterministic Instance's own clock.
@@ -800,7 +800,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
   /_emu/v1/links:
     get:
-      summary: This Instance's links and their state, without dialling them (`gcpemu link list`).
+      summary: This Instance's links and their state, without dialling them (`groundfog link list`).
       operationId: listLinks
       description: >-
         Each link, with the other Instance's pinned Instance CA. A link is
@@ -822,7 +822,7 @@ paths:
                   shared: { type: array, items: { $ref: "#/components/schemas/Share" }, description: The Projects this Instance shares, by Project. }
                   delegated: { type: array, items: { $ref: "#/components/schemas/Delegation" }, description: The Projects this Instance delegates, by Project. }
     post:
-      summary: Pair with the Instance at a link address (`gcpemu link pair`).
+      summary: Pair with the Instance at a link address (`groundfog link pair`).
       operationId: pairLink
       description: >-
         Asks the other Instance to pair, presenting the Instance CA with the
@@ -853,7 +853,7 @@ paths:
         "502": { $ref: "#/components/responses/Error" }
   /_emu/v1/links/shares:
     post:
-      summary: Share a Project with the paired Instances, or with one link (`gcpemu link share`).
+      summary: Share a Project with the paired Instances, or with one link (`groundfog link share`).
       operationId: shareProject
       description: >-
         Offers the Project to every link, including later ones, or only to
@@ -875,7 +875,7 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
   /_emu/v1/links/shares/{project}:
     delete:
-      summary: Stop sharing a Project (`gcpemu link unshare`).
+      summary: Stop sharing a Project (`groundfog link unshare`).
       operationId: unshareProject
       description: Requests a front Instance still forwards for it are refused with PERMISSION_DENIED.
       parameters:
@@ -886,7 +886,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
   /_emu/v1/links/delegations:
     post:
-      summary: Delegate a Project to the link that shares it (`gcpemu link delegate`).
+      summary: Delegate a Project to the link that shares it (`groundfog link delegate`).
       operationId: delegateProject
       description: >-
         Asks the link which Projects it shares with this Instance, and from
@@ -910,7 +910,7 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
   /_emu/v1/links/delegations/{project}:
     delete:
-      summary: Stop delegating a Project (`gcpemu link undelegate`).
+      summary: Stop delegating a Project (`groundfog link undelegate`).
       operationId: undelegateProject
       parameters:
         - { name: project, in: path, required: true, schema: { type: string } }
@@ -919,11 +919,11 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
   /_emu/v1/links/discovered:
     get:
-      summary: List the Discovered Instances (`gcpemu link discover`).
+      summary: List the Discovered Instances (`groundfog link discover`).
       operationId: discoverLinks
       description: >-
         Browses the LAN over mDNS/DNS-SD for Instances started with
-        `--link-bind`, which advertise `_gcpemu._tcp`, and asks the Instances
+        `--link-bind`, which advertise `_groundfog._tcp`, and asks the Instances
         at the `--link-discover` addresses who they are. It takes about a
         second and pairs nothing: Pairing is still approved on both sides
         (ADR 0027). This Instance is not listed.
@@ -939,7 +939,7 @@ paths:
         "502": { $ref: "#/components/responses/Error" }
   /_emu/v1/links/lb-frontends:
     get:
-      summary: The Load balancing frontends of the Linked Instances this Instance delegates to (`gcpemu status`).
+      summary: The Load balancing frontends of the Linked Instances this Instance delegates to (`groundfog status`).
       operationId: linkedFrontendsFrontends
       description: >-
         Asks each Linked Instance this Instance delegates a Project to for the
@@ -947,7 +947,7 @@ paths:
         the --lb-bind address it tells a LAN caller on the --link-bind address
         asked on, else the first (ADR 0027). An endpoint with no address says
         why; a link that could not be asked says why and lists none. These are
-        the endpoints `gcpemu env` names.
+        the endpoints `groundfog env` names.
       responses:
         "200":
           description: The Linked Instances' endpoints, by link.
@@ -1003,7 +1003,7 @@ paths:
         "502": { $ref: "#/components/responses/Error" }
   /_emu/v1/links/status:
     get:
-      summary: Dial each link and report whether it is reachable, and at which protocol version (`gcpemu doctor`).
+      summary: Dial each link and report whether it is reachable, and at which protocol version (`groundfog doctor`).
       operationId: linkStatus
       responses:
         "200":
@@ -1028,7 +1028,7 @@ paths:
                         shared: { type: array, items: { type: string }, description: "The Projects the other Instance shares with this one, which this one can delegate, by Project; absent unless reachable, or when asking failed." }
   /_emu/v1/links/{name}:
     delete:
-      summary: Unpair a link (`gcpemu link unpair`); this Instance stops accepting the other at once.
+      summary: Unpair a link (`groundfog link unpair`); this Instance stops accepting the other at once.
       operationId: unpairLink
       parameters:
         - { name: name, in: path, required: true, schema: { type: string } }
@@ -1037,7 +1037,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
   /_emu/v1/links/requests:
     get:
-      summary: Incoming Pairing requests waiting for this Instance's approval (`gcpemu link requests`).
+      summary: Incoming Pairing requests waiting for this Instance's approval (`groundfog link requests`).
       operationId: listPairingRequests
       responses:
         "200":
@@ -1062,7 +1062,7 @@ paths:
                         received: { type: string, format: date-time }
   /_emu/v1/links/requests/{id}/approve:
     post:
-      summary: Approve a Pairing request (`gcpemu link approve`), pinning the requester's Instance CA.
+      summary: Approve a Pairing request (`groundfog link approve`), pinning the requester's Instance CA.
       operationId: approvePairingRequest
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
@@ -1082,7 +1082,7 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
   /_emu/v1/links/requests/{id}/reject:
     post:
-      summary: Reject a Pairing request (`gcpemu link reject`).
+      summary: Reject a Pairing request (`groundfog link reject`).
       operationId: rejectPairingRequest
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
@@ -1091,7 +1091,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
   /_emu/v1/shutdown:
     post:
-      summary: Shut the instance down gracefully (`gcpemu stop`).
+      summary: Shut the instance down gracefully (`groundfog stop`).
       operationId: shutdown
       responses:
         "202": { $ref: "#/components/responses/Status" }
@@ -1153,7 +1153,7 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
   /_emu/v1/cdn/purge:
     post:
-      summary: Clear the Cloud CDN cache (`gcpemu cdn purge`, FR-CDN-008).
+      summary: Clear the Cloud CDN cache (`groundfog cdn purge`, FR-CDN-008).
       operationId: cdnPurge
       responses:
         "200":
@@ -1225,7 +1225,7 @@ paths:
                   withheld:
                     type: array
                     description: >-
-                      The GCPEMU_LB_* variables `gcpemu env` does not print because
+                      The GROUNDFOG_LB_* variables `groundfog env` does not print because
                       more than one forwarding rule would (ADR 0013); with project,
                       those involving one of its rules.
                     items: { $ref: "#/components/schemas/LbWithheld" }
@@ -1283,7 +1283,7 @@ paths:
         "503": { $ref: "#/components/responses/Error" }
   /_emu/v1/dns/forwarding:
     get:
-      summary: Where the Instance's DNS server forwards names outside every zone (dns service; gcpemu doctor).
+      summary: Where the Instance's DNS server forwards names outside every zone (dns service; groundfog doctor).
       operationId: dnsForwarding
       description: >-
         The Host nameservers, which follow resolv.conf as it changes, and
@@ -1355,7 +1355,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
   /_emu/v1/build/daemon:
     get:
-      summary: The Build daemon's state and image cache size (build service; Web console, gcpemu doctor).
+      summary: The Build daemon's state and image cache size (build service; Web console, groundfog doctor).
       operationId: buildDaemon
       description: >-
         The Build daemon (ADR 0016) starts with the first Build; until then,
@@ -1394,7 +1394,7 @@ paths:
         "500": { $ref: "#/components/responses/Error" }
   /_emu/v1/sql/hosts:
     get:
-      summary: How host clients reach each running public Cloud SQL instance (sql service; gcpemu doctor).
+      summary: How host clients reach each running public Cloud SQL instance (sql service; groundfog doctor).
       operationId: sqlHosts
       description: >-
         Where the host can't reach an instance's public IP (a VM runtime,
@@ -1418,10 +1418,10 @@ paths:
                     description: >-
                       The runtime refused to publish on a loopback alias, so
                       a Containerized Instance uses only 127.0.0.1 until it
-                      restarts, whatever GCPEMU_LOOPBACK_ALIASES says.
+                      restarts, whatever GROUNDFOG_LOOPBACK_ALIASES says.
   /_emu/v1/ca/rotate:
     post:
-      summary: Replace the instance CA and re-issue managed certificates (`gcpemu ca rotate`; certs service).
+      summary: Replace the instance CA and re-issue managed certificates (`groundfog ca rotate`; certs service).
       operationId: caRotate
       responses:
         "200":
@@ -1439,7 +1439,7 @@ paths:
           description: Rotation failed (Google JSON error envelope).
   /_emu/v1/host/address:
     get:
-      summary: The Host address of a subnetwork (compute service; `gcpemu host-address`, ADR 0014).
+      summary: The Host address of a subnetwork (compute service; `groundfog host-address`, ADR 0014).
       operationId: hostAddress
       description: >-
         The address at which the workloads on the subnetwork's VPC container
@@ -1461,7 +1461,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
   /_emu/v1/host/offers:
     get:
-      summary: The Offered ports (compute service; `gcpemu status`, Web console VPC network view).
+      summary: The Offered ports (compute service; `groundfog status`, Web console VPC network view).
       operationId: listHostOffers
       parameters:
         - name: subnetwork
@@ -1481,7 +1481,7 @@ paths:
                     type: array
                     items: { $ref: "#/components/schemas/HostOffers" }
     post:
-      summary: Offer host ports to a subnetwork's workloads (`gcpemu offer`, ADR 0014).
+      summary: Offer host ports to a subnetwork's workloads (`groundfog offer`, ADR 0014).
       operationId: createHostOffers
       description: >-
         Each port at the Host address forwards to the same port on the
@@ -1511,7 +1511,7 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
     delete:
-      summary: Withdraw Offered ports (`gcpemu withdraw`, ADR 0014).
+      summary: Withdraw Offered ports (`groundfog withdraw`, ADR 0014).
       operationId: deleteHostOffers
       description: Ports that are not offered are ignored. Connections already forwarded run on.
       parameters:
@@ -1572,7 +1572,7 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
   /_emu/v1/host/services:
     get:
-      summary: The Kubernetes Services host clients reach by name (gke service; `gcpemu status`, `gcpemu doctor`, ADR 0014).
+      summary: The Kubernetes Services host clients reach by name (gke service; `groundfog status`, `groundfog doctor`, ADR 0014).
       operationId: listHostServices
       description: >-
         The emulator's DNS answers a host query for
@@ -1636,12 +1636,12 @@ components:
     adminTokenHeader:
       type: apiKey
       in: header
-      name: X-Gcpemu-Admin-Token
+      name: X-Groundfog-Admin-Token
       description: The admin token; required only when the API gateway is bound beyond loopback.
     adminTokenCookie:
       type: apiKey
       in: cookie
-      name: gcpemu_admin
+      name: groundfog_admin
       description: The admin token as set by opening the console URL printed at startup.
   parameters:
     Subnetwork:
@@ -1704,7 +1704,7 @@ components:
       type: object
       required: [name, address, source]
       properties:
-        name: { type: string, description: "\"<Instance name>@<host>\", which `gcpemu link pair` takes." }
+        name: { type: string, description: "\"<Instance name>@<host>\", which `groundfog link pair` takes." }
         instance: { type: string, description: Its Instance name. }
         instanceId: { type: string }
         address: { type: string, description: "Its --link-bind listener, host:port." }
@@ -1760,7 +1760,7 @@ components:
         pid: { type: integer }
         pidScope:
           type: string
-          description: An opaque value that says where pid means something. Another process can watch pid only from an equal scope, which `gcpemu stop` checks; a Containerized Instance has its own. Compare it, do not parse it.
+          description: An opaque value that says where pid means something. Another process can watch pid only from an equal scope, which `groundfog stop` checks; a Containerized Instance has its own. Compare it, do not parse it.
         version: { type: string }
         dir: { type: string, description: Instance data directory. }
         ephemeral: { type: boolean }
@@ -2059,7 +2059,7 @@ components:
           items: { type: string }
         qualified:
           type: array
-          description: Each rule's qualified GCPEMU_LB_PROJECT_SCOPE_NAME variable, in the order of forwardingRules.
+          description: Each rule's qualified GROUNDFOG_LB_PROJECT_SCOPE_NAME variable, in the order of forwardingRules.
           items: { type: string }
     LbRouteRequest:
       type: object

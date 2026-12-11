@@ -24,19 +24,19 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/internal/lanbind"
-	"github.com/linuxuser586/gcpemu/internal/link"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/registryrelay"
-	emuruntime "github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/trust"
-	"github.com/linuxuser586/gcpemu/internal/vmrelay"
+	"groundfog.dev/internal/ca"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/internal/lanbind"
+	"groundfog.dev/internal/link"
+	"groundfog.dev/internal/loopback"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/registryrelay"
+	emuruntime "groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/trust"
+	"groundfog.dev/internal/vmrelay"
 )
 
 // doctorCmd implements FR-CORE-007: check the host and print fixes.
@@ -510,7 +510,7 @@ func checkVMRuntime(ctx context.Context, out io.Writer, cl *emuruntime.Client, c
 
 // checkUnpublished lists the forwarding rules of the running Instance that
 // have no published port (ADR 0012), which only a Containerized Instance
-// has, the GCPEMU_LB_* variables withheld as ambiguous (ADR 0013), and the
+// has, the GROUNDFOG_LB_* variables withheld as ambiguous (ADR 0013), and the
 // --lb-bind addresses frontends cannot serve; an Instance without the lb
 // service reports none of them. It also lists
 // what keeps host clients from Kubernetes Services (ADR 0014), which an
@@ -637,7 +637,7 @@ func reportVMRelayProbe(report func(bool, string, string), code int, body []byte
 		fix = "the Control session carries nothing, as when the runtime's port forward to its VM stalls: restart the Instance" + again
 	case vmrelay.HopHostDial:
 		what = "the relay handed the connection in, but the host's dial failed"
-		fix = "something on the host refuses connections to 127.0.0.1, such as a firewall or endpoint security tool; allow gcpemu, then report it if that is not the cause"
+		fix = "something on the host refuses connections to 127.0.0.1, such as a firewall or endpoint security tool; allow groundfog, then report it if that is not the cause"
 	default:
 		what = "the connection was handed in, but no bytes came back"
 		fix = "restart the Instance; report it with this output and the Instance's log"
@@ -902,7 +902,7 @@ func reportSQLHosts(out io.Writer, body []byte) {
 }
 
 // reportUnpublished prints each forwarding rule of an lb listeners report
-// that has no published port, with what to publish, each GCPEMU_LB_*
+// that has no published port, with what to publish, each GROUNDFOG_LB_*
 // variable withheld because more than one rule would print it (ADR 0013),
 // with the qualified variables to use instead, and each --lb-bind address
 // a forwarding rule or LoadBalancer Service cannot serve, and why.
@@ -934,7 +934,7 @@ func reportUnpublished(out io.Writer, body []byte) {
 		}
 	}
 	for _, w := range v.Withheld {
-		fmt.Fprintf(out, "[WARN] `gcpemu env` does not print %s: forwarding rules %s share it\n", w.Variable, joinList(w.ForwardingRules, "and"))
+		fmt.Fprintf(out, "[WARN] `groundfog env` does not print %s: forwarding rules %s share it\n", w.Variable, joinList(w.ForwardingRules, "and"))
 		fix := "use " + joinList(w.Qualified, "or")
 		if slices.Contains(w.Qualified, w.Variable) {
 			// Their qualified variables flatten alike.
@@ -1074,7 +1074,7 @@ func reportEviction(out io.Writer, floor int64, nodes []emuruntime.Container) {
 			continue
 		}
 		fmt.Fprintf(out, "[WARN] GKE node %s of cluster %s has kubelet eviction thresholds other than the image-GC floor's: it may evict pods before the floor frees images\n",
-			ct.Labels["gcpemu.gke.node"], ct.Labels[emuruntime.LabelResource])
+			ct.Labels["groundfog.gke.node"], ct.Labels[emuruntime.LabelResource])
 		fmt.Fprintln(out, "       fix: recreate the node to pick up the thresholds: upgrade its node pool, even to the version it runs; on Autopilot, where a cluster's last node is never removed, create the cluster again")
 	}
 }
@@ -1130,7 +1130,7 @@ func checkDNSUDP(out io.Writer, report func(bool, string, string), host, port st
 func checkCATrust(out io.Writer, instance string, pemBytes []byte, inContainer bool, endpoint string) {
 	if inContainer {
 		fmt.Fprintln(out, "[--  ] Instance CA trust is the host's in a container: on the host, not in the container, run "+
-			"`docker exec CONTAINER /gcpemu ca print > gcpemu-ca.pem` and `gcpemu --instance container ca install --cert gcpemu-ca.pem` "+
+			"`docker exec CONTAINER /groundfog ca print > groundfog-ca.pem` and `groundfog --instance container ca install --cert groundfog-ca.pem` "+
 			"(README: \"Trusting the CA on the host\")")
 		return
 	}
@@ -1143,7 +1143,7 @@ func checkCATrust(out io.Writer, instance string, pemBytes []byte, inContainer b
 		if ok {
 			fmt.Fprintf(out, "[ok  ] Instance CA trusted by %s\n", where)
 		} else {
-			fmt.Fprintf(out, "[--  ] Instance CA not trusted by %s (run `gcpemu ca install`)\n", where)
+			fmt.Fprintf(out, "[--  ] Instance CA not trusted by %s (run `groundfog ca install`)\n", where)
 		}
 	}
 	trusted(osTrustsCA(block.Bytes), "the OS trust store")
@@ -1167,7 +1167,7 @@ func checkNSSTrust(out io.Writer, instance string, trusted func(ok bool, where s
 		return
 	}
 	if !certutilPresent() {
-		fmt.Fprintf(out, "[--  ] cannot check browser (NSS) trust: certutil not found (install %s, then run `gcpemu ca install`)\n", nssProvider)
+		fmt.Fprintf(out, "[--  ] cannot check browser (NSS) trust: certutil not found (install %s, then run `groundfog ca install`)\n", nssProvider)
 		return
 	}
 	for _, d := range dbs {
@@ -1193,10 +1193,10 @@ func checkRuntimeTrust(out io.Writer, h trustHost, instance string, pemBytes []b
 }
 
 // checkLinuxRuntimeTrust reports Docker's trust (h.etc's docker exists)
-// when each registry host's certs.d holds gcpemu-INSTANCE.crt matching
+// when each registry host's certs.d holds groundfog-INSTANCE.crt matching
 // the CA, and containerd's (h.etc's containerd exists) when each host's
 // hosts.toml names the shared CA file and that file matches; a
-// hosts.toml gcpemu did not write, which `ca install` skips, gets the
+// hosts.toml groundfog did not write, which `ca install` skips, gets the
 // manual fix by name. With containerd it also says whether Kubernetes
 // (CRI) pulls read those hosts.toml files (checkCRIConfigPath).
 func checkLinuxRuntimeTrust(out io.Writer, h trustHost, instance string, pemBytes []byte) {
@@ -1205,7 +1205,7 @@ func checkLinuxRuntimeTrust(out io.Writer, h trustHost, instance string, pemByte
 		etc = "/etc"
 	}
 	hosts := registryHosts()
-	file := "gcpemu-" + instance + ".crt"
+	file := "groundfog-" + instance + ".crt"
 	if h.isDir(filepath.Join(etc, "docker")) {
 		missing := 0
 		for _, host := range hosts {
@@ -1216,11 +1216,11 @@ func checkLinuxRuntimeTrust(out io.Writer, h trustHost, instance string, pemByte
 		if missing == 0 {
 			fmt.Fprintf(out, "[ok  ] Instance CA trusted by Docker for %d registry hosts\n", len(hosts))
 		} else {
-			fmt.Fprintf(out, "[--  ] Instance CA not trusted by Docker for %d of %d registry hosts (run `gcpemu ca install`)\n", missing, len(hosts))
+			fmt.Fprintf(out, "[--  ] Instance CA not trusted by Docker for %d of %d registry hosts (run `groundfog ca install`)\n", missing, len(hosts))
 		}
 	}
 	if h.isDir(filepath.Join(etc, "containerd")) {
-		shared := etc + "/gcpemu/" + file
+		shared := etc + "/groundfog/" + file
 		sharedOK := sameCert(shared, pemBytes)
 		missing, needsInstall := 0, !sharedOK
 		var manual []string
@@ -1232,7 +1232,7 @@ func checkLinuxRuntimeTrust(out io.Writer, h trustHost, instance string, pemByte
 				continue
 			}
 			missing++
-			if err == nil && !namesShared && !gcpemuWrote(b) {
+			if err == nil && !namesShared && !groundfogWrote(b) {
 				manual = append(manual, name)
 			} else {
 				needsInstall = true
@@ -1243,10 +1243,10 @@ func checkLinuxRuntimeTrust(out io.Writer, h trustHost, instance string, pemByte
 		} else {
 			var fixes []string
 			if needsInstall {
-				fixes = append(fixes, "run `gcpemu ca install`")
+				fixes = append(fixes, "run `groundfog ca install`")
 			}
 			if len(manual) > 0 {
-				fixes = append(fixes, "add `ca = \""+shared+"\"` to "+strings.Join(manual, ", ")+", which `gcpemu ca install` does not change")
+				fixes = append(fixes, "add `ca = \""+shared+"\"` to "+strings.Join(manual, ", ")+", which `groundfog ca install` does not change")
 			}
 			fmt.Fprintf(out, "[--  ] Instance CA not trusted by containerd for %d of %d registry hosts (%s)\n", missing, len(hosts), strings.Join(fixes, "; "))
 		}
@@ -1254,11 +1254,11 @@ func checkLinuxRuntimeTrust(out io.Writer, h trustHost, instance string, pemByte
 	}
 }
 
-// gcpemuWrote reports whether a containerd hosts.toml carries the marker
+// groundfogWrote reports whether a containerd hosts.toml carries the marker
 // comment `ca install` writes, so that `ca install` replaces it.
-func gcpemuWrote(toml []byte) bool {
+func groundfogWrote(toml []byte) bool {
 	for _, l := range strings.Split(string(toml), "\n") {
-		if strings.HasPrefix(l, "# written by gcpemu") {
+		if strings.HasPrefix(l, "# written by groundfog") {
 			return true
 		}
 	}
@@ -1275,7 +1275,7 @@ func sameCert(name string, pemBytes []byte) bool {
 
 // systemBundles are the CA bundles update-ca-certificates and
 // update-ca-trust generate. They are read directly, not through Go's
-// system pool, so SSL_CERT_FILE (`gcpemu env --trust`) cannot pass for
+// system pool, so SSL_CERT_FILE (`groundfog env --trust`) cannot pass for
 // OS trust.
 var systemBundles = []string{
 	"/etc/ssl/certs/ca-certificates.crt",
@@ -1576,36 +1576,36 @@ func vmArch(goarch string) string {
 
 // checkForeignCreds reports Foreign credentials that ADC would pick up
 // (#247): a GOOGLE_APPLICATION_CREDENTIALS file from outside the Invalid
-// universe, or gcloud's application-default credentials, which `gcpemu
+// universe, or gcloud's application-default credentials, which `groundfog
 // env` overrides only while GOOGLE_APPLICATION_CREDENTIALS is unset.
 func checkForeignCreds(out io.Writer, report func(bool, string, string)) {
 	if p := os.Getenv(adcEnv); p != "" {
 		why, err := foreignCredsFile(p)
 		switch {
 		case err != nil:
-			report(false, adcEnv+": "+err.Error(), "point it at a readable key file, unset it, or run `eval \"$(gcpemu env)\"` again")
+			report(false, adcEnv+": "+err.Error(), "point it at a readable key file, unset it, or run `eval \"$(groundfog env)\"` again")
 		case why != "":
-			report(false, adcEnv+": "+why, "unset it, or use a key created against gcpemu; its token requests go to real Google")
+			report(false, adcEnv+": "+why, "unset it, or use a key created against groundfog; its token requests go to real Google")
 		default:
 			report(true, adcEnv+" is an emulator key", "")
 		}
 		return
 	}
 	if wk := wellKnownADC(); wk != "" {
-		fmt.Fprintf(out, "[--  ] gcloud's application-default credentials at %s go to real Google; `eval \"$(gcpemu env)\"` points ADC at an emulator key instead\n", wk)
+		fmt.Fprintf(out, "[--  ] gcloud's application-default credentials at %s go to real Google; `eval \"$(groundfog env)\"` points ADC at an emulator key instead\n", wk)
 	}
 }
 
 // checkPublicRoots reports where the Public roots that pods, Cloud Build
-// steps and `gcpemu env --trust` get come from: n certificates from src
+// steps and `groundfog env --trust` get come from: n certificates from src
 // (#1138).
 func checkPublicRoots(out io.Writer, src trust.Source, n int) {
 	switch {
 	case src.FallbackErr != nil:
 		fmt.Fprintf(out, "[WARN] Public roots: %d certificates from %s, not the macOS keychain (%v); "+
-			"pods, Cloud Build steps and `gcpemu env --trust` may not trust every public site the host does\n", n, src.Where, src.FallbackErr)
+			"pods, Cloud Build steps and `groundfog env --trust` may not trust every public site the host does\n", n, src.Where, src.FallbackErr)
 	case n == 0:
-		fmt.Fprintln(out, "[WARN] Public roots: none found; pods, Cloud Build steps and `gcpemu env --trust` trust only the Instance CA")
+		fmt.Fprintln(out, "[WARN] Public roots: none found; pods, Cloud Build steps and `groundfog env --trust` trust only the Instance CA")
 	default:
 		fmt.Fprintf(out, "[ok  ] Public roots: %d certificates from %s (an Instance reads them when it starts)\n", n, src.Where)
 	}
@@ -1626,7 +1626,7 @@ func checkAbandoned(out io.Writer, found []instance.Abandoned, err error) {
 		fmt.Fprintf(out, "[WARN] abandoned Instance ID %s: %d container(s), %d network(s), %d volume(s)%s\n",
 			a.ID, len(a.Containers), len(a.Networks), len(a.Volumes), abandonedNote(a))
 	}
-	fmt.Fprintln(out, "       fix: `gcpemu prune` lists and removes them; their networks can push new instances onto fallback ranges")
+	fmt.Fprintln(out, "       fix: `groundfog prune` lists and removes them; their networks can push new instances onto fallback ranges")
 }
 
 // findAbandoned is FindAbandoned with doctor's time limit.

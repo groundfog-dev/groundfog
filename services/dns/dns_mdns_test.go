@@ -14,11 +14,11 @@ import (
 	mdns "github.com/miekg/dns"
 	dnsv1 "google.golang.org/api/dns/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
-	"github.com/linuxuser586/gcpemu/internal/porttest"
-	"github.com/linuxuser586/gcpemu/services"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/internal/loopback"
+	"groundfog.dev/internal/porttest"
+	"groundfog.dev/services"
 )
 
 // TestStartBesideMDNS: the DNS service starts on a port an mDNS daemon

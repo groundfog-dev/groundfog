@@ -23,7 +23,7 @@ func runVet([]string) error {
 	// darwin build of the binary depends on.
 	const tmpl = `{{with .Module}}{{if eq .Path "github.com/Microsoft/go-winio"}}{{$.ImportPath}}{{end}}{{end}}`
 	for _, goos := range []string{"linux", "darwin"} {
-		cmd := exec.Command("go", "list", "-deps", "-f", tmpl, "./cmd/gcpemu")
+		cmd := exec.Command("go", "list", "-deps", "-f", tmpl, "./cmd/groundfog")
 		cmd.Env = append(os.Environ(), "GOOS="+goos)
 		cmd.Stderr = os.Stderr
 		b, err := cmd.Output()
@@ -32,7 +32,7 @@ func runVet([]string) error {
 		}
 		if deps := strings.TrimSpace(string(b)); deps != "" {
 			fmt.Println(deps)
-			return fmt.Errorf("the GOOS=%s build of ./cmd/gcpemu links github.com/Microsoft/go-winio; ADR 0015 restricts it to Windows builds", goos)
+			return fmt.Errorf("the GOOS=%s build of ./cmd/groundfog links github.com/Microsoft/go-winio; ADR 0015 restricts it to Windows builds", goos)
 		}
 	}
 	return nil

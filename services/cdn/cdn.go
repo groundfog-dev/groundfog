@@ -19,8 +19,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
 )
 
 // Name is the service name.
@@ -62,7 +62,7 @@ func (s *Service) Name() string { return Name }
 
 // Register mounts the admin endpoints:
 //
-//	POST /_emu/v1/cdn/purge    clears the cache (`gcpemu cdn purge`)
+//	POST /_emu/v1/cdn/purge    clears the cache (`groundfog cdn purge`)
 //	GET  /_emu/v1/cdn          reports entries, bytes used and the limit, and each backend's
 //	GET  /_emu/v1/cdn/entries  lists a backend's cached entries
 //
@@ -95,7 +95,7 @@ func (s *Service) Stop(ctx context.Context) error {
 // Ready implements emu.Service.
 func (s *Service) Ready() error { return nil }
 
-// Reset clears the cache and the backends' totals on `gcpemu reset`,
+// Reset clears the cache and the backends' totals on `groundfog reset`,
 // after waiting for background revalidations (#307).
 func (s *Service) Reset(ctx context.Context) error {
 	if err := s.cache.Reset(ctx); err != nil {

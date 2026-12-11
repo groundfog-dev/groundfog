@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/store"
 )
 
 // Registry cleanup (ADR 0070, #1045): one pass that frees what nothing

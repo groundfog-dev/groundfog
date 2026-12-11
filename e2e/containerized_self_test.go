@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/gateway"
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/gateway"
+	"groundfog.dev/internal/hosttest"
 )
 
 const selfProject, selfRegion, selfRange = "e2e-self", "us-central1", "10.213.77.0/24"
@@ -30,16 +30,16 @@ const selfProject, selfRegion, selfRange = "e2e-self", "us-central1", "10.213.77
 // container that later took it.
 //
 // It builds the image from the repository's Dockerfile, whose base image
-// comes from the internet, so it runs only with GCPEMU_NET_TESTS=1.
+// comes from the internet, so it runs only with GROUNDFOG_NET_TESTS=1.
 func TestContainerizedSelfAddress(t *testing.T) {
 	emutest.RequireRuntime(t)
-	if os.Getenv("GCPEMU_NET_TESTS") != "1" {
-		t.Skip("GCPEMU_NET_TESTS != 1: building the image pulls its base image")
+	if os.Getenv("GROUNDFOG_NET_TESTS") != "1" {
+		t.Skip("GROUNDFOG_NET_TESTS != 1: building the image pulls its base image")
 	}
 	if _, err := exec.LookPath("docker"); err != nil {
 		t.Skip("docker is not on PATH")
 	}
-	name := fmt.Sprintf("gcpemu-e2e-self-%d", time.Now().UnixNano())
+	name := fmt.Sprintf("groundfog-e2e-self-%d", time.Now().UnixNano())
 	image := name + ":test"
 	buildEmulatorImage(t, image)
 	gw := hosttest.RunEmulator(t, name, image, "", hosttest.SocketArgs(t))
@@ -73,7 +73,7 @@ func TestContainerizedSelfAddress(t *testing.T) {
 	// answer. The admin API needs the token beyond loopback.
 	sp := "projects/" + selfProject + "/regions/" + selfRegion + "/subnetworks/self"
 	req, _ := http.NewRequest(http.MethodGet, "http://"+gw+"/_emu/v1/host/address?subnetwork="+url.QueryEscape(sp), nil)
-	req.Header.Set(gateway.AdminTokenHeader, hosttest.Docker(t, "exec", name, "/gcpemu", "admin", "token"))
+	req.Header.Set(gateway.AdminTokenHeader, hosttest.Docker(t, "exec", name, "/groundfog", "admin", "token"))
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)

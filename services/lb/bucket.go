@@ -5,8 +5,8 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/clock"
-	"github.com/linuxuser586/gcpemu/services/gcs"
+	"groundfog.dev/internal/clock"
+	"groundfog.dev/services/gcs"
 )
 
 // Backend buckets serve objects from the emulated Cloud Storage bucket

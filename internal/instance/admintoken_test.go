@@ -13,10 +13,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/internal/gateway"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/internal/gateway"
 )
 
 // adminSvc adds a service-registered admin route, like certs' ca/rotate.
@@ -93,8 +93,8 @@ func TestAdminToken(t *testing.T) {
 	if b, _ := os.ReadFile(path); string(b) != tok {
 		t.Errorf("token file = %q, want the admin token", b)
 	}
-	if got := in.EnvVars()["GCPEMU_ADMIN_TOKEN"]; got != tok {
-		t.Errorf("EnvVars GCPEMU_ADMIN_TOKEN = %q", got)
+	if got := in.EnvVars()["GROUNDFOG_ADMIN_TOKEN"]; got != tok {
+		t.Errorf("EnvVars GROUNDFOG_ADMIN_TOKEN = %q", got)
 	}
 	header := http.Header{gateway.AdminTokenHeader: {tok}}
 	cookie := http.Header{"Cookie": {gateway.AdminTokenCookie + "=" + tok}}
@@ -132,7 +132,7 @@ func TestAdminToken(t *testing.T) {
 			if strings.HasPrefix(tc.path, "/_emu/") && !strings.Contains(body, gateway.AdminTokenHeader) {
 				t.Errorf("%s %s: 401 body does not name the header: %s", tc.method, tc.path, body)
 			}
-			if strings.HasPrefix(tc.path, "/console") && !strings.Contains(body, "gcpemu admin token") {
+			if strings.HasPrefix(tc.path, "/console") && !strings.Contains(body, "groundfog admin token") {
 				t.Errorf("%s %s: 401 page does not explain itself: %s", tc.method, tc.path, body)
 			}
 		}
@@ -199,7 +199,7 @@ func TestAdminTokenConfigured(t *testing.T) {
 	cfg := config.Defaults()
 	cfg.Bind = "0.0.0.0"
 	cfg.AdminToken = "short"
-	if err := cfg.Validate(); err == nil || !strings.Contains(err.Error(), "GCPEMU_ADMIN_TOKEN") {
+	if err := cfg.Validate(); err == nil || !strings.Contains(err.Error(), "GROUNDFOG_ADMIN_TOKEN") {
 		t.Errorf("short token: %v", err)
 	}
 }
@@ -230,8 +230,8 @@ func TestAdminTokenLoopback(t *testing.T) {
 	if _, err := os.Stat(stale); !os.IsNotExist(err) {
 		t.Errorf("stale token file kept: %v", err)
 	}
-	if _, ok := in.EnvVars()["GCPEMU_ADMIN_TOKEN"]; ok {
-		t.Error("EnvVars has GCPEMU_ADMIN_TOKEN on loopback")
+	if _, ok := in.EnvVars()["GROUNDFOG_ADMIN_TOKEN"]; ok {
+		t.Error("EnvVars has GROUNDFOG_ADMIN_TOKEN on loopback")
 	}
 	base := "http://" + in.Env.Endpoints.Get("gateway")
 	for _, p := range []string{"/_emu/v1/info", "/console/"} {

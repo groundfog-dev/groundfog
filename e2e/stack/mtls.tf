@@ -25,7 +25,7 @@ resource "tls_self_signed_cert" "mesh_ca" {
   allowed_uses          = ["cert_signing", "crl_signing", "digital_signature"]
   subject {
     common_name  = "Reference stack mesh CA"
-    organization = "gcpemu"
+    organization = "groundfog"
   }
 }
 
@@ -62,7 +62,7 @@ resource "tls_self_signed_cert" "client_ca" {
   allowed_uses          = ["cert_signing", "crl_signing", "digital_signature"]
   subject {
     common_name  = "Reference stack LB client CA"
-    organization = "gcpemu"
+    organization = "groundfog"
   }
 }
 

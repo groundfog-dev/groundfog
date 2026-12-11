@@ -20,13 +20,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
-	"github.com/linuxuser586/gcpemu/internal/instance"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/hosttest"
+	"groundfog.dev/internal/instance"
 )
 
 // resolverTestsEnv turns on TestResolverRoutes, the Linux CI check.
-const resolverTestsEnv = "GCPEMU_RESOLVER_TESTS"
+const resolverTestsEnv = "GROUNDFOG_RESOLVER_TESTS"
 
 // The resolver-routes check's Instance, of its own so that its install
 // record never collides with a real Instance's, and its Cloud DNS zone.
@@ -37,15 +37,15 @@ const (
 	dnsAddress  = "192.0.2.53"
 )
 
-// The suffixes `gcpemu dns install --suffix dnsSuffix` routes: the Host
+// The suffixes `groundfog dns install --suffix dnsSuffix` routes: the Host
 // attachment's names (defaultResolverSuffixes in internal/cli/dns.go) and
 // the zone's.
 var dnsSuffixes = []string{"svc.cluster.local", "gke.internal", dnsSuffix}
 
-// TestResolverRoutes is the Linux CI check of `gcpemu dns install`
+// TestResolverRoutes is the Linux CI check of `groundfog dns install`
 // (#611): a Cloud DNS record resolves through systemd-resolved, and
 // uninstall takes the dummy link and its routing domains away again. It
-// changes the host's resolver, so it runs only with GCPEMU_RESOLVER_TESTS=1,
+// changes the host's resolver, so it runs only with GROUNDFOG_RESOLVER_TESTS=1,
 // and it needs passwordless sudo.
 func TestResolverRoutes(t *testing.T) {
 	if goruntime.GOOS != "linux" || os.Getenv(resolverTestsEnv) != "1" {
@@ -60,7 +60,7 @@ func TestResolverRoutes(t *testing.T) {
 
 // resolverRoutesStep is step 6 of both suites: resolverRoutes with a Host
 // attachment name. On Linux, where the suite runs only to be worked on, it
-// changes the host's resolver only with GCPEMU_RESOLVER_TESTS=1 too.
+// changes the host's resolver only with GROUNDFOG_RESOLVER_TESTS=1 too.
 func resolverRoutesStep(t *testing.T, ctx context.Context) {
 	if goruntime.GOOS == "linux" && os.Getenv(resolverTestsEnv) != "1" {
 		t.Skipf("changes the host's resolver: runs on Linux with %s=1", resolverTestsEnv)
@@ -110,15 +110,15 @@ func resolverRoutes(t *testing.T, ctx context.Context, withService bool) {
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
-		if out, err := h.gcpemu(ctx, "dns", "uninstall", "--yes"); err != nil {
-			t.Errorf("gcpemu dns uninstall: %v\n%s", err, out)
+		if out, err := h.groundfog(ctx, "dns", "uninstall", "--yes"); err != nil {
+			t.Errorf("groundfog dns uninstall: %v\n%s", err, out)
 		}
 	})
-	if out, err := h.gcpemu(ctx, "dns", "install", "--yes", "--suffix", dnsSuffix); err != nil {
+	if out, err := h.groundfog(ctx, "dns", "install", "--yes", "--suffix", dnsSuffix); err != nil {
 		if owner := routesOwner(out); owner != "" {
-			t.Fatalf("instance %q already has Resolver routes on this host, so gcpemu dns install refused: run `gcpemu --instance %s dns uninstall` for it first (this check leaves them alone)\n%s", owner, owner, out)
+			t.Fatalf("instance %q already has Resolver routes on this host, so groundfog dns install refused: run `groundfog --instance %s dns uninstall` for it first (this check leaves them alone)\n%s", owner, owner, out)
 		}
-		t.Fatalf("gcpemu dns install: %v\n%s", err, out)
+		t.Fatalf("groundfog dns install: %v\n%s", err, out)
 	}
 	link := resolvedLink(t) // "" but on Linux
 
@@ -132,8 +132,8 @@ func resolverRoutes(t *testing.T, ctx context.Context, withService bool) {
 		}
 	}
 
-	if out, err := h.gcpemu(ctx, "dns", "uninstall", "--yes"); err != nil {
-		t.Fatalf("gcpemu dns uninstall: %v\n%s", err, out)
+	if out, err := h.groundfog(ctx, "dns", "uninstall", "--yes"); err != nil {
+		t.Fatalf("groundfog dns uninstall: %v\n%s", err, out)
 	}
 	routesGone(t, link)
 }
@@ -162,7 +162,7 @@ func port53Free() error {
 }
 
 // port53InUse is why step 6 skips when port 53 is in use with err: the
-// gcpemu Instance among the data dirs dirs whose dns endpoint holds it,
+// groundfog Instance among the data dirs dirs whose dns endpoint holds it,
 // if one does (#921).
 func port53InUse(err error, dirs []string) string {
 	for _, dir := range dirs {
@@ -179,12 +179,12 @@ func port53InUse(err error, dirs []string) string {
 			continue
 		}
 		id, _ := os.ReadFile(filepath.Join(dir, instance.IDFile))
-		return fmt.Sprintf("port 53 is in use on the host by gcpemu Instance %s, data dir %s, and NRPT sends queries there: stop it with `gcpemu stop --data-dir %s`: %v", id, dir, dir, err)
+		return fmt.Sprintf("port 53 is in use on the host by groundfog Instance %s, data dir %s, and NRPT sends queries there: stop it with `groundfog stop --data-dir %s`: %v", id, dir, dir, err)
 	}
 	return fmt.Sprintf("port 53 is in use on the host (ICS, Hyper-V or WSL's DNS proxy may hold it), and NRPT sends queries there: %v", err)
 }
 
-// dataDirs are the data dirs a gcpemu Instance on this host may run in:
+// dataDirs are the data dirs a groundfog Instance on this host may run in:
 // the checks' Test data dirs and the Instances' default dirs.
 func dataDirs() []string {
 	// Glob fails only on a malformed pattern.
@@ -196,7 +196,7 @@ func dataDirs() []string {
 // ownerRE matches resolverPlan's refusal in internal/cli/dns.go.
 var ownerRE = regexp.MustCompile(`instance "([^"]+)" has the Resolver route for`)
 
-// routesOwner returns the Instance that `gcpemu dns install`'s output says
+// routesOwner returns the Instance that `groundfog dns install`'s output says
 // holds a route already, if it says so.
 func routesOwner(out string) string {
 	if m := ownerRE.FindStringSubmatch(out); m != nil {
@@ -264,7 +264,7 @@ func resolvedLink(t *testing.T) string {
 			return head[i+1 : j]
 		}
 	}
-	t.Fatalf("no link has the routing domain ~%s after gcpemu dns install:\n%s", dnsSuffix, out)
+	t.Fatalf("no link has the routing domain ~%s after groundfog dns install:\n%s", dnsSuffix, out)
 	return ""
 }
 
@@ -277,27 +277,27 @@ func routesGone(t *testing.T, link string) {
 	case "darwin":
 		for _, s := range dnsSuffixes {
 			if _, err := os.Stat(filepath.Join("/etc/resolver", s)); !errors.Is(err, fs.ErrNotExist) {
-				t.Errorf("/etc/resolver/%s is still there after gcpemu dns uninstall (%v)", s, err)
+				t.Errorf("/etc/resolver/%s is still there after groundfog dns uninstall (%v)", s, err)
 			}
 		}
 	case "linux":
 		if out, err := exec.Command("ip", "link", "show", link).CombinedOutput(); err == nil {
-			t.Errorf("link %s is still there after gcpemu dns uninstall:\n%s", link, out)
+			t.Errorf("link %s is still there after groundfog dns uninstall:\n%s", link, out)
 		}
 		out, _ := exec.Command("resolvectl", "domain").Output()
 		for _, s := range dnsSuffixes {
 			if slices.Contains(strings.Fields(string(out)), "~"+s) {
-				t.Errorf("resolvectl still lists the routing domain ~%s after gcpemu dns uninstall:\n%s", s, out)
+				t.Errorf("resolvectl still lists the routing domain ~%s after groundfog dns uninstall:\n%s", s, out)
 			}
 		}
 	case "windows":
-		// The comment `gcpemu dns install` gives its rules (resolverMarker
+		// The comment `groundfog dns install` gives its rules (resolverMarker
 		// in internal/cli/dns.go).
-		comment := "written by gcpemu (" + dnsInstance + ")"
+		comment := "written by groundfog (" + dnsInstance + ")"
 		args := powershellArgs("@(Get-DnsClientNrptRule | Where-Object Comment -eq '" + comment + "').Count")
 		out, err := exec.Command(args[0], args[1:]...).CombinedOutput()
 		if n := strings.TrimSpace(string(out)); err != nil || n != "0" {
-			t.Errorf("NRPT rules commented %q after gcpemu dns uninstall: %s (%v)", comment, n, err)
+			t.Errorf("NRPT rules commented %q after groundfog dns uninstall: %s (%v)", comment, n, err)
 		}
 	}
 }

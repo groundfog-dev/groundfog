@@ -2,7 +2,7 @@
 # report findings in code nobody edits by hand, and the e2e harnesses are
 # test code that never ships: an e2e app that fetches any URL is the test.
 paths-ignore:
-  - setup-gcpemu/dist
+  - setup-groundfog/dist
   - console/dist
   - "**/node_modules"
   - "**/*.gen.ts"

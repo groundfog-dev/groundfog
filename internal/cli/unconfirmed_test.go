@@ -17,9 +17,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/instance"
+	"groundfog.dev/internal/ca"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/instance"
 )
 
 // troubledAPIGateways returns API gateways that connect and rule nothing out,
@@ -69,7 +69,7 @@ func TestUnconfirmedInstance(t *testing.T) {
 				return err != nil && strings.Contains(err.Error(), condition) && strings.Contains(err.Error(), "remove "+endpoints)
 			}
 
-			_, err := gcpemu(t, "--data-dir", dir, "reset")
+			_, err := groundfog(t, "--data-dir", dir, "reset")
 			if err == nil || !strings.Contains(err.Error(), cantTell) || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("reset: err = %v, want it to say %q and %q", err, cantTell, tt.want)
 			}
@@ -78,7 +78,7 @@ func TestUnconfirmedInstance(t *testing.T) {
 				t.Errorf("refuseRunning: err = %v, want the way out", err)
 			}
 			writeDataFile(t, dir, instance.PIDFile, "1234")
-			if err := refuseRunningIn(dir); !hasWayOut(err, "if PID 1234 is not a gcpemu using this data dir") {
+			if err := refuseRunningIn(dir); !hasWayOut(err, "if PID 1234 is not a groundfog using this data dir") {
 				t.Errorf("refuseRunning: err = %v, want the way out naming the PID", err)
 			}
 
@@ -89,20 +89,20 @@ func TestUnconfirmedInstance(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := gcpemu(t, "--data-dir", dir, "ca", "rotate"); !hasWayOut(err, "PID 1234") {
+			if _, err := groundfog(t, "--data-dir", dir, "ca", "rotate"); !hasWayOut(err, "PID 1234") {
 				t.Errorf("ca rotate: err = %v, want the way out", err)
 			}
 			if after, err := os.ReadFile(filepath.Join(dir, ca.CertFile)); err != nil || !bytes.Equal(before, after) {
 				t.Errorf("ca rotate rotated on disk (read err %v)", err)
 			}
 
-			out, _ := gcpemu(t, "--data-dir", dir, "doctor")
+			out, _ := groundfog(t, "--data-dir", dir, "doctor")
 			if !strings.Contains(out, cantTell) || !strings.Contains(out, "(gateway)") || strings.Contains(out, "is not running") {
 				t.Errorf("doctor:\n%s", out)
 			}
 
-			t.Setenv("GCPEMU_PORTS", "dns=0")
-			_, err = gcpemu(t, "--data-dir", dir, "dns", "install", "--dry-run")
+			t.Setenv("GROUNDFOG_PORTS", "dns=0")
+			_, err = groundfog(t, "--data-dir", dir, "dns", "install", "--dry-run")
 			if err == nil || !strings.Contains(err.Error(), cantTell) || strings.Contains(err.Error(), "start the Instance first") {
 				t.Errorf("dns install: err = %v, want it to say %q", err, cantTell)
 			}
@@ -114,7 +114,7 @@ func TestUnconfirmedInstance(t *testing.T) {
 // and rules a Live Instance out.
 func wantNoInstance(t *testing.T, gw string) {
 	t.Helper()
-	_, err := gcpemu(t, "--data-dir", dataDir(t, gw), "reset")
+	_, err := groundfog(t, "--data-dir", dataDir(t, gw), "reset")
 	want := `instance "default" is not running: what answers at ` + gw + ` did not say which Instance it serves`
 	if err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("err = %v, want it to say %q", err, want)
@@ -372,7 +372,7 @@ func TestUnparseableAPIGatewayIsUnreadable(t *testing.T) {
 	for _, gw := range []string{"bad host:1", "127.0.0.1:notaport", "/", "/x", "?x", "#x", "@", "user@", ":"} {
 		t.Run(gw, func(t *testing.T) {
 			dir := dataDir(t, gw)
-			_, err := gcpemu(t, "--data-dir", dir, "reset")
+			_, err := groundfog(t, "--data-dir", dir, "reset")
 			const want = `instance "default" has an unreadable endpoints.json: `
 			if err == nil || !strings.Contains(err.Error(), want) {
 				t.Errorf("err = %v, want it to say %q", err, want)
@@ -397,7 +397,7 @@ func Test4xxIsNoInstance(t *testing.T) {
 // TestForegroundStartAsksTheInstance is ADR 0066: nothing locks a data dir, so
 // `start` without --detach has to ask as well.
 func TestForegroundStartAsksTheInstance(t *testing.T) {
-	_, err := gcpemu(t, "--data-dir", dataDir(t, instanceAPIGateway(t, "mine", "kept")), "start")
+	_, err := groundfog(t, "--data-dir", dataDir(t, instanceAPIGateway(t, "mine", "kept")), "start")
 	if err == nil || !strings.Contains(err.Error(), "already running") {
 		t.Errorf("err = %v, want it to say already running", err)
 	}

@@ -1,5 +1,5 @@
-// Package hosttest holds helpers for tests that drive gcpemu from the host
-// through the docker CLI and the clients' environment, for gcpemu's own
+// Package hosttest holds helpers for tests that drive groundfog from the host
+// through the docker CLI and the clients' environment, for groundfog's own
 // tests only: the Containerized Instance tests and the Pre-release host
 // checks. Eventually and Kube also serve the tests in services/gke, to say
 // what a cluster's pods were doing when a wait times out.
@@ -16,8 +16,8 @@ import (
 
 	"golang.org/x/net/ipv4"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/testlog"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/testlog"
 )
 
 // Eventually polls cond until it holds or timeout passes; diag explains a
@@ -78,7 +78,7 @@ var containerGateway = strconv.Itoa(config.DefaultPorts["gateway"])
 // picks when it is ""), extra docker run args and start args. It waits
 // until the container is healthy and returns the host address of the API
 // gateway. At cleanup it prints the logs of a failed test's container,
-// keeps them all in GCPEMU_TEST_LOG_DIR when that is set, stops it, so the Instance removes its containers and networks, and
+// keeps them all in GROUNDFOG_TEST_LOG_DIR when that is set, stops it, so the Instance removes its containers and networks, and
 // removes it.
 func RunEmulator(t testing.TB, name, image, gatewayPort string, args []string, start ...string) string {
 	t.Helper()
@@ -102,7 +102,7 @@ func RunEmulator(t testing.TB, name, image, gatewayPort string, args []string, s
 }
 
 // keepLogs writes all of container name's logs to a new file in
-// GCPEMU_TEST_LOG_DIR, when that is set, named after the test.
+// GROUNDFOG_TEST_LOG_DIR, when that is set, named after the test.
 func keepLogs(t testing.TB, name string) {
 	f, err := testlog.Create(func() string { return t.Name() })
 	if f == nil {
@@ -118,7 +118,7 @@ func keepLogs(t testing.TB, name string) {
 	}
 }
 
-// ParseEnv returns the variables in `gcpemu env` output for a POSIX shell
+// ParseEnv returns the variables in `groundfog env` output for a POSIX shell
 // (export K='v') or PowerShell ($env:K = 'v').
 func ParseEnv(out string) map[string]string {
 	vars := map[string]string{}
@@ -143,16 +143,16 @@ func ParseEnv(out string) map[string]string {
 	return vars
 }
 
-// EnvValue waits for gcpemuEnv, the output of `gcpemu env`, to set key,
+// EnvValue waits for groundfogEnv, the output of `groundfog env`, to set key,
 // and returns its value.
-func EnvValue(t testing.TB, gcpemuEnv func() string, key string) string {
+func EnvValue(t testing.TB, groundfogEnv func() string, key string) string {
 	t.Helper()
 	var v string
-	Eventually(t, 30*time.Second, "gcpemu env prints "+key, func() bool {
+	Eventually(t, 30*time.Second, "groundfog env prints "+key, func() bool {
 		var ok bool
-		v, ok = ParseEnv(gcpemuEnv())[key]
+		v, ok = ParseEnv(groundfogEnv())[key]
 		return ok
-	}, gcpemuEnv)
+	}, groundfogEnv)
 	return v
 }
 
@@ -196,6 +196,6 @@ func sendMulticast(ifi net.Interface) error {
 	if err := pc.SetMulticastInterface(&ifi); err != nil {
 		return err
 	}
-	_, err = pc.WriteTo([]byte("gcpemu"), nil, &net.UDPAddr{IP: net.IPv4(224, 0, 0, 251), Port: 9})
+	_, err = pc.WriteTo([]byte("groundfog"), nil, &net.UDPAddr{IP: net.IPv4(224, 0, 0, 251), Port: 9})
 	return err
 }

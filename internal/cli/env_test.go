@@ -13,13 +13,13 @@ import (
 
 // psValues are values that PowerShell must load unchanged (#267).
 var psValues = map[string]string{
-	"GCPEMU_PS_QUOTE":    "it's",
-	"GCPEMU_PS_CURLY":    "C:\\Users\\O’Brien\\‘a‚b‛\\ca.pem",
-	"GCPEMU_PS_PATH":     `C:\Users\me\AppData\Local\gcpemu\default\ca.pem`,
-	"GCPEMU_PS_UNC":      `\\server\share\`,
-	"GCPEMU_PS_DOLLAR":   "$HOME $(whoami) ${x}",
-	"GCPEMU_PS_BACKTICK": "a`nb`",
-	"GCPEMU_PS_SPACES":   "  two  spaces ; # \"dq\" ",
+	"GROUNDFOG_PS_QUOTE":    "it's",
+	"GROUNDFOG_PS_CURLY":    "C:\\Users\\O’Brien\\‘a‚b‛\\ca.pem",
+	"GROUNDFOG_PS_PATH":     `C:\Users\me\AppData\Local\groundfog\default\ca.pem`,
+	"GROUNDFOG_PS_UNC":      `\\server\share\`,
+	"GROUNDFOG_PS_DOLLAR":   "$HOME $(whoami) ${x}",
+	"GROUNDFOG_PS_BACKTICK": "a`nb`",
+	"GROUNDFOG_PS_SPACES":   "  two  spaces ; # \"dq\" ",
 }
 
 func TestWriteEnvPowerShell(t *testing.T) {
@@ -117,7 +117,7 @@ func encodePS(s string) string {
 	return base64.StdEncoding.EncodeToString(b)
 }
 
-// TestEnvHelpKUBECONFIG checks that `gcpemu env --help` says KUBECONFIG
+// TestEnvHelpKUBECONFIG checks that `groundfog env --help` says KUBECONFIG
 // names the Admin kubeconfig whether or not a cluster runs, and how to
 // check for one (#1168, ADR 0086).
 func TestEnvHelpKUBECONFIG(t *testing.T) {

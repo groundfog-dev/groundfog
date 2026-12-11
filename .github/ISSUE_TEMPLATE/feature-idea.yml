@@ -1,5 +1,5 @@
 name: Feature or idea
-description: Suggest something new for gcpemu that isn't a gap in an existing Product.
+description: Suggest something new for groundfog that isn't a gap in an existing Product.
 labels: [needs-triage]
 body:
   - type: markdown
@@ -17,7 +17,7 @@ body:
     id: proposal
     attributes:
       label: Proposal
-      description: What you'd like gcpemu to do.
+      description: What you'd like groundfog to do.
     validations:
       required: true
   - type: textarea

@@ -13,9 +13,9 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
 )
 
 // linkedAuthn answers every access token as the Instance's authenticator
@@ -59,7 +59,7 @@ func bearerREST(g *Gateway, tok string) (int, string, emu.Principal) {
 	return w.Code, w.Body.String(), ran
 }
 
-const linkedTok = "ya29.gcpemu.issued-elsewhere"
+const linkedTok = "ya29.groundfog.issued-elsewhere"
 
 // With no Linked Instance claiming an access token and a link unreachable,
 // a request with it fails UNAVAILABLE naming the link and why, in every

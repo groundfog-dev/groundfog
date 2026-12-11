@@ -16,7 +16,7 @@ import (
 	"golang.org/x/oauth2/google"
 	iamv1 "google.golang.org/api/iam/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/project"
 )
 
 // TestWorkloadIdentityFederation covers FR-IAM-009: pools, OIDC providers

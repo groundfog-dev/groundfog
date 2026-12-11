@@ -34,15 +34,15 @@ import (
 
 // Labels applied to everything the emulator creates.
 const (
-	LabelInstance = "gcpemu.instance" // instance ID
-	LabelService  = "gcpemu.service"  // owning service, e.g. "sql"
-	LabelResource = "gcpemu.resource" // owning resource name
-	LabelRole     = "gcpemu.role"     // e.g. "server", "node", "nat"
-	LabelDir      = "gcpemu.dir"      // absolute data dir of the instance
+	LabelInstance = "groundfog.instance" // instance ID
+	LabelService  = "groundfog.service"  // owning service, e.g. "sql"
+	LabelResource = "groundfog.resource" // owning resource name
+	LabelRole     = "groundfog.role"     // e.g. "server", "node", "nat"
+	LabelDir      = "groundfog.dir"      // absolute data dir of the instance
 	// LabelHostLB is on a GKE cluster's server container that runs
 	// without servicelb, and says why: HostLBRelay, HostLBTranslated or
-	// HostLBVM. `gcpemu doctor` reads it (ADR 0012).
-	LabelHostLB = "gcpemu.hostlb"
+	// HostLBVM. `groundfog doctor` reads it (ADR 0012).
+	LabelHostLB = "groundfog.hostlb"
 )
 
 // RoleVPC is the LabelRole of a VPC container network (a subnetwork's or
@@ -314,7 +314,7 @@ func (c *Client) EnsureImage(ctx context.Context, ref string, offline bool) erro
 		return err
 	}
 	if offline {
-		return fmt.Errorf("image %s is not present and --offline is set (pull it or use `gcpemu images load`)", ref)
+		return fmt.Errorf("image %s is not present and --offline is set (pull it or use `groundfog images load`)", ref)
 	}
 	return c.pull(ctx, ref, "")
 }

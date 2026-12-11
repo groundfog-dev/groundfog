@@ -14,9 +14,9 @@ import (
 
 	"cloud.google.com/go/container/apiv1/containerpb"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/runtime"
 )
 
 // TestPublicEndpointMoves (#644): the k3s server's certificate covers its
@@ -123,7 +123,7 @@ func TestPublicEndpointMoves(t *testing.T) {
 	var holder string
 	restart(func() {
 		id, err := cl.CreateContainer(ctx, runtime.ContainerSpec{
-			Name: fmt.Sprintf("gcpemu-test-holder-%d", rand.Uint32()), Image: "busybox:1.38", Entrypoint: []string{"sleep", "600"},
+			Name: fmt.Sprintf("groundfog-test-holder-%d", rand.Uint32()), Image: "busybox:1.38", Entrypoint: []string{"sleep", "600"},
 			Networks: []runtime.Attachment{{Network: extName, IP: moved}},
 		})
 		if err != nil {

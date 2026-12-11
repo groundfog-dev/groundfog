@@ -13,13 +13,13 @@ import (
 	"google.golang.org/api/option"
 	snv1 "google.golang.org/api/servicenetworking/v1"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/emutestx"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/store"
-	"github.com/linuxuser586/gcpemu/services/compute"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/emutestx"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/store"
+	"groundfog.dev/services/compute"
 )
 
 const probeImage = "rancher/k3s:v1.37.3-k3s1"
@@ -93,7 +93,7 @@ func overlap(t *testing.T, rng string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	name := fmt.Sprintf("gcpemu-test-overlap-%d", rand.Uint32())
+	name := fmt.Sprintf("groundfog-test-overlap-%d", rand.Uint32())
 	deadline := time.Now().Add(30 * time.Second)
 	for {
 		err := emutestx.HostNetwork(t, cl, runtime.NetworkSpec{Name: name, Subnet: rng})

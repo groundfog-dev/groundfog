@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/linuxuser586/gcpemu/internal/loopback"
+	"groundfog.dev/internal/loopback"
 )
 
 // The [::1] twin (#641). macOS lets one process listen on 127.0.0.1:PORT

@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
 )
 
 // clockSvc counts the ClockAdvanced calls it gets.
@@ -107,7 +107,7 @@ func TestClockShowAndReset(t *testing.T) {
 	nowNear(t, s.Now, time.Now())
 }
 
-// TestResetClearsClockOffset is #1172: `gcpemu reset` makes the Instance
+// TestResetClearsClockOffset is #1172: `groundfog reset` makes the Instance
 // new, and that includes its clock.
 func TestResetClearsClockOffset(t *testing.T) {
 	_, _, admin := startClockInstance(t)

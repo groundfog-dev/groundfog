@@ -24,9 +24,9 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/httpserver"
-	"github.com/linuxuser586/gcpemu/internal/inflight"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/httpserver"
+	"groundfog.dev/internal/inflight"
 )
 
 // Service is the Pub/Sub service module.
@@ -285,7 +285,7 @@ func (s *Service) EnvVars(gw string, endpoints map[string]string) map[string]str
 }
 
 // ClockAdvanced re-applies message retention and snapshot expiry after
-// `gcpemu time advance`.
+// `groundfog time advance`.
 func (s *Service) ClockAdvanced(ctx context.Context) error {
 	s.gc()
 	return nil

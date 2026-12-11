@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/escapeguard"
+	"groundfog.dev/internal/escapeguard"
 )
 
 // tofu runs OpenTofu on a copy of a root module of this package.
@@ -73,16 +73,16 @@ func newTofu(t *testing.T, bin, gateway, module string) *tofu {
 }
 
 // cacheDir is the directory for downloads reused across runs
-// (GCPEMU_E2E_CACHE, default <user cache dir>/gcpemu-e2e).
+// (GROUNDFOG_E2E_CACHE, default <user cache dir>/groundfog-e2e).
 func cacheDir(t *testing.T) string {
-	if d := os.Getenv("GCPEMU_E2E_CACHE"); d != "" {
+	if d := os.Getenv("GROUNDFOG_E2E_CACHE"); d != "" {
 		return d
 	}
 	d, err := os.UserCacheDir()
 	if err != nil {
 		d = os.TempDir()
 	}
-	return filepath.Join(d, "gcpemu-e2e")
+	return filepath.Join(d, "groundfog-e2e")
 }
 
 // run executes tofu with args and returns stdout; it fails the test on

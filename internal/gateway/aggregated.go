@@ -10,8 +10,8 @@ import (
 
 	"google.golang.org/grpc/codes"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/project"
 )
 
 // Merged lists (ADR 0027): a list that names no Project, such as Resource
@@ -27,7 +27,7 @@ import (
 var projectLists = regexp.MustCompile(`^(/cloudresourcemanager)?/v(1/projects|3/projects:search)/?$`)
 
 // mergedPageToken prefixes the page tokens of a merged list.
-const mergedPageToken = "gcpemu-merged."
+const mergedPageToken = "groundfog-merged."
 
 // mergedList reports whether r lists what could be in the Projects of
 // every Instance.

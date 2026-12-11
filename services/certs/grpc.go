@@ -10,7 +10,7 @@ import (
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
 	"cloud.google.com/go/networksecurity/apiv1/networksecuritypb"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"groundfog.dev/internal/apierr"
 )
 
 // cmServer implements google.cloud.certificatemanager.v1.CertificateManager.

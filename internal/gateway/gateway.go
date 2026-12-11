@@ -25,14 +25,14 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/linuxuser586/gcpemu/internal/apidef"
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/clock"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/fault"
-	"github.com/linuxuser586/gcpemu/internal/httpserver"
-	"github.com/linuxuser586/gcpemu/internal/reqlog"
+	"groundfog.dev/internal/apidef"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/clock"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/fault"
+	"groundfog.dev/internal/httpserver"
+	"groundfog.dev/internal/reqlog"
 )
 
 // Gateway multiplexes REST and gRPC for all services.
@@ -626,12 +626,12 @@ func (g *Gateway) Middleware(service string, h http.Handler) http.Handler {
 // isAPIRequest reports whether an HTTP request to a service handler is a
 // GCP API call, which moves a deterministic clock one step (ADR 0020).
 // Service-owned admin routes and internal endpoints (/_emu/...) and
-// in-container agent callbacks (/_agent/..., .../_gcpemu/...) arrive on
+// in-container agent callbacks (/_agent/..., .../_groundfog/...) arrive on
 // wall-clock schedules and do not. path is as the service handler sees
 // it, so a mount's API prefix may already be stripped.
 func isAPIRequest(path string) bool {
 	return !strings.HasPrefix(path, "/_emu/") && !strings.HasPrefix(path, "/_agent/") &&
-		!strings.Contains(path, "/_gcpemu/")
+		!strings.Contains(path, "/_groundfog/")
 }
 
 // teeBody copies what the handler reads of a request body to c.

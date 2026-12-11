@@ -16,10 +16,10 @@ import (
 	iampb "cloud.google.com/go/iam/apiv2/iampb"
 	credentialspb "cloud.google.com/go/iam/credentials/apiv1/credentialspb"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/httpserver"
-	"github.com/linuxuser586/gcpemu/internal/lro"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/httpserver"
+	"groundfog.dev/internal/lro"
+	"groundfog.dev/internal/store"
 )
 
 // Service is the iam service module.

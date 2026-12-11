@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/trust"
+	"groundfog.dev/internal/trust"
 )
 
 // PushTransport returns an HTTP transport for in-process clients (Pub/Sub

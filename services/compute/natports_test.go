@@ -7,7 +7,7 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/store"
 )
 
 // layout renders an allocation as "ip active|drain" lines plus the extra
@@ -99,10 +99,10 @@ func setNat(t *testing.T, s *Service, f func(*computev1.RouterNat)) {
 			return err
 		}
 		vm := "projects/p/zones/us-central1-a/instances/vm-2"
-		if err := tx.Put(nsIPAlloc, "gcpemu-nodes/ip/10.0.0.3", []byte(vm)); err != nil {
+		if err := tx.Put(nsIPAlloc, "groundfog-nodes/ip/10.0.0.3", []byte(vm)); err != nil {
 			return err
 		}
-		return tx.Put(nsIPAlloc, "gcpemu-nodes/owner/"+vm, []byte("10.0.0.3"))
+		return tx.Put(nsIPAlloc, "groundfog-nodes/owner/"+vm, []byte("10.0.0.3"))
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -130,13 +130,13 @@ func manualNatIP(t *testing.T, s *Service) func(*computev1.RouterNat) {
 // it grow to maxPortsPerVm, and a workload left without ports is dropped.
 func TestNatRulesPortBlocks(t *testing.T) {
 	snat := func(ip, ports string) string {
-		return "-A GCPEMU-POST -s " + ip + "/32 -o $EXT -p tcp -j SNAT --to-source 172.22.0.2:" + ports + "\n" +
-			"-A GCPEMU-POST -s " + ip + "/32 -o $EXT -p udp -j SNAT --to-source 172.22.0.2:" + ports + "\n"
+		return "-A GROUNDFOG-POST -s " + ip + "/32 -o $EXT -p tcp -j SNAT --to-source 172.22.0.2:" + ports + "\n" +
+			"-A GROUNDFOG-POST -s " + ip + "/32 -o $EXT -p udp -j SNAT --to-source 172.22.0.2:" + ports + "\n"
 	}
 	limit := func(ip string, n int) string {
-		return fmt.Sprintf("iptables -I GCPEMU-FWD 3 -s %s/32 -o \"$EXT\" -m conntrack --ctstate NEW -m connlimit --connlimit-above %d --connlimit-mask 32 -j GCPEMU-DROP", ip, n)
+		return fmt.Sprintf("iptables -I GROUNDFOG-FWD 3 -s %s/32 -o \"$EXT\" -m conntrack --ctstate NEW -m connlimit --connlimit-above %d --connlimit-mask 32 -j GROUNDFOG-DROP", ip, n)
 	}
-	drop := func(ip string) string { return "-A GCPEMU-FWD -s " + ip + "/32 -o $EXT -j GCPEMU-DROP\n" }
+	drop := func(ip string) string { return "-A GROUNDFOG-FWD -s " + ip + "/32 -o $EXT -j GROUNDFOG-DROP\n" }
 	for _, tc := range []struct {
 		name      string
 		nat       func(*Service) func(*computev1.RouterNat)
@@ -145,7 +145,7 @@ func TestNatRulesPortBlocks(t *testing.T) {
 		{
 			name: "endpoint-dependent blocks",
 			nat:  func(*Service) func(*computev1.RouterNat) { return func(*computev1.RouterNat) {} },
-			want: []string{snat("10.0.0.2", "1024-1087") + snat("10.0.0.3", "1088-1151") + "-A GCPEMU-POST -o $EXT -j MASQUERADE\n"},
+			want: []string{snat("10.0.0.2", "1024-1087") + snat("10.0.0.3", "1088-1151") + "-A GROUNDFOG-POST -o $EXT -j MASQUERADE\n"},
 			not:  []string{"connlimit", drop("10.0.0.2"), drop("10.0.0.3")},
 		},
 		{
@@ -171,7 +171,7 @@ func TestNatRulesPortBlocks(t *testing.T) {
 				manual := manualNatIP(t, s)
 				return func(n *computev1.RouterNat) { manual(n); n.MinPortsPerVm = 64512 }
 			},
-			want: []string{snat("10.0.0.2", "1024-65535"), drop("10.0.0.3") + "-A GCPEMU-FWD -s 10.0.0.0/24 -o $EXT -j ACCEPT\n"},
+			want: []string{snat("10.0.0.2", "1024-65535"), drop("10.0.0.3") + "-A GROUNDFOG-FWD -s 10.0.0.0/24 -o $EXT -j ACCEPT\n"},
 			not:  []string{"-s 10.0.0.3/32 -o $EXT -p tcp", drop("10.0.0.2")},
 		},
 	} {

@@ -9,7 +9,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/ca
 
 const shQuote = (s: string) => `'${s.replaceAll("'", `'\\''`)}'`
 
-/** envScript formats variables as `gcpemu env` prints them for bash. */
+/** envScript formats variables as `groundfog env` prints them for bash. */
 export function envScript(vars: Record<string, string>): string {
   return Object.keys(vars)
     .sort()
@@ -46,7 +46,7 @@ export function EnvCard() {
         <div className="flex flex-col gap-1.5">
           <CardTitle id="env-title">Client environment</CardTitle>
           <CardDescription>
-            The output of <code className="font-mono">gcpemu env</code>: paste it into a shell to
+            The output of <code className="font-mono">groundfog env</code>: paste it into a shell to
             point clients at this Instance.
           </CardDescription>
         </div>

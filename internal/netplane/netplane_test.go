@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/runtime"
 )
 
 // TestServicesNetwork checks that a container on the services network

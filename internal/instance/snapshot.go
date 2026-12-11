@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // State snapshots (FR-CORE-012) live under <instance dir>/snapshots/NAME:
@@ -241,7 +241,7 @@ func (in *Instance) RestoreSnapshot(ctx context.Context, name string) error {
 		return err
 	}
 	if mf.Format != snapshotFormat {
-		return fmt.Errorf("State snapshot %s has format %d; this gcpemu reads format %d", name, mf.Format, snapshotFormat)
+		return fmt.Errorf("State snapshot %s has format %d; this groundfog reads format %d", name, mf.Format, snapshotFormat)
 	}
 	var data map[string]map[string][]byte
 	if err := readJSONFile(filepath.Join(dir, snapshotStore), &data); err != nil {

@@ -17,9 +17,9 @@ import (
 
 	mdns "github.com/miekg/dns"
 
-	"github.com/linuxuser586/gcpemu/internal/loopback"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/loopback"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/store"
 )
 
 // The Host attachment, outward (ADR 0014): host clients reach a cluster's
@@ -52,7 +52,7 @@ import (
 // the stored aliases at start, follows port changes and releases the
 // aliases of deleted Services.
 //
-// Admin API: GET /_emu/v1/host/services (`gcpemu status`, `gcpemu doctor`).
+// Admin API: GET /_emu/v1/host/services (`groundfog status`, `groundfog doctor`).
 
 const (
 	// nsHostSvcs holds each Service's alias: CLUSTERKEY/NAMESPACE/NAME →

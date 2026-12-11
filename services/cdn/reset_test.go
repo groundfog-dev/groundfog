@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/clock"
+	"groundfog.dev/internal/clock"
 )
 
 // A background revalidation in flight across a Reset stores nothing

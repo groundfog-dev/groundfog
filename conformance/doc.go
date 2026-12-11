@@ -8,7 +8,7 @@
 // unaffected. They run in one of two modes:
 //
 //	just conformance         # = go test -tags conformance ./conformance -v
-//	just conformance-record  # GCPEMU_CONFORMANCE_RECORD=1, against GCPEMU_CONFORMANCE_PROJECT
+//	just conformance-record  # GROUNDFOG_CONFORMANCE_RECORD=1, against GROUNDFOG_CONFORMANCE_PROJECT
 //
 // Compare mode, the default, runs each test against an Instance that
 // emutest starts (not Deterministic), behind the Escape guard: the clients'
@@ -25,14 +25,14 @@
 // reported, since they may differ only because of the first. A test
 // without a Recording skips and says to run `just conformance-record`.
 //
-// Record mode (GCPEMU_CONFORMANCE_RECORD=1) runs the Products' tests
-// against the project GCPEMU_CONFORMANCE_PROJECT names, with Application
+// Record mode (GROUNDFOG_CONFORMANCE_RECORD=1) runs the Products' tests
+// against the project GROUNDFOG_CONFORMANCE_PROJECT names, with Application
 // Default Credentials and without the Escape guard, and writes their
 // Recordings. TestSweep runs first and deletes what earlier runs left
 // there more than a day ago. Every resource name carries the run's suffix
-// (gcpemu-<suffix>-…, the start time in base 36 and four random
+// (groundfog-<suffix>-…, the start time in base 36 and four random
 // characters), every resource whose API takes labels is labelled
-// gcpemu-conformance=<suffix>, and each test deletes what it creates.
+// groundfog-conformance=<suffix>, and each test deletes what it creates.
 // A step that GCP's eventual consistency can fail is retried against GCP
 // only, keeping the last attempt's Exchanges; against the emulator it is
 // tried once, so a Mismatch cannot hide behind a retry.

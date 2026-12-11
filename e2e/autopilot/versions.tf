@@ -1,6 +1,6 @@
 # SRS 11.4 Autopilot acceptance: an Autopilot cluster from
 # enable_autopilot = true. It targets real GCP unless emulator_gateway is
-# set, in which case the APIs it uses are pointed at that gcpemu gateway.
+# set, in which case the APIs it uses are pointed at that groundfog gateway.
 
 terraform {
   required_version = ">= 1.6"
@@ -23,7 +23,7 @@ provider "google" {
   # The emulator accepts "owner" as the default principal's token.
   access_token = local.emu != "" ? "owner" : null
   # Skips the provider's userinfo lookup (#155; needs provider >= 7.2).
-  universe_domain = local.emu != "" ? "gcpemu.invalid" : null
+  universe_domain = local.emu != "" ? "groundfog.invalid" : null
 
   compute_custom_endpoint   = local.emu != "" ? "${local.emu}/compute/v1/" : null
   container_custom_endpoint = local.emu != "" ? "${local.emu}/container/v1/" : null

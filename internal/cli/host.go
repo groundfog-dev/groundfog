@@ -162,7 +162,7 @@ type hostServices struct {
 	} `json:"dnsEndpoint"`
 }
 
-// printHostServices lists, for `gcpemu status`, where GKE DNS endpoints
+// printHostServices lists, for `groundfog status`, where GKE DNS endpoints
 // are served and the Services that hold Loopback aliases: each one's
 // names, alias and served ports.
 func printHostServices(out io.Writer, body []byte) {
@@ -194,7 +194,7 @@ func printHostServices(out io.Writer, body []byte) {
 	}
 }
 
-// reportHostServices prints, for `gcpemu doctor`, the short Service names
+// reportHostServices prints, for `groundfog doctor`, the short Service names
 // that do not resolve because more than one cluster has them, an exhausted
 // alias pool, the Services left without an alias, why GKE DNS endpoints
 // are not served and the nodes whose pods

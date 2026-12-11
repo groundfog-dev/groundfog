@@ -13,10 +13,10 @@ import (
 
 	"cloud.google.com/go/container/apiv1/containerpb"
 
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/store"
-	"github.com/linuxuser586/gcpemu/internal/vmrelay"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/store"
+	"groundfog.dev/internal/vmrelay"
 )
 
 // logDocker is a Docker API serving one node container, which has written
@@ -74,7 +74,7 @@ func removeOneNode(t *testing.T, d *logDocker) string {
 	if err := s.env.Store.Update(func(tx store.Tx) error { return putCluster(tx, rec) }); err != nil {
 		t.Fatal(err)
 	}
-	d.name = "gcpemu-i1-gke-c-id1-n0"
+	d.name = "groundfog-i1-gke-c-id1-n0"
 	srv := httptest.NewServer(http.HandlerFunc(d.serve))
 	t.Cleanup(srv.Close)
 	cl, err := runtime.New("tcp://" + strings.TrimPrefix(srv.URL, "http://"))

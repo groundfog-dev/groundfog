@@ -24,9 +24,9 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/google/go-containerregistry/pkg/v1/tarball"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/runtime"
 )
 
 // TestRealHostnames is FR-INT-007 end to end: a pod running unmodified Go
@@ -117,10 +117,10 @@ func TestRealHostnames(t *testing.T) {
 				t.Logf("dry-run pod in %s: %d %s", ns, code, b) // e.g. default SA not created yet
 				return false, false
 			}
-			vol := len(out.Spec.Volumes) > 0 && out.Spec.Volumes[len(out.Spec.Volumes)-1].Name == "gcpemu-ca-bundle"
+			vol := len(out.Spec.Volumes) > 0 && out.Spec.Volumes[len(out.Spec.Volumes)-1].Name == "groundfog-ca-bundle"
 			envOK := false
 			for _, ev := range out.Spec.Containers[0].Env {
-				envOK = envOK || (ev.Name == "SSL_CERT_FILE" && ev.Value == "/etc/gcpemu/certs/ca-certificates.crt")
+				envOK = envOK || (ev.Name == "SSL_CERT_FILE" && ev.Value == "/etc/groundfog/certs/ca-certificates.crt")
 			}
 			if vol != envOK {
 				t.Errorf("partial injection in %s: %+v", ns, out.Spec)
@@ -132,13 +132,13 @@ func TestRealHostnames(t *testing.T) {
 			eventually(t, 30*time.Second, "dry-run pod in "+ns, func() bool { got, ok = injected(ns, labels); return ok })
 			return got
 		}
-		e.mustKube("POST", "/api/v1/namespaces", map[string]any{"metadata": map[string]any{"name": "optout", "labels": map[string]string{"gcpemu.dev/inject": "disabled"}}}, nil)
+		e.mustKube("POST", "/api/v1/namespaces", map[string]any{"metadata": map[string]any{"name": "optout", "labels": map[string]string{"groundfog.dev/inject": "disabled"}}}, nil)
 		eventually(t, 30*time.Second, "webhook injecting into default", func() bool { got, _ := injected("default", nil); return got })
 		if check("optout", nil) {
-			t.Error("injected into a namespace labelled gcpemu.dev/inject=disabled")
+			t.Error("injected into a namespace labelled groundfog.dev/inject=disabled")
 		}
-		if check("default", map[string]string{"gcpemu.dev/inject": "disabled"}) {
-			t.Error("injected into a pod labelled gcpemu.dev/inject=disabled")
+		if check("default", map[string]string{"groundfog.dev/inject": "disabled"}) {
+			t.Error("injected into a pod labelled groundfog.dev/inject=disabled")
 		}
 		if check("kube-system", nil) {
 			t.Error("injected into kube-system")

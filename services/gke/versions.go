@@ -6,7 +6,7 @@ import (
 
 	"cloud.google.com/go/container/apiv1/containerpb"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"groundfog.dev/internal/apierr"
 )
 
 // Kubernetes versions (FR-GKE-002). Each GKE version maps to the k3s image

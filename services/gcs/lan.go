@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/store"
 )
 
 // ForeignBucket reports whether r reads from a bucket the Instance doesn't

@@ -7,7 +7,7 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/services/cdn"
+	"groundfog.dev/services/cdn"
 )
 
 // Custom error responses (FR-LB-012): on a global external Application

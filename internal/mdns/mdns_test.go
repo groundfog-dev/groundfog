@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
-	"github.com/linuxuser586/gcpemu/internal/mdns"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/porttest"
+	"groundfog.dev/internal/hosttest"
+	"groundfog.dev/internal/mdns"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/porttest"
 )
 
 // daemonStandIn holds 0.0.0.0:port with SO_REUSEADDR (and SO_REUSEPORT
@@ -51,7 +51,7 @@ func browse(t *testing.T, port int) []mdns.Entry {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	got, err := mdns.Browse(ctx, "_gcpemu-test._tcp", mdns.Options{Port: port, Wait: time.Second, Log: testLog(t)})
+	got, err := mdns.Browse(ctx, "_groundfog-test._tcp", mdns.Options{Port: port, Wait: time.Second, Log: testLog(t)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func TestAdvertiseAndBrowseBesideDNS(t *testing.T) {
 	defer dnsSock.Close()
 
 	advertise(t, mdns.Service{
-		Instance: "office@desk", Type: "_gcpemu-test._tcp", Host: "gcpemu-1234",
+		Instance: "office@desk", Type: "_groundfog-test._tcp", Host: "groundfog-1234",
 		Port: 4511, Addrs: []net.IP{ip}, TXT: []string{"name=office", "id=1234"},
 	}, port)
 
@@ -115,7 +115,7 @@ func TestAdvertiseAndBrowseBesideDNS(t *testing.T) {
 func TestClosedIsNotBrowsed(t *testing.T) {
 	ip := net.ParseIP(hosttest.LANIP(t)).To4()
 	port := porttest.FreeUDP(t)
-	r := advertise(t, mdns.Service{Instance: "gone@desk", Type: "_gcpemu-test._tcp", Host: "gcpemu-gone", Port: 1, Addrs: []net.IP{ip}}, port)
+	r := advertise(t, mdns.Service{Instance: "gone@desk", Type: "_groundfog-test._tcp", Host: "groundfog-gone", Port: 1, Addrs: []net.IP{ip}}, port)
 	r.Close()
 	for _, g := range browse(t, port) {
 		if g.Instance == "gone@desk" {

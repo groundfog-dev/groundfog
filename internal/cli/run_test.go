@@ -10,9 +10,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/services"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/services"
 )
 
 // notReadySvc is a gcs that never becomes ready.
@@ -24,18 +24,18 @@ func (notReadySvc) Start(context.Context) error  { return nil }
 func (s notReadySvc) Stop(context.Context) error { s.stopped.Store(true); return nil }
 func (notReadySvc) Ready() error                 { return errors.New("never ready") }
 
-// gcpemuRun runs `gcpemu run args...` in this process with factories and
-// returns its stderr. The command is the test binary as fakeGcpemu, in
+// groundfogRun runs `groundfog run args...` in this process with factories and
+// returns its stderr. The command is the test binary as fakeGroundfog, in
 // mode, which records what it saw in the returned marker file.
-func gcpemuRun(t *testing.T, factories map[string]instance.Factory, mode string, args ...string) (stderr, marker string, err error) {
+func groundfogRun(t *testing.T, factories map[string]instance.Factory, mode string, args ...string) (stderr, marker string, err error) {
 	t.Helper()
 	exe, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
 	marker = filepath.Join(t.TempDir(), "marker")
-	t.Setenv("GCPEMU_TEST_FAKE", mode)
-	t.Setenv("GCPEMU_TEST_MARKER", marker)
+	t.Setenv("GROUNDFOG_TEST_FAKE", mode)
+	t.Setenv("GROUNDFOG_TEST_MARKER", marker)
 	cmd := New(factories)
 	var errOut bytes.Buffer
 	cmd.SetOut(&bytes.Buffer{})
@@ -45,7 +45,7 @@ func gcpemuRun(t *testing.T, factories map[string]instance.Factory, mode string,
 	return errOut.String(), marker, err
 }
 
-// ran reports whether the command `gcpemu run` was given ever ran.
+// ran reports whether the command `groundfog run` was given ever ran.
 func ran(marker string) bool {
 	_, err := os.Stat(marker)
 	return err == nil
@@ -70,7 +70,7 @@ func TestRunUsage(t *testing.T) {
 		cmd.SetErr(&bytes.Buffer{})
 		cmd.SetArgs(append(args[:1:1], append([]string{"--data-dir", t.TempDir(), "--config", os.DevNull}, args[1:]...)...))
 		if err := cmd.Execute(); err == nil {
-			t.Errorf("gcpemu %s: no error", strings.Join(args, " "))
+			t.Errorf("groundfog %s: no error", strings.Join(args, " "))
 		}
 	}
 	if n := started.Load(); n != 0 {
@@ -85,12 +85,12 @@ func TestRunNeverStartsCommand(t *testing.T) {
 	stopped := &atomic.Bool{}
 	factories := map[string]instance.Factory{"gcs": func(*emu.Env) emu.Service { return notReadySvc{stopped: stopped} }}
 
-	_, marker, err := gcpemuRun(t, factories, "touch", "--iam-mode", "bogus")
+	_, marker, err := groundfogRun(t, factories, "touch", "--iam-mode", "bogus")
 	if err == nil || ran(marker) {
 		t.Errorf("--iam-mode bogus: err %v, command ran %v", err, ran(marker))
 	}
 
-	_, marker, err = gcpemuRun(t, factories, "touch", "--services", "gcs", "--wait-timeout", "200ms")
+	_, marker, err = groundfogRun(t, factories, "touch", "--services", "gcs", "--wait-timeout", "200ms")
 	var exit *ExitError
 	if err == nil || errors.As(err, &exit) || !strings.Contains(err.Error(), "never ready") || ran(marker) {
 		t.Errorf("not ready: err %v, command ran %v", err, ran(marker))
@@ -101,14 +101,14 @@ func TestRunNeverStartsCommand(t *testing.T) {
 }
 
 // TestRunEnv is FR-CI-008: the command gets the caller's environment plus
-// what `gcpemu env` prints, which wins, and --trust and --no-universe
-// change it as they change `gcpemu env`.
+// what `groundfog env` prints, which wins, and --trust and --no-universe
+// change it as they change `groundfog env`.
 func TestRunEnv(t *testing.T) {
-	t.Setenv("GCPEMU_TEST_CALLER", "kept")
+	t.Setenv("GROUNDFOG_TEST_CALLER", "kept")
 	t.Setenv("CLOUDSDK_CORE_UNIVERSE_DOMAIN", "googleapis.com")
 	childEnv := func(args ...string) map[string]string {
 		t.Helper()
-		stderr, marker, err := gcpemuRun(t, services.Factories(), "env", append([]string{"--services", "gcs"}, args...)...)
+		stderr, marker, err := groundfogRun(t, services.Factories(), "env", append([]string{"--services", "gcs"}, args...)...)
 		if err != nil {
 			t.Fatalf("run %v: %v\n%s", args, err, stderr)
 		}
@@ -125,12 +125,12 @@ func TestRunEnv(t *testing.T) {
 	}
 
 	env := childEnv()
-	if env["GCPEMU_TEST_CALLER"] != "kept" || !strings.HasPrefix(env["STORAGE_EMULATOR_HOST"], "127.0.0.1:") ||
-		env["CLOUDSDK_CORE_UNIVERSE_DOMAIN"] != "gcpemu.invalid" || env["GCPEMU_CA_FILE"] == "" || env["SSL_CERT_FILE"] != os.Getenv("SSL_CERT_FILE") {
+	if env["GROUNDFOG_TEST_CALLER"] != "kept" || !strings.HasPrefix(env["STORAGE_EMULATOR_HOST"], "127.0.0.1:") ||
+		env["CLOUDSDK_CORE_UNIVERSE_DOMAIN"] != "groundfog.invalid" || env["GROUNDFOG_CA_FILE"] == "" || env["SSL_CERT_FILE"] != os.Getenv("SSL_CERT_FILE") {
 		t.Errorf("default environment: %v", env)
 	}
 	env = childEnv("--no-universe")
-	if env["CLOUDSDK_CORE_UNIVERSE_DOMAIN"] != "googleapis.com" || env["GOOGLE_CLOUD_UNIVERSE_DOMAIN"] != "gcpemu.invalid" {
+	if env["CLOUDSDK_CORE_UNIVERSE_DOMAIN"] != "googleapis.com" || env["GOOGLE_CLOUD_UNIVERSE_DOMAIN"] != "groundfog.invalid" {
 		t.Errorf("--no-universe: CLOUDSDK_CORE_UNIVERSE_DOMAIN=%q GOOGLE_CLOUD_UNIVERSE_DOMAIN=%q", env["CLOUDSDK_CORE_UNIVERSE_DOMAIN"], env["GOOGLE_CLOUD_UNIVERSE_DOMAIN"])
 	}
 	env = childEnv("--trust")

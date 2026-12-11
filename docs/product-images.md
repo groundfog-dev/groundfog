@@ -92,7 +92,7 @@ and a refresh updates them:
 
 - `.github/workflows/ci.yml`, the `perf` job's Pre-pull images step: the `POSTGRES_17` image, and
   the `defaultVersion` k3s image with its preloads.
-- `setup-gcpemu/test/check.sh` and `setup-gcpemu/src/lib.test.js`: postgres image tags.
+- `setup-groundfog/test/check.sh` and `setup-groundfog/src/lib.test.js`: postgres image tags.
 - `services/build/agent_test.go`: `cloudSDK`.
 - `compat/clients_test.go` (the psql client image), `compat/kubeconformance_test.go`,
   `e2e/sonobuoy_test.go`, `e2e/autopilot_test.go` and `internal/sonobuoytest`: versions in tests

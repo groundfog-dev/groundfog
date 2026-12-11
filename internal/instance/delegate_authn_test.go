@@ -12,10 +12,10 @@ import (
 
 	"google.golang.org/grpc/codes"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/frontend"
 )
 
 // withLAN runs Artifact Registry, served on the LAN at 127.0.0.1, and the
@@ -109,7 +109,7 @@ func TestDelegatedTokenOnEveryPath(t *testing.T) {
 	if code, body := dockerLogin(t, laptop, up); code != http.StatusOK {
 		t.Errorf("docker login at the laptop's registry with the office's token = %d %s", code, body)
 	}
-	if code, body := dockerLogin(t, laptop, "ya29.gcpemu.nobodys"); code != http.StatusUnauthorized {
+	if code, body := dockerLogin(t, laptop, "ya29.groundfog.nobodys"); code != http.StatusUnauthorized {
 		t.Errorf("docker login with a token no Instance issued = %d %s, want 401", code, body)
 	}
 
@@ -158,7 +158,7 @@ func TestMutualDelegationAsksNoCircles(t *testing.T) {
 	callAdmin(t, office, http.MethodPost, "/_emu/v1/links/delegations", map[string]string{"project": "laptop-own", "link": "laptop"}, nil)
 	for _, in := range []*Instance{laptop, office} {
 		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
-		_, err := in.Env.Auth.Authenticate(ctx, "ya29.gcpemu.nobodys-"+in.Config.Instance)
+		_, err := in.Env.Auth.Authenticate(ctx, "ya29.groundfog.nobodys-"+in.Config.Instance)
 		cancel()
 		if !errors.Is(err, emu.ErrUnknownToken) {
 			t.Errorf("%s's authenticator with a token neither issued: %v, want unknown", in.Config.Instance, err)

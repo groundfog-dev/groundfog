@@ -26,8 +26,8 @@ type exception struct {
 	section string
 }
 
-// issueURL is a gcpemu issue's link; an exception's must be exactly one.
-var issueURL = regexp.MustCompile(`https://github\.com/linuxuser586/gcpemu/issues/[0-9]+`)
+// issueURL is a groundfog issue's link; an exception's must be exactly one.
+var issueURL = regexp.MustCompile(`https://github\.com/groundfog-dev/groundfog/issues/[0-9]+`)
 
 // exceptionFields names an exception list's issue and expiry fields, for
 // its problems' messages.
@@ -46,7 +46,7 @@ func (e exception) problems(now time.Time, names exceptionFields) []string {
 		out = append(out, "an entry has no id")
 	}
 	if e.Issue == "" {
-		out = append(out, fmt.Sprintf("%s: %s must link a gcpemu GitHub issue (https://github.com/linuxuser586/gcpemu/issues/N)", e.ID, names.issue))
+		out = append(out, fmt.Sprintf("%s: %s must link a groundfog GitHub issue (https://github.com/groundfog-dev/groundfog/issues/N)", e.ID, names.issue))
 	}
 	if d, err := time.Parse(time.DateOnly, e.Expires); err != nil {
 		out = append(out, fmt.Sprintf("%s: %s must be a date (YYYY-MM-DD)", e.ID, names.expires))
@@ -111,7 +111,7 @@ func staleMessage(file string, e exception) string {
 }
 
 // decodeExceptions decodes a JSON array of exceptions. An issue that is
-// not exactly a gcpemu issue's link is dropped, so problems reports it.
+// not exactly a groundfog issue's link is dropped, so problems reports it.
 func decodeExceptions(b []byte) ([]exception, error) {
 	var entries []exception
 	dec := json.NewDecoder(bytes.NewReader(b))

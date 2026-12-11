@@ -26,7 +26,7 @@ type Detection struct {
 	// chosen or not.
 	Found []string
 	// Skipped lists the endpoints in Found that answered but serve Windows
-	// containers, which gcpemu cannot use.
+	// containers, which groundfog cannot use.
 	Skipped []string
 }
 
@@ -58,7 +58,7 @@ func DetectContext(ctx context.Context) (*Client, error) {
 // machine).
 // An explicit choice ($DOCKER_HOST, or a context other than "default") that
 // does not respond, or serves Windows containers, is an error naming it, so
-// gcpemu and `docker` agree. A listed endpoint serving Windows containers
+// groundfog and `docker` agree. A listed endpoint serving Windows containers
 // is skipped.
 func Locate() (*Client, Detection, error) {
 	return locateContext(context.Background())

@@ -1,5 +1,5 @@
 // Probes the Java Storage and Pub/Sub client libraries with only the
-// variables `gcpemu env` sets: each line is "<case> OK <result>" or
+// variables `groundfog env` sets: each line is "<case> OK <result>" or
 // "<case> ERR <error>". With a third argument, "canary", it runs only the
 // cases without an endpoint override, whose requests the Escape guard must
 // refuse.
@@ -70,7 +70,7 @@ public class Probe {
 
   // Bucket create, a binary object written and read back byte for byte,
   // list and delete, on the Storage host override. The credentials are
-  // ADC: in a `gcpemu env` shell, the metadata server or an emulator key,
+  // ADC: in a `groundfog env` shell, the metadata server or an emulator key,
   // both in the Invalid universe that GOOGLE_CLOUD_UNIVERSE_DOMAIN names.
   static Object storage(String project, String bucket) throws Exception {
     Storage s = StorageOptions.newBuilder()
@@ -99,7 +99,7 @@ public class Probe {
   // NoCredentialsProvider are what the Pub/Sub emulator docs describe:
   // grpc-java sends no credentials over plaintext. gax compares missing
   // credentials with Google's universe, so each client names it, or the
-  // GOOGLE_CLOUD_UNIVERSE_DOMAIN from `gcpemu env` fails every call.
+  // GOOGLE_CLOUD_UNIVERSE_DOMAIN from `groundfog env` fails every call.
   static Object pubsub(String project, String name) throws Exception {
     ManagedChannel channel = ManagedChannelBuilder.forTarget(System.getenv("PUBSUB_EMULATOR_HOST")).usePlaintext().build();
     try {

@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/vmrelay"
+	"groundfog.dev/internal/agent"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/vmrelay"
 )
 
 var (
@@ -25,12 +25,12 @@ var (
 )
 
 // RequireRuntime skips the test unless a container runtime is available
-// (and GCPEMU_SKIP_CONTAINER_TESTS is unset), and makes a static gcpemu
+// (and GROUNDFOG_SKIP_CONTAINER_TESTS is unset), and makes a static groundfog
 // binary available for in-container agents.
 func RequireRuntime(t testing.TB) {
 	t.Helper()
-	if os.Getenv("GCPEMU_SKIP_CONTAINER_TESTS") != "" {
-		t.Skip("GCPEMU_SKIP_CONTAINER_TESTS is set")
+	if os.Getenv("GROUNDFOG_SKIP_CONTAINER_TESTS") != "" {
+		t.Skip("GROUNDFOG_SKIP_CONTAINER_TESTS is set")
 	}
 	if testing.Short() {
 		t.Skip("container test skipped in -short mode")
@@ -62,7 +62,7 @@ func RequireRuntime(t testing.TB) {
 			return
 		}
 		root := filepath.Dir(strings.TrimSpace(string(out)))
-		dir := filepath.Join(os.TempDir(), "gcpemu-test-agent")
+		dir := filepath.Join(os.TempDir(), "groundfog-test-agent")
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			agentErr = err
 			return

@@ -43,7 +43,7 @@ func TestAliasError(t *testing.T) {
 	if _, err := exec.LookPath("sh"); err != nil {
 		t.Skip("no sh")
 	}
-	n := SubnetNet{Name: "gcpemu-vpc-a", Subnet: "10.0.0.0/20", ContainerSubnet: "10.241.0.0/20", Translated: true}
+	n := SubnetNet{Name: "groundfog-vpc-a", Subnet: "10.0.0.0/20", ContainerSubnet: "10.241.0.0/20", Translated: true}
 	const rt = "docker 27.3.1 (Colima, kernel 6.8.0)"
 	// run runs the script with an ip that holds 10.241.0.2 on eth0 and
 	// fails cmd (an ip subcommand) with msg.
@@ -77,7 +77,7 @@ func TestAliasError(t *testing.T) {
 		if !errors.As(got, &nv) || nv.Runtime != rt || nv.Network != n.Name {
 			t.Fatalf("%s: AliasError = %v; want NoVLANError", msg, got)
 		}
-		for _, want := range []string{rt, "VLAN (8021q)", "Translated network gcpemu-vpc-a"} {
+		for _, want := range []string{rt, "VLAN (8021q)", "Translated network groundfog-vpc-a"} {
 			if !strings.Contains(got.Error(), want) {
 				t.Errorf("%s: %q lacks %q", msg, got, want)
 			}

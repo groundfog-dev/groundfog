@@ -10,9 +10,9 @@ import (
 
 	mdns "github.com/miekg/dns"
 
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/internal/hosttest"
+	"groundfog.dev/internal/loopback"
 )
 
 // testHostServices is ADR 0014's outward Host attachment: host clients
@@ -23,7 +23,7 @@ import (
 // carrying a VPC network are not answered with it.
 func testHostServices(t *testing.T, e, priv *env) {
 	if !loopback.Aliases() {
-		t.Skip("needs loopback aliases (sudo gcpemu loopback install)")
+		t.Skip("needs loopback aliases (sudo groundfog loopback install)")
 	}
 	dnsAddr := e.inst.Endpoint("dns")
 	lookup := func(name, network string) (string, int) {

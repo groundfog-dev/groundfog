@@ -9,8 +9,8 @@ import (
 
 	mdns "github.com/miekg/dns"
 
-	"github.com/linuxuser586/gcpemu/internal/clock"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
+	"groundfog.dev/internal/clock"
+	"groundfog.dev/internal/frontend"
 )
 
 // The Web console's Cloud DNS view (SRS 4.8.3) has a query box, and a
@@ -143,7 +143,7 @@ func queryRRs(in []mdns.RR) []queryRR {
 
 // forwardingStatus is GET /_emu/v1/dns/forwarding's response: whether
 // names outside every zone are forwarded, and to which nameservers, for
-// `gcpemu doctor` (#1196).
+// `groundfog doctor` (#1196).
 type forwardingStatus struct {
 	NoForward   bool     `json:"noForward,omitempty"` // --dns-no-forward: REFUSED
 	Offline     bool     `json:"offline,omitempty"`   // --offline: no public fallback

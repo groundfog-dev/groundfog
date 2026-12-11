@@ -17,10 +17,10 @@ import (
 	"google.golang.org/api/googleapi"
 	"google.golang.org/api/option"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/services/dns"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/services/dns"
 )
 
 const proj = "test-proj"
@@ -247,7 +247,7 @@ func TestControlPlane(t *testing.T) {
 
 	// Env vars.
 	ev := inst.EnvVars()
-	if ev["CLOUDSDK_API_ENDPOINT_OVERRIDES_DNS"] != inst.GatewayURL()+"/dns/v1/" || ev["GCPEMU_DNS"] != inst.Endpoint("dns") {
+	if ev["CLOUDSDK_API_ENDPOINT_OVERRIDES_DNS"] != inst.GatewayURL()+"/dns/v1/" || ev["GROUNDFOG_DNS"] != inst.Endpoint("dns") {
 		t.Fatalf("env = %v", ev)
 	}
 }

@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
-// A withheld GCPEMU_LB_* variable is logged once when it appears, naming
+// A withheld GROUNDFOG_LB_* variable is logged once when it appears, naming
 // the rules and their qualified variables, and again only after it has
 // cleared (ADR 0013).
 func TestWarnWithheldOnce(t *testing.T) {
@@ -29,8 +29,8 @@ func TestWarnWithheldOnce(t *testing.T) {
 	if n := warnings(); n != 1 {
 		t.Fatalf("%d warnings for one collision, want 1:\n%s", n, logs.String())
 	}
-	for _, want := range []string{"variable=GCPEMU_LB_WEB", "projects/p/global/forwardingRules/web", "projects/p/regions/us-central1/forwardingRules/web",
-		"GCPEMU_LB_P_GLOBAL_WEB", "GCPEMU_LB_P_US_CENTRAL1_WEB"} {
+	for _, want := range []string{"variable=GROUNDFOG_LB_WEB", "projects/p/global/forwardingRules/web", "projects/p/regions/us-central1/forwardingRules/web",
+		"GROUNDFOG_LB_P_GLOBAL_WEB", "GROUNDFOG_LB_P_US_CENTRAL1_WEB"} {
 		if !strings.Contains(logs.String(), want) {
 			t.Errorf("warning lacks %s:\n%s", want, logs.String())
 		}

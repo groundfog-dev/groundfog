@@ -8,7 +8,7 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/store"
 )
 
 // Cloud NAT port allocation (FR-NAT-003). Each workload a NAT serves gets
@@ -211,17 +211,17 @@ func natPortRules(g *egressProxy, nats map[string]natPorts) (filter, nat, limits
 		grow := natMaxPortsPerVM(a.nat)
 		for _, vm := range a.vms {
 			if vm.port == nil {
-				fmt.Fprintf(&f, "-A GCPEMU-FWD -s %s/32 -o $EXT -j GCPEMU-DROP\n", vm.ip)
+				fmt.Fprintf(&f, "-A GROUNDFOG-FWD -s %s/32 -o $EXT -j GROUNDFOG-DROP\n", vm.ip)
 				continue
 			}
 			hi := min(natLastPort, vm.port.lo+grow-1)
 			for _, proto := range []string{"tcp", "udp"} {
-				fmt.Fprintf(&n, "-A GCPEMU-POST -s %s/32 -o $EXT -p %s -j SNAT --to-source %s:%d-%d\n", vm.ip, proto, g.extIP, vm.port.lo, hi)
+				fmt.Fprintf(&n, "-A GROUNDFOG-POST -s %s/32 -o $EXT -p %s -j SNAT --to-source %s:%d-%d\n", vm.ip, proto, g.extIP, vm.port.lo, hi)
 			}
 			if a.nat.EnableEndpointIndependentMapping {
 				// Best effort, like NFLOG: a kernel without connlimit
 				// still translates onto the block.
-				fmt.Fprintf(&l, "iptables -I GCPEMU-FWD 3 -s %s/32 -o \"$EXT\" -m conntrack --ctstate NEW -m connlimit --connlimit-above %d --connlimit-mask 32 -j GCPEMU-DROP 2>/dev/null || echo 'connlimit unavailable: endpoint-independent mapping is not capped' >&2\n", vm.ip, a.perVM)
+				fmt.Fprintf(&l, "iptables -I GROUNDFOG-FWD 3 -s %s/32 -o \"$EXT\" -m conntrack --ctstate NEW -m connlimit --connlimit-above %d --connlimit-mask 32 -j GROUNDFOG-DROP 2>/dev/null || echo 'connlimit unavailable: endpoint-independent mapping is not capped' >&2\n", vm.ip, a.perVM)
 			}
 		}
 	}

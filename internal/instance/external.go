@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/gateway"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/gateway"
 )
 
 // Delegated APIs (ADR 0027): the APIs no Service serves that --external

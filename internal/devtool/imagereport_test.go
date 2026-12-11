@@ -130,7 +130,7 @@ func TestImagesToScanOnce(t *testing.T) {
 // trimmed from Trivy v0.76.2's, in which .trivyignore.yaml suppressed id.
 func trivySuppressedJSON(id string) []byte {
 	return []byte(`{"Results": [{"Target": "alpine 3.22", "ExperimentalModifiedFindings": [
-  {"Type": "vulnerability", "Status": "ignored", "Statement": "https://github.com/linuxuser586/gcpemu/issues/7 krb5", "Source": ".trivyignore.yaml",
+  {"Type": "vulnerability", "Status": "ignored", "Statement": "https://github.com/groundfog-dev/groundfog/issues/7 krb5", "Source": ".trivyignore.yaml",
    "Finding": {"VulnerabilityID": "` + id + `", "PkgName": "krb5-libs", "InstalledVersion": "1.22.2-r1", "FixedVersion": "1.22.3-r0", "Severity": "HIGH"}}
 ]}]}`)
 }
@@ -139,14 +139,14 @@ func trivySuppressedJSON(id string) []byte {
 // licenses entry, which the image scan cannot judge.
 var vulnIgnores, _ = parseTrivyIgnore([]byte(`vulnerabilities:
   - id: CVE-2026-0100
-    statement: https://github.com/linuxuser586/gcpemu/issues/7 suppressed in gcpemu only
+    statement: https://github.com/groundfog-dev/groundfog/issues/7 suppressed in groundfog only
     expired_at: 2026-12-31
   - id: CVE-2026-0200
-    statement: https://github.com/linuxuser586/gcpemu/issues/8 found nowhere
+    statement: https://github.com/groundfog-dev/groundfog/issues/8 found nowhere
     expired_at: 2026-12-31
 licenses:
   - id: GPL-3.0-only
-    statement: https://github.com/linuxuser586/gcpemu/issues/9
+    statement: https://github.com/groundfog-dev/groundfog/issues/9
     expired_at: 2026-12-31
 `))
 
@@ -159,19 +159,19 @@ func TestImageReportStaleVulnerabilityEntry(t *testing.T) {
 	r, err := reportImages(imageLists{
 		Product: []string{"postgres:18"},
 		Helper:  []string{"busybox:1.0"},
-		Release: []string{"gcpemu:check"},
+		Release: []string{"groundfog:check"},
 	}, nil, vulnIgnores, map[string][]byte{
-		"postgres:18":  trivyJSON("CVE-2026-0001", ""),
-		"busybox:1.0":  trivyJSON("CVE-2026-0002", ""),
-		"gcpemu:check": trivySuppressedJSON("CVE-2026-0100"),
+		"postgres:18":     trivyJSON("CVE-2026-0001", ""),
+		"busybox:1.0":     trivyJSON("CVE-2026-0002", ""),
+		"groundfog:check": trivySuppressedJSON("CVE-2026-0100"),
 	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(section(r.Summary, "## Release images"), "| `gcpemu:check` | 0 | 0 | 0 |") {
+	if !strings.Contains(section(r.Summary, "## Release images"), "| `groundfog:check` | 0 | 0 | 0 |") {
 		t.Errorf("summary lacks the Release images section:\n%s", r.Summary)
 	}
-	want := "- .trivyignore.yaml: CVE-2026-0200 matched no finding; delete it and close https://github.com/linuxuser586/gcpemu/issues/8 if nothing else holds it open\n"
+	want := "- .trivyignore.yaml: CVE-2026-0200 matched no finding; delete it and close https://github.com/groundfog-dev/groundfog/issues/8 if nothing else holds it open\n"
 	for name, md := range map[string]string{"summary": r.Summary, "issue": r.Issue} {
 		_, stale, ok := strings.Cut(md, staleSection+"\n\n")
 		if !ok || stale != want {
@@ -186,7 +186,7 @@ func TestImageReportStaleVulnerabilityEntry(t *testing.T) {
 func TestImageReportStaleNotJudgedAfterFailedScan(t *testing.T) {
 	r, err := reportImages(imageLists{
 		Product: []string{"postgres:18"},
-		Release: []string{"gcpemu:check"},
+		Release: []string{"groundfog:check"},
 	}, nil, vulnIgnores, map[string][]byte{
 		"postgres:18": trivyJSON("CVE-2026-0001", "18.1"),
 	}, nil)
@@ -204,10 +204,10 @@ func TestImageReportStaleNotJudgedAfterFailedScan(t *testing.T) {
 func TestImageReportStaleAloneWritesIssue(t *testing.T) {
 	r, err := reportImages(imageLists{
 		Product: []string{"postgres:18"},
-		Release: []string{"gcpemu:check"},
+		Release: []string{"groundfog:check"},
 	}, nil, vulnIgnores, map[string][]byte{
-		"postgres:18":  trivyJSON("CVE-2026-0001", ""),
-		"gcpemu:check": trivySuppressedJSON("CVE-2026-0100"),
+		"postgres:18":     trivyJSON("CVE-2026-0001", ""),
+		"groundfog:check": trivySuppressedJSON("CVE-2026-0100"),
 	}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -223,17 +223,17 @@ func TestImageReportStaleAloneWritesIssue(t *testing.T) {
 func TestImageReportStaleNotAlsoExpiring(t *testing.T) {
 	expiring, err := expiringExceptions(map[string][]byte{trivyIgnoreFile: []byte(`vulnerabilities:
   - id: CVE-2026-0100
-    statement: https://github.com/linuxuser586/gcpemu/issues/7
+    statement: https://github.com/groundfog-dev/groundfog/issues/7
     expired_at: 2026-11-25
   - id: CVE-2026-0200
-    statement: https://github.com/linuxuser586/gcpemu/issues/8
+    statement: https://github.com/groundfog-dev/groundfog/issues/8
     expired_at: 2026-11-25
 `)}, now, 14*24*time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, err := reportImages(imageLists{Release: []string{"gcpemu:check"}}, expiring, vulnIgnores, map[string][]byte{
-		"gcpemu:check": trivySuppressedJSON("CVE-2026-0100"),
+	r, err := reportImages(imageLists{Release: []string{"groundfog:check"}}, expiring, vulnIgnores, map[string][]byte{
+		"groundfog:check": trivySuppressedJSON("CVE-2026-0100"),
 	}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -258,7 +258,7 @@ func weeklyLicences(t *testing.T) *licenceJudgment {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, err := licenceReport(out, []byte(`[{"id": "example.com/gone@v1.0.0", "issue": "https://github.com/linuxuser586/gcpemu/issues/3", "expires": "2026-11-25"}]`), ignore, now)
+	r, err := licenceReport(out, []byte(`[{"id": "example.com/gone@v1.0.0", "issue": "https://github.com/groundfog-dev/groundfog/issues/3", "expires": "2026-11-25"}]`), ignore, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -272,16 +272,16 @@ func weeklyLicences(t *testing.T) *licenceJudgment {
 func TestImageReportStaleLicenceEntries(t *testing.T) {
 	r, err := reportImages(imageLists{
 		Product: []string{"postgres:18"},
-		Release: []string{"gcpemu:check"},
+		Release: []string{"groundfog:check"},
 	}, nil, nil, map[string][]byte{
-		"postgres:18":  trivyJSON("CVE-2026-0001", ""),
-		"gcpemu:check": trivyJSON("CVE-2026-0002", ""),
+		"postgres:18":     trivyJSON("CVE-2026-0001", ""),
+		"groundfog:check": trivyJSON("CVE-2026-0002", ""),
 	}, weeklyLicences(t))
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "- .licence-exceptions.json: example.com/gone@v1.0.0 matched no finding; delete it and close https://github.com/linuxuser586/gcpemu/issues/3 if nothing else holds it open\n" +
-		"- .trivyignore.yaml: GPL-3.0-only matched no finding; delete it and close https://github.com/linuxuser586/gcpemu/issues/2 if nothing else holds it open\n"
+	want := "- .licence-exceptions.json: example.com/gone@v1.0.0 matched no finding; delete it and close https://github.com/groundfog-dev/groundfog/issues/3 if nothing else holds it open\n" +
+		"- .trivyignore.yaml: GPL-3.0-only matched no finding; delete it and close https://github.com/groundfog-dev/groundfog/issues/2 if nothing else holds it open\n"
 	for name, md := range map[string]string{"summary": r.Summary, "issue": r.Issue} {
 		_, stale, ok := strings.Cut(md, staleSection+"\n\n")
 		if !ok || stale != want {
@@ -295,12 +295,12 @@ func TestImageReportStaleLicenceEntries(t *testing.T) {
 // judged. The line saying so names it, and alone keeps the rolling issue
 // open, since nothing fails the run on it.
 func TestImageReportLicencesNotJudgedWhenUnread(t *testing.T) {
-	lr, err := licenceReport([]byte(trivyLicences), []byte(`[{"id": "example.com/gone@v1.0.0", "issue": "https://github.com/linuxuser586/gcpemu/issues/3", "expires": "2026-12-31"}]`), nil, now)
+	lr, err := licenceReport([]byte(trivyLicences), []byte(`[{"id": "example.com/gone@v1.0.0", "issue": "https://github.com/groundfog-dev/groundfog/issues/3", "expires": "2026-12-31"}]`), nil, now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, err := reportImages(imageLists{Release: []string{"gcpemu:check"}}, nil, nil, map[string][]byte{
-		"gcpemu:check": trivyJSON("CVE-2026-0002", ""),
+	r, err := reportImages(imageLists{Release: []string{"groundfog:check"}}, nil, nil, map[string][]byte{
+		"groundfog:check": trivyJSON("CVE-2026-0002", ""),
 	}, &licenceJudgment{result: lr})
 	if err != nil {
 		t.Fatal(err)
@@ -316,14 +316,14 @@ func TestImageReportLicencesNotJudgedWhenUnread(t *testing.T) {
 // entry of another file with the same date still is.
 func TestImageReportStaleLicenceNotAlsoExpiring(t *testing.T) {
 	expiring, err := expiringExceptions(map[string][]byte{
-		licenceExceptionsFile: []byte(`[{"id": "example.com/gone@v1.0.0", "issue": "https://github.com/linuxuser586/gcpemu/issues/3", "expires": "2026-11-25"}]`),
-		govulncheckAllowFile:  []byte(`[{"id": "GO-2026-0001", "issue": "https://github.com/linuxuser586/gcpemu/issues/4", "expires": "2026-11-25"}]`),
+		licenceExceptionsFile: []byte(`[{"id": "example.com/gone@v1.0.0", "issue": "https://github.com/groundfog-dev/groundfog/issues/3", "expires": "2026-11-25"}]`),
+		govulncheckAllowFile:  []byte(`[{"id": "GO-2026-0001", "issue": "https://github.com/groundfog-dev/groundfog/issues/4", "expires": "2026-11-25"}]`),
 	}, now, 14*24*time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, err := reportImages(imageLists{Release: []string{"gcpemu:check"}}, expiring, nil, map[string][]byte{
-		"gcpemu:check": trivyJSON("CVE-2026-0002", ""),
+	r, err := reportImages(imageLists{Release: []string{"groundfog:check"}}, expiring, nil, map[string][]byte{
+		"groundfog:check": trivyJSON("CVE-2026-0002", ""),
 	}, weeklyLicences(t))
 	if err != nil {
 		t.Fatal(err)
@@ -338,8 +338,8 @@ func TestImageReportStaleLicenceNotAlsoExpiring(t *testing.T) {
 // licence scan itself failed, the line saying none was judged gives
 // Trivy's error, and alone keeps the rolling issue open.
 func TestImageReportLicencesNotJudgedWhenTrivyFailed(t *testing.T) {
-	r, err := reportImages(imageLists{Release: []string{"gcpemu:check"}}, nil, nil, map[string][]byte{
-		"gcpemu:check": trivyJSON("CVE-2026-0002", ""),
+	r, err := reportImages(imageLists{Release: []string{"groundfog:check"}}, nil, nil, map[string][]byte{
+		"groundfog:check": trivyJSON("CVE-2026-0002", ""),
 	}, &licenceJudgment{err: errors.New("trivy: exit status 1")})
 	if err != nil {
 		t.Fatal(err)
