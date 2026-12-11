@@ -72,6 +72,7 @@ flag, but the Instance is Ephemeral and logs at warn by default.`,
 // already sent child the Ctrl+C.
 func (o *rootOpts) runCommand(cmd *cobra.Command, cfg *config.Config, child *exec.Cmd, trustCA, noUniverse bool) error {
 	stderr := cmd.ErrOrStderr()
+	warnLegacyHost(stderr)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	var mu sync.Mutex

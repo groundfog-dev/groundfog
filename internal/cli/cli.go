@@ -162,6 +162,7 @@ func (o *rootOpts) startCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			warnLegacyHost(cmd.ErrOrStderr())
 			if detach {
 				return startDetached(cmd, cfg)
 			}
