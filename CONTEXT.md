@@ -857,8 +857,15 @@ A committed entry that lets one scan finding pass until its expiry date, naming 
 _Avoid_: allowlist entry, ignore, waiver, suppression
 
 **Dismissed alert**:
-A Dependabot alert closed as tolerable risk because no lockfile refresh can reach a fixed release: on every chain from a dependency in `package.json`, some declared range excludes it. A fix that the installed parent's range excludes but a newer release of that parent admits is reachable, so it does not qualify. The alert names the issue that tracks it and the date it is reviewed by. Unlike a Scan exception it is not committed and does not expire by itself, so its review date lives on the issue.
+A Dependabot or code scanning alert closed on GitHub with a comment that says why it needs no fix.
+A Dependabot alert qualifies as tolerable risk when no lockfile refresh can reach a fixed release: on every chain from a dependency in `package.json`, some declared range excludes it. A fix that the installed parent's range excludes but a newer release of that parent admits is reachable, so it does not qualify. Its comment names the issue that tracks the upstream fix and the date it is reviewed by.
+A code scanning alert qualifies as a false positive, when no untrusted input reaches the flagged line, and its comment points at the check or the trusted source that stops it; or as by design, when the flagged behaviour is what the emulator promises, and its comment names the ADR that says so or the GCP documentation of the behaviour it copies. Neither has an issue or a review date, since nothing upstream will change.
+Unlike a Scan exception a Dismissed alert is not committed and does not expire by itself.
 _Avoid_: scan exception, ignored alert
+
+**Untrusted input**:
+Anything that reaches the emulator from someone other than the developer running it: a web page open in the developer's browser, a Workload caller, a peer on the LAN, an API caller without the Admin token, content fetched from a remote the developer didn't write, such as a remote repository's upstream registry, and, for setup-gcpemu, a workflow input a pull request's author can shape. A Seed file is untrusted input too, even one the developer chose to load, because it may come from a repository someone else wrote. The developer's flags and the Data directory the emulator writes are trusted.
+_Avoid_: user input, external input
 
 **Rolling issue**:
 An issue a weekly scan keeps open while it has something to report, rewrites each week, and closes on the first run with nothing to report. It is triaged once, by routing each of its sections to where the fix happens, and again only when a new image or a new section appears.

@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+
+	"github.com/linuxuser586/gcpemu/internal/apierr"
 )
 
 // Admin token transport (FR-UI-009, ADR 0006).
@@ -54,6 +56,28 @@ func (g *Gateway) publicHost(host string) bool {
 	_, ok := g.hosts[host]
 	g.mu.RUnlock()
 	return ok
+}
+
+// crossOrigin refuses a non-safe request that a browser marks as coming
+// from another origin, by Sec-Fetch-Site or, from older browsers, Origin.
+var crossOrigin = http.NewCrossOriginProtection()
+
+// checkCrossOrigin refuses cross-site requests to the Admin API and the
+// Web console, wherever the API gateway is bound, and reports whether the
+// request may go on (ADR 0101). On loopback no Admin token guards them,
+// and a web page in the developer's browser could otherwise send them a
+// simple POST, which needs no CORS preflight. The CLI sends neither
+// header, so it is unaffected; safe methods pass, as CORS keeps their
+// responses from the page.
+func (g *Gateway) checkCrossOrigin(w http.ResponseWriter, r *http.Request) bool {
+	if !adminGuarded(r) {
+		return true
+	}
+	if err := crossOrigin.Check(r); err != nil {
+		apierr.Write(w, apierr.PermissionDenied("cross-origin request refused: the admin API and the Web console answer only requests from their own origin"))
+		return false
+	}
+	return true
 }
 
 // checkAdmin enforces the Admin token on guarded paths and reports

@@ -524,7 +524,7 @@ func (g *Gateway) serve(w http.ResponseWriter, r *http.Request) {
 		apierr.Write(w, apierr.NotFound("Not Found"))
 		return
 	}
-	if !g.checkAdmin(w, r) {
+	if !g.checkCrossOrigin(w, r) || !g.checkAdmin(w, r) {
 		return
 	}
 	g.mux.ServeHTTP(w, r)
