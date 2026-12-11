@@ -1413,7 +1413,7 @@ test of the same user is serving on `127.0.0.1`.
 ### GitHub Actions
 
 ```yaml
-- uses: groundfog-dev/groundfog/setup-groundfog@v0
+- uses: groundfog-dev/setup-groundfog@v0
   with:
     services: gcs,pubsub,sql
     seed: test/emu-seed.yaml
@@ -1421,9 +1421,10 @@ test of the same user is serving on `127.0.0.1`.
 
 This installs the release binary after checking it against `SHA256SUMS`, and starts the
 instance once the seed has been applied. It exports `groundfog env` to later steps. When the job
-fails, it uploads the logs, request log, resource dump and kubeconfig as an artifact. See
-[setup-groundfog/README.md](setup-groundfog/README.md). Releases are published from `vX.Y.Z` tags, and each one moves
-its major tag. Until v1.0.0 that tag is `@v0`; pin `@v0.1.0` for an exact release.
+fails, it uploads the logs, request log, resource dump and kubeconfig as an artifact. The action
+lives in [groundfog-dev/setup-groundfog](https://github.com/groundfog-dev/setup-groundfog),
+with its own releases: `@v0` follows its latest 0.x release, and `@v0.1.0` pins one. Its
+`version` input picks the groundfog release to install (default `latest`).
 
 ### Container image
 

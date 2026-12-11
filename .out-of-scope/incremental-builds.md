@@ -16,10 +16,10 @@ practice, the time saved is small:
 - **`console`**: pnpm and Vite are quick on an unchanged tree, and a
   fingerprint would have to cover the lockfile, every source file and
   the Node and pnpm versions to be right.
-- **`action`**: a skip would also skip `npm test`. The recipe is run
-  after editing `setup-groundfog/src`, so its inputs have almost always
-  changed, and CI already fails when the committed `setup-groundfog/dist` is
-  stale.
+- **`action`** (until the action moved to groundfog-dev/setup-groundfog,
+  #1323): a skip would also skip `npm test`. The recipe was run after
+  editing the action's sources, so its inputs had almost always changed,
+  and CI already failed when the committed `dist/` was stale.
 - **`generate`**: it is run deliberately, after moving the
   `google.golang.org/api` version or editing `apis.yaml`, which are the
   very changes that would invalidate a fingerprint. A correct one would

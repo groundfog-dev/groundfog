@@ -1,7 +1,7 @@
 name: release
 # A vX.Y.Z tag publishes the static binaries and SHA256SUMS that
-# setup-groundfog downloads and verifies (FR-CI-001), and moves the major tag
-# (vX) that `uses: groundfog-dev/groundfog/setup-groundfog@vX` resolves. The image
+# setup-groundfog (groundfog-dev/setup-groundfog) downloads and verifies
+# (FR-CI-001). The image
 # job then publishes the same linux binaries as the OCI image (NFR-PORT-004),
 # once image-check has run each platform's image natively (#498, #630)
 # and image-scan has found no fixable HIGH or CRITICAL in it (#1165).
@@ -122,12 +122,6 @@ jobs:
           name: linux-binaries
           path: dist/groundfog-linux-*
           if-no-files-found: error
-      - name: Move the major tag
-        if: ${{ !contains(github.ref_name, '-') }}
-        run: |
-          major="${GITHUB_REF_NAME%%.*}"
-          git tag -f "$major" "$GITHUB_REF_NAME^{commit}"
-          git push -f origin "refs/tags/$major"
 
   # #498, #630: the Image readiness check. Each platform's image, built on
   # a runner of its own architecture from the same dist binaries and

@@ -1,7 +1,7 @@
 # ADR 0061: every recipe line is one plain command, with no &&, ||, pipes,
 # redirects or shell variables, so it runs the same in sh and in Windows
 # PowerShell 5.1. Control flow lives in internal/devtool (go run). Recipes
-# call only go (and gofmt), git, pnpm, docker, npm and just itself, plus
+# call only go (and gofmt), git, pnpm, docker and just itself, plus
 # echo, which both shells have, and sudo on macOS.
 
 set windows-shell := ["powershell.exe", "-NoProfile", "-Command"]
@@ -179,9 +179,8 @@ vulncheck:
     @go run ./internal/devtool vulncheck
 
 # SRS 2.4.2, ADR 0090: the licences of what groundfog ships. Trivy reads them
-# from installed dependencies (the Go module cache, console and
-# setup-groundfog node_modules); devtool names what to install when one is
-# missing.
+# from installed dependencies (the Go module cache, the console's
+# node_modules); devtool names what to install when one is missing.
 [doc("Check dependency licences against SRS 2.4.2 (needs Trivy)")]
 licence-check:
     @go run ./internal/devtool licence-check
@@ -266,12 +265,3 @@ cross-host version=`go run ./internal/devtool version`: (cross-one `go env GOOS`
 cross-one $GOOS $GOARCH version dir="dist":
     @echo 'building {{ GOOS }}/{{ GOARCH }}'
     go build -trimpath -ldflags '{{ ldflags }}{{ version }}' -o {{ dir }}/groundfog-{{ GOOS }}-{{ GOARCH }}{{ if GOOS == "windows" { ".exe" } else { "" } }} ./cmd/groundfog
-
-# FR-CI-001/002: the setup-groundfog GitHub Action; dist/ is committed (the
-# runner executes it as is), so rebuild and commit it with the sources.
-[doc("Test and rebuild the setup-groundfog action (commit its dist/)")]
-[working-directory("setup-groundfog")]
-action:
-    npm ci
-    npm test
-    npm run build
