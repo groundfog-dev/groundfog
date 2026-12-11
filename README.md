@@ -284,7 +284,7 @@ response bodies. The Instance keeps the first 16 KiB of each API call's bodies, 
 message as protojson, for as long as the entry stays among the last 2,000 it logs.
 Its State view (`/console/state`) saves, restores and deletes State snapshots, resets the
 Instance, applies a seed file chosen or pasted into it (`POST /_emu/v1/seed` with the YAML as
-the body, whose relative paths resolve against the instance dir), and downloads the Instance's
+the body; it may name no files, so give file content inline or apply the seed by path), and downloads the Instance's
 resources as a seed file (`GET /_emu/v1/seed`, as `gcpemu export` prints). An exported seed file
 holds Projects, each Service's resources and the Fault rules, with GCS object content inline;
 server-assigned fields and data plane contents (Postgres rows, Kubernetes objects, Pub/Sub
@@ -1328,6 +1328,13 @@ the ID counter again, so new timestamps can be older than stored ones and new ID
 
 Top-level keys are `projects`, `faults` and Service IDs (`iam`, `compute`, `gcs`, `pubsub`,
 `dns`, `ar`, `sql`, `gke`). Each Service documents its section in its `seed.go`.
+
+A seed file is treated as untrusted, since it may come from a repository someone else wrote. Every
+file it names (GCS `path`, `*File`, `dataFile`, `definitionFile`, `initSQL.file`, `keyFile`) must lie
+inside the seed file's own directory: absolute paths, `..` that leaves it and symlinks that lead out
+are refused (ADR 0102). A seed uploaded as a body (`POST /_emu/v1/seed`, the Web console) has no
+directory, so it may name no files; start with `--seed FILE` or `POST /_emu/v1/seed?path=FILE`
+instead.
 
 ### Go tests
 

@@ -117,10 +117,12 @@ func newAdmin(in *Instance) http.Handler {
 		if path := r.URL.Query().Get("path"); path != "" {
 			err = in.ApplySeed(r.Context(), path)
 		} else {
-			// An uploaded seed file: its relative paths resolve against the instance dir.
+			// An uploaded seed file has no directory, so it may name no files
+			// (emu.ErrUploadedSeedFile): the Instance's directory holds the
+			// Admin token (ADR 0102).
 			var b []byte
 			if b, err = io.ReadAll(http.MaxBytesReader(w, r.Body, maxSeedUpload)); err == nil {
-				err = in.ApplySeedData(r.Context(), b, in.Dir)
+				err = in.ApplySeedData(r.Context(), b, "")
 			}
 		}
 		if errors.Is(err, ErrShutDown) {

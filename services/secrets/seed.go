@@ -4,14 +4,13 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"os"
-	"path/filepath"
 	"slices"
 
 	"cloud.google.com/go/secretmanager/apiv1/secretmanagerpb"
 	"go.yaml.in/yaml/v3"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/linuxuser586/gcpemu/internal/emu"
 	"github.com/linuxuser586/gcpemu/internal/locations"
 	"github.com/linuxuser586/gcpemu/internal/store"
 )
@@ -85,11 +84,7 @@ func (s *Service) seedSecret(ss seedSecret, baseDir string) error {
 	for i, v := range ss.Versions {
 		payloads[i] = []byte(v.Data)
 		if v.DataFile != "" {
-			p := v.DataFile
-			if !filepath.IsAbs(p) {
-				p = filepath.Join(baseDir, p)
-			}
-			b, err := os.ReadFile(p)
+			b, err := emu.ReadSeedFile(baseDir, v.DataFile)
 			if err != nil {
 				return err
 			}

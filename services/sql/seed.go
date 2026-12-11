@@ -7,8 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"reflect"
 	"sort"
 	"time"
@@ -247,11 +245,7 @@ func (s *Service) seedInstance(ctx context.Context, si seedInstance, baseDir str
 	h := sha256.New()
 	for _, q := range si.InitSQL {
 		if q.File != "" {
-			p := q.File
-			if !filepath.IsAbs(p) {
-				p = filepath.Join(baseDir, p)
-			}
-			b, err := os.ReadFile(p)
+			b, err := emu.ReadSeedFile(baseDir, q.File)
 			if err != nil {
 				return err
 			}

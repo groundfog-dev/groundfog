@@ -4,8 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -17,6 +15,7 @@ import (
 	"google.golang.org/protobuf/types/known/durationpb"
 
 	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"github.com/linuxuser586/gcpemu/internal/emu"
 )
 
 // seedFile is the "pubsub" section of a seed file (FR-CORE-011). Resources
@@ -107,10 +106,7 @@ func (s *Service) seedSchema(ctx context.Context, defProject string, item map[st
 		return err
 	}
 	if f, ok := item["definitionFile"].(string); ok {
-		if !filepath.IsAbs(f) {
-			f = filepath.Join(baseDir, f)
-		}
-		b, err := os.ReadFile(f)
+		b, err := emu.ReadSeedFile(baseDir, f)
 		if err != nil {
 			return err
 		}

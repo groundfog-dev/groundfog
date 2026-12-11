@@ -6,8 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -16,6 +14,7 @@ import (
 	"google.golang.org/grpc/codes"
 
 	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"github.com/linuxuser586/gcpemu/internal/emu"
 	"github.com/linuxuser586/gcpemu/internal/store"
 )
 
@@ -112,7 +111,7 @@ func (s *Service) ApplySeed(ctx context.Context, section *yaml.Node, baseDir str
 			_ = s.env.Store.View(func(tx store.Tx) error { sa, _ = s.getAccount(tx, saEmail(a.Project, a.AccountID)); return nil })
 		}
 		if a.KeyFile != "" {
-			if err := s.seedKeyFile(sa, resolvePath(baseDir, a.KeyFile)); err != nil {
+			if err := s.seedKeyFile(sa, baseDir, a.KeyFile); err != nil {
 				return fmt.Errorf("service account %s key: %w", a.AccountID, err)
 			}
 		}
@@ -218,17 +217,10 @@ func (s *Service) ExportSeed(ctx context.Context) (any, error) {
 	return &sec, nil
 }
 
-func resolvePath(base, p string) string {
-	if filepath.IsAbs(p) {
-		return p
-	}
-	return filepath.Join(base, p)
-}
-
-// seedKeyFile writes a new JSON key for sa unless path already holds a key
-// that is still registered.
-func (s *Service) seedKeyFile(sa *iamv1.ServiceAccount, path string) error {
-	if b, err := os.ReadFile(path); err == nil {
+// seedKeyFile writes a new JSON key for sa to name, inside baseDir, unless
+// name already holds a key that is still registered.
+func (s *Service) seedKeyFile(sa *iamv1.ServiceAccount, baseDir, name string) error {
+	if b, err := emu.ReadSeedFile(baseDir, name); err == nil {
 		var kf keyFile
 		if json.Unmarshal(b, &kf) == nil && kf.ClientEmail == sa.Email {
 			var exists bool
@@ -245,14 +237,7 @@ func (s *Service) seedKeyFile(sa *iamv1.ServiceAccount, path string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, kf, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(tmp, path)
+	return emu.WriteSeedFile(baseDir, name, kf)
 }
 
 // addBinding adds members to role on resource (merging, idempotent).

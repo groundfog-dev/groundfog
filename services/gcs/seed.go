@@ -10,7 +10,6 @@ import (
 	"io"
 	"io/fs"
 	"mime"
-	"os"
 	"path"
 	"path/filepath"
 	"sort"
@@ -404,41 +403,34 @@ func (s *Service) seedObjects(ctx context.Context, bucket string, o seedObject, 
 	if o.Path == "" {
 		return fmt.Errorf("one of path, content or contentBase64 is required")
 	}
-	p := o.Path
-	if !filepath.IsAbs(p) {
-		p = filepath.Join(baseDir, p)
-	}
-	st, err := os.Stat(p)
+	dir, err := emu.OpenSeedDir(baseDir, o.Path)
 	if err != nil {
-		return err
-	}
-	if !st.IsDir() {
-		name := o.Name
-		if name == "" || strings.HasSuffix(name, "/") {
-			name += filepath.Base(p)
-		}
-		data, err := os.ReadFile(p)
+		// Not a directory: one file, or the error that says why it isn't.
+		data, err := emu.ReadSeedFile(baseDir, o.Path)
 		if err != nil {
 			return err
 		}
+		name := o.Name
+		if name == "" || strings.HasSuffix(name, "/") {
+			name += path.Base(filepath.ToSlash(o.Path))
+		}
 		return s.seedOne(ctx, bucket, o, name, data)
 	}
-	return filepath.WalkDir(p, func(fp string, d fs.DirEntry, err error) error {
+	defer dir.Close()
+	fsys := dir.FS()
+	return fs.WalkDir(fsys, ".", func(rel string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
 		}
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		rel, err := filepath.Rel(p, fp)
+		// The root refuses a symlink in the directory that leads out of it.
+		data, err := fs.ReadFile(fsys, rel)
 		if err != nil {
-			return err
+			return fmt.Errorf("%s: %w", path.Join(filepath.ToSlash(o.Path), rel), err)
 		}
-		data, err := os.ReadFile(fp)
-		if err != nil {
-			return err
-		}
-		return s.seedOne(ctx, bucket, o, path.Join(strings.TrimSuffix(o.Name, "/"), filepath.ToSlash(rel)), data)
+		return s.seedOne(ctx, bucket, o, path.Join(strings.TrimSuffix(o.Name, "/"), rel), data)
 	})
 }
 

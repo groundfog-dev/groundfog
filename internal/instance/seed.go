@@ -32,8 +32,9 @@ func (in *Instance) ApplySeed(ctx context.Context, path string) error {
 	})
 }
 
-// ApplySeedData applies a seed file's contents (an uploaded seed file);
-// relative paths in it resolve against base. Once shutdown has begun it
+// ApplySeedData applies a seed file's contents; the paths it names resolve
+// inside base, its directory, or none may be named when base is "", as
+// for an uploaded seed file (ADR 0102). Once shutdown has begun it
 // returns ErrShutDown, however Seeding ended.
 func (in *Instance) ApplySeedData(ctx context.Context, b []byte, base string) error {
 	return in.seeding(ctx, func(ctx context.Context) error {

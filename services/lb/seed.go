@@ -7,8 +7,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -102,10 +100,7 @@ func (s *Service) seedOne(ctx context.Context, k *kind, item map[string]any, def
 		case "project", "region":
 		case "certificateFile", "privateKeyFile":
 			path, _ := v.(string)
-			if !filepath.IsAbs(path) {
-				path = filepath.Join(baseDir, path)
-			}
-			b, err := os.ReadFile(path)
+			b, err := emu.ReadSeedFile(baseDir, path)
 			if err != nil {
 				return err
 			}

@@ -4,8 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -271,10 +269,7 @@ func readFiles(v any, baseDir string) (any, error) {
 				if p == "" {
 					return nil, fmt.Errorf("%s must be a file path", key)
 				}
-				if !filepath.IsAbs(p) {
-					p = filepath.Join(baseDir, p)
-				}
-				b, err := os.ReadFile(p)
+				b, err := emu.ReadSeedFile(baseDir, p)
 				if err != nil {
 					return nil, err
 				}
