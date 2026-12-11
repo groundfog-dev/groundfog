@@ -4,6 +4,15 @@ CI runs the VM relay path on Linux (the `vm-relay` job, `GCPEMU_VM_RELAY=1`), bu
 runners have no container runtime, and hosted Windows runners run only Windows containers.
 Before tagging `vX.Y.Z`, run the Pre-release host checks below on macOS and on Windows.
 
+## Before tagging
+
+Run `just vulncheck` on the commit to be tagged, right before tagging. The release job runs it
+first, and a Go or module fix published since the last CI run can stop the release.
+
+A pushed tag is permanent: proxy.golang.org caches a module version within minutes, and the Go
+checksum database records it. Never move or reuse a pushed tag. If its release fails, fix the cause
+and release under the next patch tag.
+
 ## Release notes
 
 The release lists the merged pull requests on its own. For a release that users need to act on,
