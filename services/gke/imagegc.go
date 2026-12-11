@@ -701,7 +701,8 @@ type backingState struct {
 	credit   backingCredit
 }
 
-// lookupBacking looks the Backing volume up from the runtime's /info.
+// lookupBacking looks the Backing volume up from the runtime's /info and
+// the Runtime endpoint the emulator connected to.
 func (s *Service) lookupBacking(ctx context.Context) (runtime.Backing, error) {
 	if s.testBackingLookup != nil {
 		return s.testBackingLookup(ctx)
@@ -713,7 +714,7 @@ func (s *Service) lookupBacking(ctx context.Context) (runtime.Backing, error) {
 	if err != nil {
 		return runtime.Backing{}, err
 	}
-	return runtime.BackingVolume(m.Info, runtime.HostBacking()), nil
+	return runtime.BackingVolume(m.Info, m.Endpoint, runtime.HostBacking()), nil
 }
 
 // readBacking returns the Backing volume for a floor pass, read now, or

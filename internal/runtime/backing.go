@@ -38,10 +38,10 @@ type Backing struct {
 	Path    string
 }
 
-// BackingVolume finds the Backing volume of the runtime info describes, on
-// h, by the runtime's known places only: it never searches for disk
-// images.
-func BackingVolume(info Info, h BackingHost) Backing {
+// BackingVolume finds the Backing volume of the runtime info describes,
+// reached at the Runtime endpoint endpoint, on h, by the runtime's known
+// places only: it never searches for disk images.
+func BackingVolume(info Info, endpoint string, h BackingHost) Backing {
 	var b Backing
 	var cands []string
 	osName, kernel := strings.ToLower(info.OS), strings.ToLower(info.Kernel)
@@ -54,22 +54,25 @@ func BackingVolume(info Info, h BackingHost) Backing {
 	case info.Name == "podman" && h.GOOS != "linux":
 		b.Runtime, cands = "Podman machine", h.podmanMachine()
 	case info.Name == "docker" && h.GOOS == "darwin":
-		// The active endpoint says which runtime is left on macOS: a
-		// remote host's volume is not on this one.
-		ep, ok := h.endpoint()
-		switch {
-		case !ok:
+		// /info names only the VM's distribution for the runtimes left on
+		// macOS, so the socket the emulator connected to, followed through
+		// links such as /var/run/docker.sock, says which it is. A remote
+		// host's volume is not on this one, and an unknown socket has none
+		// until gkeImageGcBackingPath is set (#1399).
+		sock, ok := strings.CutPrefix(endpoint, "unix://")
+		if !ok || !filepath.IsAbs(sock) {
 			return Backing{}
-		case ep == "" || h.colimaSocket(ep):
-			// No endpoint chosen: detection's socket list, where Colima
-			// is the runtime left once Docker Desktop and OrbStack are.
+		}
+		sock = resolve(sock)
+		switch {
+		case within(resolve(h.colimaHome()), sock):
 			b.Runtime = "Colima"
 			if d := h.Getenv("LIMA_HOME"); d != "" {
 				cands = []string{d}
 			} else {
 				cands = []string{filepath.Join(h.colimaHome(), "_lima")}
 			}
-		case ep == filepath.Join(h.Home, ".rd", "docker.sock"):
+		case sock == resolve(filepath.Join(h.Home, ".rd", "docker.sock")):
 			b.Runtime = "Rancher Desktop"
 			cands = []string{filepath.Join(h.Home, "Library", "Application Support", "rancher-desktop", "lima")}
 		default:
@@ -90,30 +93,6 @@ func BackingVolume(info Info, h BackingHost) Backing {
 	return b
 }
 
-// endpoint is the Engine API endpoint chosen on h, as detection chooses
-// it: $DOCKER_HOST, else the Docker context's endpoint, a unix:// prefix
-// cut. It is "" when neither chooses one (or the context is "default"),
-// and ok is false when the context can't be read.
-func (h BackingHost) endpoint() (ep string, ok bool) {
-	e := hostEnv{getenv: h.Getenv, home: h.Home}
-	ep = e.getenv("DOCKER_HOST")
-	if ep == "" {
-		name, _, err := e.context()
-		if err != nil {
-			return "", false
-		}
-		if name != "" && name != "default" {
-			if ep, err = e.contextEndpoint(name); err != nil {
-				return "", false
-			}
-		}
-	}
-	if ep = strings.TrimPrefix(ep, "unix://"); ep != "" {
-		ep = filepath.Clean(ep)
-	}
-	return ep, true
-}
-
 // colimaHome is Colima's home: $COLIMA_HOME, else ~/.colima.
 func (h BackingHost) colimaHome() string {
 	if d := h.Getenv("COLIMA_HOME"); d != "" {
@@ -122,10 +101,19 @@ func (h BackingHost) colimaHome() string {
 	return filepath.Join(h.Home, ".colima")
 }
 
-// colimaSocket reports whether ep is a socket under Colima's home.
-func (h BackingHost) colimaSocket(ep string) bool {
-	rel, err := filepath.Rel(h.colimaHome(), ep)
-	return filepath.IsAbs(ep) && err == nil && rel != "." && !strings.HasPrefix(rel, "..")
+// resolve is path p with its links followed, or p cleaned when they
+// can't be.
+func resolve(p string) string {
+	if r, err := filepath.EvalSymlinks(p); err == nil {
+		return r
+	}
+	return filepath.Clean(p)
+}
+
+// within reports whether p is under the directory dir.
+func within(dir, p string) bool {
+	rel, err := filepath.Rel(dir, p)
+	return err == nil && rel != "." && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 // dockerDesktop lists Docker Desktop's disk directories: settings-store's
