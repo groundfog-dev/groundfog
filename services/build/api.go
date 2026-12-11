@@ -14,10 +14,10 @@ import (
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/listfilter"
-	"github.com/linuxuser586/gcpemu/internal/listpage"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/listfilter"
+	"groundfog.dev/internal/listpage"
+	"groundfog.dev/internal/store"
 )
 
 // Defaults of the real API.

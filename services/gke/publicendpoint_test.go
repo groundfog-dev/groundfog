@@ -14,9 +14,9 @@ import (
 
 	"cloud.google.com/go/container/apiv1/containerpb"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/runtime"
 )
 
 // TestPublicEndpointMoves (#644): the k3s server's certificate covers its

@@ -11,8 +11,8 @@ import (
 	"cloud.google.com/go/container/apiv1/containerpb"
 	"google.golang.org/genproto/googleapis/rpc/code"
 
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/store"
 )
 
 // Watching the Cluster server (ADR 0045).

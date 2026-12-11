@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/locations"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/locations"
 )
 
 // selfLinkBase is the prefix of every compute selfLink. GCP (and the

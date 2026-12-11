@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/lanbind"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/lanbind"
 )
 
 // LANBind goes by the Containerized Instance decision: Bridge only when

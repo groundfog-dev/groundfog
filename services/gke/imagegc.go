@@ -13,9 +13,9 @@ import (
 
 	"cloud.google.com/go/container/apiv1/containerpb"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/store"
 )
 
 // Node image GC (#1052, ADR 0073). The kubelet's own image GC measures the

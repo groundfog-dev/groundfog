@@ -10,7 +10,7 @@ import (
 	"cloud.google.com/go/networksecurity/apiv1/networksecuritypb"
 	cmv1 "google.golang.org/api/certificatemanager/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
+	"groundfog.dev/internal/ca"
 )
 
 const (

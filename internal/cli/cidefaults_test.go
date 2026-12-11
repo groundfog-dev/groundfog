@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/pflag"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
+	"groundfog.dev/internal/config"
 )
 
 // loadUnder loads a `gcpemu start` config with CI set to ci, the given

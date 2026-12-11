@@ -10,8 +10,8 @@ import (
 
 	"cloud.google.com/go/cloudbuild/apiv1/v2/cloudbuildpb"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/project"
 )
 
 // Substitutions (FR-CB-007): built-in and user $KEY / ${KEY} variables

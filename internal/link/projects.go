@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/project"
 )
 
 // Shared and Delegated Projects (ADR 0027): a Linked Instance shares a

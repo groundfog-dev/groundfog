@@ -7,7 +7,7 @@ import (
 
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/project"
 )
 
 // Settings defaults and validation (FR-SQL-001). Tier, disk and

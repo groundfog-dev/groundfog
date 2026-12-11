@@ -12,8 +12,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/fault"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/fault"
 )
 
 // providerEndpoints maps an OpenTofu google provider *_custom_endpoint

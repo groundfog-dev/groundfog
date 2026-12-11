@@ -8,8 +8,8 @@ import (
 
 	dnsv1 "google.golang.org/api/dns/v1"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
 )
 
 // TestConsoleQuery checks the Web console's query box: GET

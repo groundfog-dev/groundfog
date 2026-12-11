@@ -12,9 +12,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/emutestx"
-	"github.com/linuxuser586/gcpemu/services/sql/proxy"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/emutestx"
+	"groundfog.dev/services/sql/proxy"
 )
 
 // publicIP returns the instance's PRIMARY address. The host reaches it on a

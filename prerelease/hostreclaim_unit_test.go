@@ -18,8 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/internal/runtime"
 )
 
 // The reclaim of the checks' CLI-started Instances (#921) runs on any

@@ -12,9 +12,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
 )
 
 // createIAM is an Instance at an IAM enforcement level, with tokens for its

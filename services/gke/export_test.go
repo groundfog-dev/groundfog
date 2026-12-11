@@ -6,8 +6,8 @@ import (
 
 	"cloud.google.com/go/container/apiv1/containerpb"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/store"
 )
 
 // SetBeforeNodeStart makes f run between each node container's creation

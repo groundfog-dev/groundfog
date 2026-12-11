@@ -16,8 +16,8 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/random"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/services/ar"
+	"groundfog.dev/emutest"
+	"groundfog.dev/services/ar"
 )
 
 // fakeUpstream is a public registry (go-containerregistry's reference

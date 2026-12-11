@@ -9,7 +9,7 @@ import (
 
 	"cloud.google.com/go/container/apiv1/containerpb"
 
-	"github.com/linuxuser586/gcpemu/emutest"
+	"groundfog.dev/emutest"
 )
 
 // TestImageCacheAcrossClusters is FR-GKE-006: nodes pull every image

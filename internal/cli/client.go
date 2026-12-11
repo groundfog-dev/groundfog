@@ -16,10 +16,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/gateway"
-	"github.com/linuxuser586/gcpemu/internal/instance"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/gateway"
+	"groundfog.dev/internal/instance"
 )
 
 // adminClient talks to a running instance's admin API.

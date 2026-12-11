@@ -14,8 +14,8 @@ import (
 	crmv1 "google.golang.org/api/cloudresourcemanager/v1"
 	"google.golang.org/api/option"
 
-	"github.com/linuxuser586/gcpemu/internal/project"
-	"github.com/linuxuser586/gcpemu/services/iam"
+	"groundfog.dev/internal/project"
+	"groundfog.dev/services/iam"
 )
 
 // TestMetadataServer covers FR-IAM-008 with the official metadata client

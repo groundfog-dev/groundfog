@@ -13,8 +13,8 @@ import (
 	mdns "github.com/miekg/dns"
 	dnsv1 "google.golang.org/api/dns/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/store"
 )
 
 // DNSSEC keys (#1387). Turning DNSSEC on generates one key-signing key

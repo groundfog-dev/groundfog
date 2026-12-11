@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/gateway"
+	"groundfog.dev/internal/gateway"
 )
 
 // sleeperEnv makes TestReclaimSleeper sleep, as a stand-in for the

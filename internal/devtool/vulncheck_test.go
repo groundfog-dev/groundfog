@@ -32,7 +32,7 @@ const govulncheckStream = `{
 {
   "finding": {"osv": "GO-2026-6859", "fixed_version": "v1.27.4", "trace": [
     {"module": "stdlib", "version": "v1.27.3", "package": "net/http", "function": "ServeHTTP"},
-    {"module": "github.com/linuxuser586/gcpemu", "package": "github.com/linuxuser586/gcpemu/internal/admin", "function": "Run"}
+    {"module": "groundfog.dev", "package": "groundfog.dev/internal/admin", "function": "Run"}
   ]}
 }
 `
@@ -110,7 +110,7 @@ func TestVulncheckAllowlist(t *testing.T) {
 const windowsStream = `{
   "finding": {"osv": "GO-2026-7001", "fixed_version": "v0.40.0", "trace": [
     {"module": "golang.org/x/sys", "version": "v0.39.0", "package": "golang.org/x/sys/windows", "function": "LoadDLL"},
-    {"module": "github.com/linuxuser586/gcpemu", "package": "github.com/linuxuser586/gcpemu/internal/winsvc", "function": "Start"}
+    {"module": "groundfog.dev", "package": "groundfog.dev/internal/winsvc", "function": "Start"}
   ]}
 }
 `

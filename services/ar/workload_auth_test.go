@@ -11,9 +11,9 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/random"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/frontend"
 )
 
 // ADR 0092: on the registry's workload Service endpoint, which the relays and

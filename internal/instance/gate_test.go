@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
 )
 
 // gateSvc serves /dns/block, which blocks until its request ends (or, with

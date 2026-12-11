@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/filelock"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
+	"groundfog.dev/internal/filelock"
+	"groundfog.dev/internal/loopback"
 )
 
 // hostLockFile is shared by every test binary of the user (it lives in

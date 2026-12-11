@@ -12,7 +12,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/store"
 )
 
 const lockTestCluster = "projects/lock-project/locations/us-central1-a/clusters/c"

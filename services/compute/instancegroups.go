@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // InstanceGroup is an instance group as load balancer backends see it: the

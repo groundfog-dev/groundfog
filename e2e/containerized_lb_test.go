@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/gateway"
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/gateway"
+	"groundfog.dev/internal/hosttest"
 )
 
 // TestContainerizedForwardingRules (#289): in a Containerized Instance a

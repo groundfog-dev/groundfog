@@ -22,13 +22,13 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/fault"
-	"github.com/linuxuser586/gcpemu/internal/link"
-	"github.com/linuxuser586/gcpemu/services/ar"
-	"github.com/linuxuser586/gcpemu/services/gcs"
-	"github.com/linuxuser586/gcpemu/services/iam"
-	ps "github.com/linuxuser586/gcpemu/services/pubsub"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/fault"
+	"groundfog.dev/internal/link"
+	"groundfog.dev/services/ar"
+	"groundfog.dev/services/gcs"
+	"groundfog.dev/services/iam"
+	ps "groundfog.dev/services/pubsub"
 )
 
 const shared = "team-shared"

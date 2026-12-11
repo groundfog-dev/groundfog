@@ -10,9 +10,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/services/gke"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/services/gke"
 )
 
 // stalled blocks a hook until ctx ends (or a while passes, so a missing

@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
+	"groundfog.dev/internal/agent"
 )
 
 // The "nat-egress-proxy" agent runs inside the NAT egress proxy container. It

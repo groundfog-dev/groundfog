@@ -21,8 +21,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	emuruntime "github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/config"
+	emuruntime "groundfog.dev/internal/runtime"
 )
 
 // `gcpemu dns` adds (or removes) Resolver routes: rules in the host's

@@ -18,7 +18,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 
-	"github.com/linuxuser586/gcpemu/services/compute"
+	"groundfog.dev/services/compute"
 )
 
 // Active health checks (FR-LB-007): each backend service with a health

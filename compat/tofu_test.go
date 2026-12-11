@@ -22,7 +22,7 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/escapeguard"
+	"groundfog.dev/internal/escapeguard"
 )
 
 // resourceTypes lists, per module in tofu/, the provider resource types

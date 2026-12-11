@@ -3,7 +3,7 @@ package maskpath_test
 import (
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/maskpath"
+	"groundfog.dev/internal/maskpath"
 )
 
 func TestParse(t *testing.T) {

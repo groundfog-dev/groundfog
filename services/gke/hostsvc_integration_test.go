@@ -10,9 +10,9 @@ import (
 
 	mdns "github.com/miekg/dns"
 
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/internal/hosttest"
+	"groundfog.dev/internal/loopback"
 )
 
 // testHostServices is ADR 0014's outward Host attachment: host clients

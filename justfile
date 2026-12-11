@@ -6,7 +6,7 @@
 
 set windows-shell := ["powershell.exe", "-NoProfile", "-Command"]
 
-ldflags := "-s -w -X github.com/linuxuser586/gcpemu/internal/instance.Version="
+ldflags := "-s -w -X groundfog.dev/internal/instance.Version="
 exe := if os() == "windows" { ".exe" } else { "" }
 
 # #541: a bare `just` lists the recipes rather than building.
@@ -131,7 +131,7 @@ autopilot:
 [doc("Measure GKE Cluster server and node memory/CPU for the README sizing table")]
 [env("GCPEMU_GKE_SIZING", "1")]
 gke-sizing $GCPEMU_GKE_SIZING_NODES="5" version=`go run ./internal/devtool version`:
-    go test -ldflags "-X github.com/linuxuser586/gcpemu/internal/instance.Version={{ version }}" -tags e2e ./e2e -run '^TestGKESizing$' -count=1 -timeout 60m -v
+    go test -ldflags "-X groundfog.dev/internal/instance.Version={{ version }}" -tags e2e ./e2e -run '^TestGKESizing$' -count=1 -timeout 60m -v
 
 # #606: the Pre-release host checks (docs/release.md) on each runtime in
 # runtimes, docker contexts (default: the Required runtimes). Every OS runs

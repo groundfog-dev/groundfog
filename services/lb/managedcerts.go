@@ -10,10 +10,10 @@ import (
 	mdns "github.com/miekg/dns"
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	"github.com/linuxuser586/gcpemu/internal/inflight"
-	"github.com/linuxuser586/gcpemu/internal/store"
-	"github.com/linuxuser586/gcpemu/services/certs"
+	"groundfog.dev/internal/ca"
+	"groundfog.dev/internal/inflight"
+	"groundfog.dev/internal/store"
+	"groundfog.dev/services/certs"
 )
 
 // Google-managed SSL certificates (FR-LB-004): a MANAGED certificate is

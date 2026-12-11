@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // AppliedFlags lists the allowed flags that are set on the server with

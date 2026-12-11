@@ -8,8 +8,8 @@ import (
 
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/store"
 )
 
 func TestPITRSettings(t *testing.T) {

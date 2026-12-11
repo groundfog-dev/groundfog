@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/instance"
+	"groundfog.dev/internal/instance"
 )
 
 // fakeProcess starts a process that stands in for an Instance's. It is

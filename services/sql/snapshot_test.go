@@ -6,7 +6,7 @@ import (
 
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
+	"groundfog.dev/emutest"
 )
 
 // TestStateSnapshot covers FR-CORE-012 for Cloud SQL: a State snapshot

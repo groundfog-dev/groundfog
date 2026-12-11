@@ -10,8 +10,8 @@ import (
 
 	dnsv1 "google.golang.org/api/dns/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/store"
 )
 
 // Response policies and their rules (FR-DNS-006). The data plane applies

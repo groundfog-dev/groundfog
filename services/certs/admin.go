@@ -3,7 +3,7 @@ package certs
 import (
 	"net/http"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"groundfog.dev/internal/apierr"
 )
 
 // serveRotate implements POST /_emu/v1/ca/rotate (`gcpemu ca rotate` on a

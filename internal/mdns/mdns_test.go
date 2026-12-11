@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
-	"github.com/linuxuser586/gcpemu/internal/mdns"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/porttest"
+	"groundfog.dev/internal/hosttest"
+	"groundfog.dev/internal/mdns"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/porttest"
 )
 
 // daemonStandIn holds 0.0.0.0:port with SO_REUSEADDR (and SO_REUSEPORT

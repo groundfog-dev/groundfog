@@ -13,7 +13,7 @@ import (
 	goruntime "runtime"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
+	"groundfog.dev/internal/ca"
 )
 
 func TestAppendAndWrite(t *testing.T) {

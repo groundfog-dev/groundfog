@@ -17,10 +17,10 @@ import (
 	"google.golang.org/api/option"
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/internal/loopback"
 )
 
 // lanAddr is the instance's Postgres address on the --sql-bind address.

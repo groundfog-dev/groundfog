@@ -12,8 +12,8 @@ import (
 
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/internal/clock"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/clock"
+	"groundfog.dev/internal/store"
 )
 
 // callV1 serves one v1 request and returns the status and body.

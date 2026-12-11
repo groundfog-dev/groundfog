@@ -16,12 +16,12 @@ import (
 
 	"cloud.google.com/go/cloudbuild/apiv1/v2/cloudbuildpb"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/trust"
-	"github.com/linuxuser586/gcpemu/internal/workload"
-	"github.com/linuxuser586/gcpemu/services/iam"
+	"groundfog.dev/internal/agent"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/trust"
+	"groundfog.dev/internal/workload"
+	"groundfog.dev/services/iam"
 )
 
 // The emulator's half of the Build agent (agent.go): the agent's

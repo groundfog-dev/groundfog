@@ -8,7 +8,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // Event notifications: every change to a secret with topics is published

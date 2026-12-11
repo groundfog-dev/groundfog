@@ -10,7 +10,7 @@ import (
 	"cloud.google.com/go/pubsub/v2"
 	"cloud.google.com/go/pubsub/v2/apiv1/pubsubpb"
 
-	"github.com/linuxuser586/gcpemu/emutest"
+	"groundfog.dev/emutest"
 )
 
 // BenchmarkPublishPull measures publish-to-pull throughput of 1 KB messages

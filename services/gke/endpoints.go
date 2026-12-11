@@ -7,8 +7,8 @@ import (
 	"cloud.google.com/go/container/apiv1/containerpb"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/project"
 )
 
 // Control plane endpoints (#1229). A cluster reports its IP endpoints and

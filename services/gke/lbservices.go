@@ -13,11 +13,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/lbenv"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/published"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/lbenv"
+	"groundfog.dev/internal/loopback"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/published"
 )
 
 // LoadBalancer Services on a VM runtime (ADR 0005) or a Translated network

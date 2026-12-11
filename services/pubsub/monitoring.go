@@ -12,8 +12,8 @@ import (
 	"google.golang.org/genproto/googleapis/api/monitoredres"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/transcode"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/transcode"
 )
 
 // Cloud Monitoring's subscription metrics (#347). GCP reports a

@@ -6,9 +6,9 @@ import (
 	"cloud.google.com/go/container/apiv1/containerpb"
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/store"
 )
 
 // Node pools (FR-GKE-003). Node pool reads need container.clusters.get and

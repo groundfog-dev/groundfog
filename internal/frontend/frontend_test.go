@@ -18,8 +18,8 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/frontend"
 )
 
 // dialFrontend returns a dialer that sends every connection to the

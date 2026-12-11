@@ -17,9 +17,9 @@ import (
 
 	mdns "github.com/miekg/dns"
 
-	"github.com/linuxuser586/gcpemu/internal/loopback"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/loopback"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/store"
 )
 
 // The Host attachment, outward (ADR 0014): host clients reach a cluster's

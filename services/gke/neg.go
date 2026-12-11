@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/store"
 )
 
 // Container-native load balancing (FR-GKE-008, FR-INT-001): Services

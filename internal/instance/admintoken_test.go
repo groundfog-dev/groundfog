@@ -13,10 +13,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/internal/gateway"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/internal/gateway"
 )
 
 // adminSvc adds a service-registered admin route, like certs' ca/rotate.

@@ -9,10 +9,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
-	"github.com/linuxuser586/gcpemu/internal/published"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/loopback"
+	"groundfog.dev/internal/published"
+	"groundfog.dev/internal/runtime"
 )
 
 // Published ports (ADR 0012, #289). In a Containerized Instance a

@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/internal/trust"
-	"github.com/linuxuser586/gcpemu/internal/workload"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/internal/trust"
+	"groundfog.dev/internal/workload"
 )
 
 // CA injection into pods (FR-INT-007, Section 7.4).

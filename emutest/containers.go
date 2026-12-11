@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/vmrelay"
+	"groundfog.dev/internal/agent"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/vmrelay"
 )
 
 var (

@@ -3,7 +3,7 @@ package lb
 import (
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/lbenv"
+	"groundfog.dev/internal/lbenv"
 )
 
 // Forwarding rule env vars (ADR 0013, #314). Each rule's Service endpoint

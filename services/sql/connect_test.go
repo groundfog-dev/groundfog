@@ -19,10 +19,10 @@ import (
 	"google.golang.org/api/option"
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
-	"github.com/linuxuser586/gcpemu/services/sql"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/loopback"
+	"groundfog.dev/services/sql"
 )
 
 // accessToken mints an emulator access token for principal.

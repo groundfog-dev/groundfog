@@ -10,9 +10,9 @@ import (
 
 	"cloud.google.com/go/cloudbuild/apiv1/v2/cloudbuildpb"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/services/ar"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/services/ar"
 )
 
 // dockerConfigFile is the docker CLI's config in the builder home, which

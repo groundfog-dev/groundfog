@@ -23,12 +23,12 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/apidef"
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/inflight"
-	"github.com/linuxuser586/gcpemu/internal/lro"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apidef"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/inflight"
+	"groundfog.dev/internal/lro"
+	"groundfog.dev/internal/store"
 )
 
 // Service is the compute service module. It implements emu.VPC.

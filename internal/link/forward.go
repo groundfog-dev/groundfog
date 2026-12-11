@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // Forwarding (ADR 0027): the front Instance forwards a request naming a

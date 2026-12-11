@@ -30,7 +30,7 @@ import (
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/status"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
+	"groundfog.dev/internal/ca"
 )
 
 // Data-path tests of features the control-plane tests only configure

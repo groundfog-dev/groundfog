@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/netplane"
+	"groundfog.dev/internal/netplane"
 )
 
 // The ClusterIP relay (ADR 0014) runs in the node agent on clusterIPRelayPort. It

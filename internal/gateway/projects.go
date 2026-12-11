@@ -16,7 +16,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/dynamicpb"
 
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/project"
 )
 
 // projectSegment matches the Project in a resource name or REST path:

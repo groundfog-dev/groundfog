@@ -32,7 +32,7 @@ import (
 	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/store"
 )
 
 // The managed collector forwards each signal where the standard OTel env

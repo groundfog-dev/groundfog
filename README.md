@@ -1338,7 +1338,7 @@ instead.
 
 ### Go tests
 
-`github.com/linuxuser586/gcpemu/emutest` runs an in-process Instance with the Services you name
+`groundfog.dev/emutest` runs an in-process Instance with the Services you name
 (plus their dependencies), on dynamic ports, Ephemeral by default. `emutest.Start(t, …)` runs one
 for a test and stops it at the test's cleanup:
 

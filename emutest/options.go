@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
+	"groundfog.dev/internal/config"
 )
 
 // Option customises an Instance before it starts.

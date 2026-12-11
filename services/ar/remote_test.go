@@ -15,7 +15,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
-	"github.com/linuxuser586/gcpemu/services/ar"
+	"groundfog.dev/services/ar"
 )
 
 // createModeRepo creates a repository with a mode configuration.

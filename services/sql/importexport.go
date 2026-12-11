@@ -12,8 +12,8 @@ import (
 
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/emu"
 )
 
 // Import and export (FR-SQL-009, FR-INT-013): SQL dumps (pg_dump / psql)

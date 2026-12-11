@@ -6,10 +6,10 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/internal/hostmode"
-	"github.com/linuxuser586/gcpemu/internal/trust"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/internal/hostmode"
+	"groundfog.dev/internal/trust"
 )
 
 // Real hostnames: the Google frontend (FR-INT-007), host mode

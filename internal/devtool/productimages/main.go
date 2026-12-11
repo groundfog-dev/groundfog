@@ -14,9 +14,9 @@ import (
 	"os"
 	"slices"
 
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/services/gke"
-	"github.com/linuxuser586/gcpemu/services/sql"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/services/gke"
+	"groundfog.dev/services/sql"
 )
 
 func main() {

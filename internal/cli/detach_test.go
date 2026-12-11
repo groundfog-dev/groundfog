@@ -14,8 +14,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/instance"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/instance"
 )
 
 // TestMain lets the test binary stand in for the gcpemu that `start

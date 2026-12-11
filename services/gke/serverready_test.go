@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/runtime"
 )
 
 // fakeServerRuntime is a runtime API whose control-plane container id

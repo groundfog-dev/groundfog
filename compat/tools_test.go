@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/sonobuoytest"
+	"groundfog.dev/internal/sonobuoytest"
 )
 
 // pinned is a downloadable tool: url and sha256 by GOOS/GOARCH, and the

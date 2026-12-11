@@ -17,9 +17,9 @@ import (
 	mdns "github.com/miekg/dns"
 	"google.golang.org/api/option"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/hostmode"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/hostmode"
 )
 
 func TestHostsBlockNames(t *testing.T) {

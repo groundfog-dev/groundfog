@@ -3,8 +3,8 @@ package ca_test
 import (
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/ca"
+	"groundfog.dev/internal/emu"
 )
 
 // TestCRLURL: the CRL URL names the API gateway's listener address, with

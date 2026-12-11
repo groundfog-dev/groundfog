@@ -7,8 +7,8 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/locations"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/locations"
 )
 
 // WaitConditions implements emu.WaitConditioner (FR-CI-007).

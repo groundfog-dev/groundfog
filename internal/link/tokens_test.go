@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/link"
+	"groundfog.dev/internal/link"
 )
 
 const runner = "serviceAccount:runner@team-shared.iam.gserviceaccount.com"

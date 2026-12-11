@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/escapeguard"
+	"groundfog.dev/internal/escapeguard"
 )
 
 // tofu runs OpenTofu on a copy of a root module of this package.

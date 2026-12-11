@@ -15,8 +15,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/loopback"
 )
 
 // Listener mapping (FR-LB-002). For each forwarding rule IP:port the proxy

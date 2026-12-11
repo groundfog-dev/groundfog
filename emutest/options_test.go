@@ -22,8 +22,8 @@ import (
 	"google.golang.org/api/googleapi"
 	"google.golang.org/api/option"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/project"
 )
 
 // TestWithSeed: the Seed file is applied before the Instance is ready; its

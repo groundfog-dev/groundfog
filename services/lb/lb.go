@@ -21,11 +21,11 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/inflight"
-	"github.com/linuxuser586/gcpemu/internal/store"
-	"github.com/linuxuser586/gcpemu/services/compute"
-	"github.com/linuxuser586/gcpemu/services/gke"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/inflight"
+	"groundfog.dev/internal/store"
+	"groundfog.dev/services/compute"
+	"groundfog.dev/services/gke"
 )
 
 // Service is the lb service module.

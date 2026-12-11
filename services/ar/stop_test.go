@@ -3,7 +3,7 @@ package ar_test
 import (
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/emutestx"
+	"groundfog.dev/internal/emutestx"
 )
 
 // TestStopEndedCtxRequestInProgress: with Teardown's ctx already ended, a

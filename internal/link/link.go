@@ -35,8 +35,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	"github.com/linuxuser586/gcpemu/internal/mdns"
+	"groundfog.dev/internal/ca"
+	"groundfog.dev/internal/mdns"
 )
 
 // DefaultPort is the --link-bind listeners' port unless `--port link=N`

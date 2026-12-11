@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
+	"groundfog.dev/internal/ca"
 )
 
 // BundleFile is the combined bundle's name in the instance directory.

@@ -13,9 +13,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/link"
-	"github.com/linuxuser586/gcpemu/internal/mdns"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/link"
+	"groundfog.dev/internal/mdns"
 )
 
 // newLink returns the Instance's link Manager (ADR 0027). A Persistent

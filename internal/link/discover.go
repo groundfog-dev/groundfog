@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/linuxuser586/gcpemu/internal/mdns"
+	"groundfog.dev/internal/mdns"
 )
 
 // ServiceType is the DNS-SD service type Instances advertise their

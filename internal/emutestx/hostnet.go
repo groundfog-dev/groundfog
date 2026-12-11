@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/internal/runtime"
 )
 
 // HostNetwork creates the network spec describes outside any Instance, for

@@ -10,9 +10,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/services"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/services"
 )
 
 // notReadySvc is a gcs that never becomes ready.

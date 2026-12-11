@@ -4,7 +4,7 @@ import (
 	"net"
 	"net/http"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
+	"groundfog.dev/internal/ca"
 )
 
 // crlRequest reports whether r asks for the Instance CA's CRL (ADR 0046):

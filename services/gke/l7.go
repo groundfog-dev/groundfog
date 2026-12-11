@@ -13,8 +13,8 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/store"
 )
 
 // The Ingress and Gateway API controllers (FR-GKE-010). Every second, with

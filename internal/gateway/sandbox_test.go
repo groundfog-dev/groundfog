@@ -7,8 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
 )
 
 // The console's origin, the API gateway's port, serves no Untrusted input

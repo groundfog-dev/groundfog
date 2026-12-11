@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/filelock"
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/filelock"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/internal/runtime"
 )
 
 // mainEnv makes the test binary run main instead of the tests, so a test

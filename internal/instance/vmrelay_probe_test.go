@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/netplane"
+	"groundfog.dev/internal/netplane"
 )
 
 // TestProbeVMRelaySkips: an Instance with no netplane yet, or no VM

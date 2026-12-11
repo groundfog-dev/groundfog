@@ -7,8 +7,8 @@ import (
 	"cloud.google.com/go/secretmanager/apiv1/secretmanagerpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/linuxuser586/gcpemu/internal/inflight"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/inflight"
+	"groundfog.dev/internal/store"
 )
 
 // Time-driven behaviour, evaluated against the Emulator clock by a

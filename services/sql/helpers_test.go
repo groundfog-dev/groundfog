@@ -13,8 +13,8 @@ import (
 	"google.golang.org/api/option"
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/runtime"
 )
 
 const testProject = "sql-test-project"

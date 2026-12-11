@@ -24,9 +24,9 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/httpserver"
-	"github.com/linuxuser586/gcpemu/internal/inflight"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/httpserver"
+	"groundfog.dev/internal/inflight"
 )
 
 // Service is the Pub/Sub service module.

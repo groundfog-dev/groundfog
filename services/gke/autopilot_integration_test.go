@@ -10,8 +10,8 @@ import (
 
 	"cloud.google.com/go/container/apiv1/containerpb"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
 )
 
 // apNode is a node as the Autopilot test reads it.

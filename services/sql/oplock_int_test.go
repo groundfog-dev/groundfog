@@ -12,7 +12,7 @@ import (
 	"google.golang.org/api/googleapi"
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
+	"groundfog.dev/emutest"
 )
 
 // Seed's work on a Cloud SQL instance never fails on the Operation lock,

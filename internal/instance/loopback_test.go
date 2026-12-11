@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/loopback"
+	"groundfog.dev/internal/loopback"
 )
 
 // TestWarnLoopbackNetmask: a macOS Instance with an alias other than a /32

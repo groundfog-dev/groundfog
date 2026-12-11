@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/frontend"
 )
 
 // Upstream registry client for the pull-through cache (FR-AR-006,

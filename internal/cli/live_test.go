@@ -14,10 +14,10 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/gateway"
-	"github.com/linuxuser586/gcpemu/internal/instance"
+	"groundfog.dev/internal/ca"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/gateway"
+	"groundfog.dev/internal/instance"
 )
 
 // deadAPIGateway returns an address where nothing listens.

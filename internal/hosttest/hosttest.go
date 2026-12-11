@@ -16,8 +16,8 @@ import (
 
 	"golang.org/x/net/ipv4"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/testlog"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/testlog"
 )
 
 // Eventually polls cond until it holds or timeout passes; diag explains a

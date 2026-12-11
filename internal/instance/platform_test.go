@@ -12,11 +12,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/hostmode"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/vmrelay"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/hostmode"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/vmrelay"
 )
 
 // Host mode is Linux-only: macOS and Windows refuse it at start, saying so, rather

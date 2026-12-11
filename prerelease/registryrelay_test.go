@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
+	"groundfog.dev/internal/hosttest"
 )
 
 // relayImage is what the Registry relay check pushes and pulls.

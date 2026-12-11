@@ -10,7 +10,7 @@ import (
 	dnsv1 "google.golang.org/api/dns/v1"
 	"google.golang.org/grpc/codes"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"groundfog.dev/internal/apierr"
 )
 
 // Errors in the shapes Cloud DNS returns (legacy errors[].reason values).

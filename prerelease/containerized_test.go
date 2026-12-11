@@ -17,8 +17,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
-	"github.com/linuxuser586/gcpemu/internal/porttest"
+	"groundfog.dev/internal/hosttest"
+	"groundfog.dev/internal/porttest"
 )
 
 // The Containerized Instance's container, the ports it publishes and the

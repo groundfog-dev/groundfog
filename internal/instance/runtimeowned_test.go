@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // reclaimWarning is what the Instance logs when a Reclaim does not finish.

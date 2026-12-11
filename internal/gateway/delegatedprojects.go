@@ -12,10 +12,10 @@ import (
 
 	"google.golang.org/grpc/codes"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/clock"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/reqlog"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/clock"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/reqlog"
 )
 
 // Delegated Projects (ADR 0027): the API gateway forwards every request

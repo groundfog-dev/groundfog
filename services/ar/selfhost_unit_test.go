@@ -3,8 +3,8 @@ package ar
 import (
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
 )
 
 // selfHost recognises only addresses that reach this registry's own

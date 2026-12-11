@@ -12,7 +12,7 @@ import (
 
 	compute "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/inflight"
+	"groundfog.dev/internal/inflight"
 )
 
 // Values of the {cdn_cache_status} header variable (FR-CDN-004).

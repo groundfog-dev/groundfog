@@ -8,9 +8,9 @@ import (
 
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/store"
 )
 
 // candidates stands in for loopCandidates: aliases a, b, or only

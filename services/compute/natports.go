@@ -8,7 +8,7 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/store"
 )
 
 // Cloud NAT port allocation (FR-NAT-003). Each workload a NAT serves gets

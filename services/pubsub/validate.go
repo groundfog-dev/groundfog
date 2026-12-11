@@ -10,8 +10,8 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/known/durationpb"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/maskpath"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/maskpath"
 )
 
 // GCP limits and defaults (https://cloud.google.com/pubsub/quotas).

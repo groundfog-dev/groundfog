@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/link"
-	"github.com/linuxuser586/gcpemu/internal/porttest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/link"
+	"groundfog.dev/internal/porttest"
 )
 
 // startLinked starts a Persistent Instance named name in dir, its link

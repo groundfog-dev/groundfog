@@ -11,9 +11,9 @@ import (
 	"cloud.google.com/go/container/apiv1/containerpb"
 	"google.golang.org/protobuf/types/known/durationpb"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	projectid "github.com/linuxuser586/gcpemu/internal/project"
-	"github.com/linuxuser586/gcpemu/services/gke"
+	"groundfog.dev/emutest"
+	projectid "groundfog.dev/internal/project"
+	"groundfog.dev/services/gke"
 )
 
 // The cluster settings gatewayApiConfig, secretManagerConfig and

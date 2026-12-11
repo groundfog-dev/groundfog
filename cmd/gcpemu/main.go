@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
-	"github.com/linuxuser586/gcpemu/internal/cli"
-	"github.com/linuxuser586/gcpemu/services"
+	"groundfog.dev/internal/agent"
+	"groundfog.dev/internal/cli"
+	"groundfog.dev/services"
 )
 
 func main() {

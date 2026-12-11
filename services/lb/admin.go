@@ -8,7 +8,7 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/services/lb/urlmap"
+	"groundfog.dev/services/lb/urlmap"
 )
 
 // The Web console's Load Balancer view reads two things GCP has no API

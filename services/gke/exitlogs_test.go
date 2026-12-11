@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/runtime"
 )
 
 // TestExitedLogsUnavailable (#633): when a node or control-plane

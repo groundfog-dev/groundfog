@@ -7,9 +7,9 @@ import (
 	storage "google.golang.org/api/storage/v1"
 	"google.golang.org/grpc/codes"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/store"
 )
 
 var _ emu.ObjectStore = (*Service)(nil)

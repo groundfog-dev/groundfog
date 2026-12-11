@@ -12,7 +12,7 @@ import (
 
 	"cloud.google.com/go/container/apiv1/containerpb"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // TestAutopilotNodeServiceAccount is FR-GKE-012 (#1242): GKE's own node

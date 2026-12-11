@@ -17,8 +17,8 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
 )
 
 func code(err error) codes.Code { return status.Code(err) }

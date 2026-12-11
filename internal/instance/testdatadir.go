@@ -14,10 +14,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/filelock"
-	"github.com/linuxuser586/gcpemu/internal/gateway"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/filelock"
+	"groundfog.dev/internal/gateway"
+	"groundfog.dev/internal/runtime"
 )
 
 // OwnerLockFile is the owner lock file in a Test data dir. The test that

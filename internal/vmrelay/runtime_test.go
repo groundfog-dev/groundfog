@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/vmrelay"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/vmrelay"
 )
 
 // TestRelayWhenNetworkTakesDefaultRoute: a network the relay joins whose

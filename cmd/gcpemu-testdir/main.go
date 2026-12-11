@@ -33,8 +33,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/internal/runtime"
 )
 
 // heldLine is the line hold prints once it holds the lock.

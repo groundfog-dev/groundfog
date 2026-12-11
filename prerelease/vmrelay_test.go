@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/vmrelay"
+	"groundfog.dev/internal/vmrelay"
 )
 
 // vmRelay is step 7 of both suites: the VM relay's own tests, which CI

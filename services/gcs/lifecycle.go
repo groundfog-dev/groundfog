@@ -7,7 +7,7 @@ import (
 
 	storage "google.golang.org/api/storage/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/store"
 )
 
 // Lifecycle rules (FR-GCS-008), evaluated against the emulator clock so

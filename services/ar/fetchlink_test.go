@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/store"
 )
 
 // A caller that missed the Mirror cache while a fetch was running, but joins

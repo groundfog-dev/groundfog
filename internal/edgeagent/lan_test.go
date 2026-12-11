@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/runtime"
 )
 
 func TestControlLineRoundTrip(t *testing.T) {

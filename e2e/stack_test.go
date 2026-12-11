@@ -26,12 +26,12 @@ import (
 	"google.golang.org/api/option"
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/services/lb"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/hosttest"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/services/lb"
 )
 
 // TestReferenceStack runs the SRS 11.2 reference stack against an

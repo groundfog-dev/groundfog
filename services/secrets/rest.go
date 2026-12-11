@@ -5,7 +5,7 @@ import (
 
 	"cloud.google.com/go/secretmanager/apiv1/secretmanagerpb"
 
-	"github.com/linuxuser586/gcpemu/internal/transcode"
+	"groundfog.dev/internal/transcode"
 )
 
 // restHandler serves secretmanager v1 REST (gcloud, OpenTofu) through the

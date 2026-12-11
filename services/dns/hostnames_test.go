@@ -8,8 +8,8 @@ import (
 
 	mdns "github.com/miekg/dns"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
 )
 
 // Host names (ADR 0014): a host query for a name under a host suffix is

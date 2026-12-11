@@ -10,8 +10,8 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/services/compute"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/services/compute"
 )
 
 // Cloud Armor security policies (securityPolicies and

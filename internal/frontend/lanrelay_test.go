@@ -16,12 +16,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/edgeagent"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/internal/lanbind"
+	"groundfog.dev/internal/ca"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/edgeagent"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/internal/lanbind"
 )
 
 // fakeRelay records what the Google front end asks the LAN front-end

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/emutest"
+	"groundfog.dev/emutest"
 )
 
 // TestSeedExportAcrossServices is FR-CORE-013 and FR-UI-017 over the

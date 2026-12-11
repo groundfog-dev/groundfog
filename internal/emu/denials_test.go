@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
+	"groundfog.dev/internal/config"
 )
 
 // TestDenialLog (FR-UI-014): denied calls are one Denial per Principal,

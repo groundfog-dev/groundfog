@@ -3,7 +3,7 @@ package gke
 import (
 	"cloud.google.com/go/container/apiv1/containerpb"
 
-	"github.com/linuxuser586/gcpemu/internal/transcode"
+	"groundfog.dev/internal/transcode"
 )
 
 // REST surface: the generated google.api.http bindings of the container v1

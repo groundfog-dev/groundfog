@@ -774,7 +774,7 @@ jobs:
         run: |
           rel="$RUNNER_TEMP/rel/v0.0.0-selftest"
           mkdir -p "$rel"
-          CGO_ENABLED=0 go build -trimpath -ldflags '-X github.com/linuxuser586/gcpemu/internal/instance.Version=v0.0.0-selftest' \
+          CGO_ENABLED=0 go build -trimpath -ldflags '-X groundfog.dev/internal/instance.Version=v0.0.0-selftest' \
             -o "$rel/gcpemu-linux-$(go env GOARCH)" ./cmd/gcpemu
           (cd "$rel" && sha256sum gcpemu-* > SHA256SUMS)
           nohup python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/rel" >/dev/null 2>&1 &
@@ -929,7 +929,7 @@ jobs:
         run: |
           rel="$RUNNER_TEMP/rel/v0.0.0-selftest"
           mkdir -p "$rel"
-          CGO_ENABLED=0 go build -trimpath -ldflags '-X github.com/linuxuser586/gcpemu/internal/instance.Version=v0.0.0-selftest' \
+          CGO_ENABLED=0 go build -trimpath -ldflags '-X groundfog.dev/internal/instance.Version=v0.0.0-selftest' \
             -o "$rel/gcpemu-darwin-$(go env GOARCH)" ./cmd/gcpemu
           (cd "$rel" && shasum -a 256 gcpemu-* > SHA256SUMS)
           nohup python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/rel" >/dev/null 2>&1 &

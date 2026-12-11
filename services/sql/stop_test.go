@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/netplane"
 )
 
 // endedCtx returns a context whose deadline has already passed.

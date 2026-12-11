@@ -16,7 +16,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/linuxuser586/gcpemu/internal/link"
+	"groundfog.dev/internal/link"
 )
 
 // linkCmd implements `gcpemu link`: Pairing with other Instances, so that

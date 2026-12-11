@@ -9,9 +9,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/internal/workload"
+	"groundfog.dev/internal/agent"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/internal/workload"
 )
 
 // The Build agent is the Sidecar agent that gives Build steps the

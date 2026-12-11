@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	emuruntime "github.com/linuxuser586/gcpemu/internal/runtime"
+	emuruntime "groundfog.dev/internal/runtime"
 )
 
 // testBuilds runs gcloud builds and the Go Cloud Build client (#393)

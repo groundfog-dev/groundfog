@@ -9,8 +9,8 @@ import (
 	"cloud.google.com/go/cloudbuild/apiv1/v2/cloudbuildpb"
 	"google.golang.org/grpc/codes"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/emu"
 )
 
 // Secret versions made available to a Build's steps (FR-CB-007,

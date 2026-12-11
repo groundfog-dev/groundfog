@@ -18,9 +18,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/hosttest"
+	"groundfog.dev/internal/runtime"
 )
 
 // TestContainerizedLBIngress (#276, #280): a Containerized Instance, the
@@ -316,7 +316,7 @@ func buildEmulatorImage(t *testing.T, tag string) {
 	t.Helper()
 	arch := hosttest.Docker(t, "version", "--format", "{{.Server.Arch}}")
 	dir := t.TempDir()
-	cmd := exec.Command("go", "build", "-trimpath", "-o", filepath.Join(dir, "gcpemu-linux-"+arch), "github.com/linuxuser586/gcpemu/cmd/gcpemu")
+	cmd := exec.Command("go", "build", "-trimpath", "-o", filepath.Join(dir, "gcpemu-linux-"+arch), "groundfog.dev/cmd/gcpemu")
 	cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux", "GOARCH="+arch)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("go build gcpemu (%s): %v\n%s", arch, err, out)

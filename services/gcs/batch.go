@@ -11,7 +11,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"groundfog.dev/internal/apierr"
 )
 
 // Batch requests (/batch/storage/v1): a multipart/mixed body of embedded

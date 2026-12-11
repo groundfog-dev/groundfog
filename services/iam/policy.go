@@ -11,9 +11,9 @@ import (
 
 	iamv1 "google.golang.org/api/iam/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/store"
 )
 
 // emptyEtag is the etag GCP reports for a resource that never had a policy.

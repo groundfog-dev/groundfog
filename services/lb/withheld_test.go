@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // A withheld GCPEMU_LB_* variable is logged once when it appears, naming

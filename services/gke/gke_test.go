@@ -24,11 +24,11 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/emutestx"
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
-	gcpproject "github.com/linuxuser586/gcpemu/internal/project"
-	"github.com/linuxuser586/gcpemu/services/gke"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/emutestx"
+	"groundfog.dev/internal/hosttest"
+	gcpproject "groundfog.dev/internal/project"
+	"groundfog.dev/services/gke"
 )
 
 const (

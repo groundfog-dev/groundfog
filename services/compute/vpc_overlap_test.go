@@ -3,7 +3,7 @@ package compute
 import (
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/runtime"
 )
 
 func TestOverlapHolder(t *testing.T) {

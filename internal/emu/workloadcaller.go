@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"sync/atomic"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/config"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/config"
 )
 
 // AllUsers is the Principal a request without credentials is checked as

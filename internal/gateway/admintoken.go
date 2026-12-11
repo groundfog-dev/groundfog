@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"groundfog.dev/internal/apierr"
 )
 
 // Admin token transport (FR-UI-009, ADR 0006).

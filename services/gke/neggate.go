@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // The NEG readiness gate (ADR 0071). GKE's NEG controller gives pods

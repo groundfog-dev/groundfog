@@ -13,7 +13,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 const waitUsage = "usage: gcpemu wait --for KIND=PROJECT/LOCATION/NAME [--for ...] [--timeout 120s]"

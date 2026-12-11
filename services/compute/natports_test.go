@@ -7,7 +7,7 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/store"
 )
 
 // layout renders an allocation as "ip active|drain" lines plus the extra

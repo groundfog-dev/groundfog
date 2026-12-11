@@ -23,8 +23,8 @@ import (
 	iamv1 "google.golang.org/api/iam/v1"
 	"google.golang.org/api/option"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
 )
 
 // createKeyFile creates a JSON key for sa and returns the decoded file.

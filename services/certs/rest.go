@@ -11,8 +11,8 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/listpage"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/listpage"
 )
 
 // REST surfaces (v1) of both APIs, mounted on the gateway at

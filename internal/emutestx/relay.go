@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/emutest"
+	"groundfog.dev/emutest"
 )
 
 // RelayStreams returns the VM relay's per-target stream counts

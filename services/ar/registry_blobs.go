@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/store"
 )
 
 // upload is an in-progress blob upload session bound to one OCI

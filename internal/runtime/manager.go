@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
+	"groundfog.dev/internal/agent"
 )
 
 // Manager scopes runtime objects to one emulator instance: it names and

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/instance"
+	"groundfog.dev/internal/instance"
 )
 
 // The parsers of the resolver-routes check run on any host: they read

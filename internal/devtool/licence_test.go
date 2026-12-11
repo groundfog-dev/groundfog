@@ -44,7 +44,7 @@ func TestLicenceAllowed(t *testing.T) {
 const trivyLicences = `{
   "Results": [
     {"Target": "go.mod", "Class": "lang-pkgs", "Type": "gomod", "Packages": [
-      {"ID": "github.com/linuxuser586/gcpemu", "Relationship": "root"},
+      {"ID": "groundfog.dev", "Relationship": "root"},
       {"ID": "cel.dev/cel-go@v0.33.2", "Licenses": ["Apache-2.0"]},
       {"ID": "example.com/gpl@v1.0.0", "Licenses": ["GPL-3.0-only"]},
       {"ID": "example.com/nolicence@v1.0.0"}
@@ -167,7 +167,7 @@ func TestLicenceStaleException(t *testing.T) {
 const trivyLicencesRead = `{
   "Results": [
     {"Target": "go.mod", "Class": "lang-pkgs", "Type": "gomod", "Packages": [
-      {"ID": "github.com/linuxuser586/gcpemu", "Relationship": "root"},
+      {"ID": "groundfog.dev", "Relationship": "root"},
       {"ID": "cel.dev/cel-go@v0.33.2", "Licenses": ["Apache-2.0"]},
       {"ID": "example.com/nolicence@v1.0.0"}
     ]}

@@ -8,9 +8,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
 )
 
 // Emulator-internal endpoints under /container/_emu/ (not part of the

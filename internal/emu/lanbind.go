@@ -3,7 +3,7 @@ package emu
 import (
 	"context"
 
-	"github.com/linuxuser586/gcpemu/internal/lanbind"
+	"groundfog.dev/internal/lanbind"
 )
 
 // LANBind reports where the Instance binds the --lb-bind, --gke-bind,

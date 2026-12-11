@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"groundfog.dev/internal/apierr"
 )
 
 // Resource kinds as they appear in resource names.

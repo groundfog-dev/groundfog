@@ -18,10 +18,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/internal/testlog"
-	"github.com/linuxuser586/gcpemu/services"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/internal/testlog"
+	"groundfog.dev/services"
 )
 
 // shutdownInstance and removeInstanceResources are

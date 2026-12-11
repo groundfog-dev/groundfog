@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/runtime"
 )
 
 // TestKubeRouterRulesKeepsItsChainsAndJumps checks the #1273 report keeps

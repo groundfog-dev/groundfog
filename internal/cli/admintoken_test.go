@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/gateway"
-	"github.com/linuxuser586/gcpemu/internal/instance"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/gateway"
+	"groundfog.dev/internal/instance"
 )
 
 // TestAdminTokenCLI is FR-UI-009: gcpemu commands send the Admin token

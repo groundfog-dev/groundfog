@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
+	"groundfog.dev/internal/ca"
 )
 
 // testCA returns an Instance CA and its ca.pem read back as a --cert file.

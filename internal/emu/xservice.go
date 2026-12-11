@@ -14,9 +14,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/project"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/project"
+	"groundfog.dev/internal/store"
 )
 
 // Cross-service contracts. A service obtains a peer with env.Lookup(name)

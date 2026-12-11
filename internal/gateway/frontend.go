@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"sync"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // ServeFrontend serves c, a connection whose TLS the Google front end

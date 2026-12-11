@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/project"
 )
 
 // GCE-compatible metadata server (FR-IAM-008).

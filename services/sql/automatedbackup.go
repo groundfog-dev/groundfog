@@ -9,7 +9,7 @@ import (
 
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/store"
 )
 
 // Automated backups (FR-SQL-008, ADR 0069, #1038). A Cloud SQL instance

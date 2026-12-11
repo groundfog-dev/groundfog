@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // State snapshots (FR-CORE-012) live under <instance dir>/snapshots/NAME:

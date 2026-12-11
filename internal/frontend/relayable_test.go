@@ -9,8 +9,8 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
 )
 
 // The LAN front-end relay serves a privileged --gfe-bind port on Linux

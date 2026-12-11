@@ -8,8 +8,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
+	"groundfog.dev/internal/agent"
+	"groundfog.dev/internal/frontend"
 )
 
 // The "host-frontend" agent runs in the host-mode container.

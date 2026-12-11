@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/hostmode"
-	"github.com/linuxuser586/gcpemu/services"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/hostmode"
+	"groundfog.dev/services"
 )
 
 func TestWriteHostsBlock(t *testing.T) {

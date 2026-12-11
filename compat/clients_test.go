@@ -23,11 +23,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/escapeguard"
-	"github.com/linuxuser586/gcpemu/internal/hostmode"
-	"github.com/linuxuser586/gcpemu/internal/porttest"
-	emuruntime "github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/testlog"
+	"groundfog.dev/internal/escapeguard"
+	"groundfog.dev/internal/hostmode"
+	"groundfog.dev/internal/porttest"
+	emuruntime "groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/testlog"
 )
 
 const project = "compat-proj"

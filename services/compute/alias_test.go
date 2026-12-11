@@ -12,8 +12,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/runtime"
 )
 
 // TestProxyAliasIsolated (#173): the NAT egress proxy aliases each Translated

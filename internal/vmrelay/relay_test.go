@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/yamux"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/runtime"
 )
 
 // startInProcess runs the agent on loopback and returns the emulator's

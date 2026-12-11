@@ -22,9 +22,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/ca"
+	"groundfog.dev/internal/runtime"
 )
 
 // TestServerFilesResetServingCert (#886, ADR 0051): the files copied into

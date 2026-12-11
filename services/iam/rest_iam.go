@@ -10,8 +10,8 @@ import (
 
 	iamv1 "google.golang.org/api/iam/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/store"
 )
 
 // serveIAM serves iam.googleapis.com v1 (FR-IAM-001..003) and v2's deny

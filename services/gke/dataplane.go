@@ -25,16 +25,16 @@ import (
 
 	"cloud.google.com/go/container/apiv1/containerpb"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/store"
-	"github.com/linuxuser586/gcpemu/services/ar"
+	"groundfog.dev/internal/agent"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/internal/loopback"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/store"
+	"groundfog.dev/services/ar"
 )
 
 // Data plane: k3s server and node containers (Section 3.3).

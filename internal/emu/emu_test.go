@@ -6,8 +6,8 @@ import (
 	"net"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/porttest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/porttest"
 )
 
 // TestListenTCPRange: port 0 is taken from --port-range; an exhausted

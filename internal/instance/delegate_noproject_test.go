@@ -25,8 +25,8 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/project"
 )
 
 // Requests that name no Project are routed across the link too (ADR

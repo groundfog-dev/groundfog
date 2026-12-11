@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/link"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/link"
 )
 
 // A forwarded request keeps its Authorization header only when the API

@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/instance"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/instance"
 )
 
 // Foreign credentials (see CONTEXT.md): credentials no Instance issued,

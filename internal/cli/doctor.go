@@ -24,19 +24,19 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	"github.com/linuxuser586/gcpemu/internal/lanbind"
-	"github.com/linuxuser586/gcpemu/internal/link"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/registryrelay"
-	emuruntime "github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/trust"
-	"github.com/linuxuser586/gcpemu/internal/vmrelay"
+	"groundfog.dev/internal/ca"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/internal/instance"
+	"groundfog.dev/internal/lanbind"
+	"groundfog.dev/internal/link"
+	"groundfog.dev/internal/loopback"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/registryrelay"
+	emuruntime "groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/trust"
+	"groundfog.dev/internal/vmrelay"
 )
 
 // doctorCmd implements FR-CORE-007: check the host and print fixes.

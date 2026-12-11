@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/hosttest"
 )
 
 // TestAutopilot is the SRS 11.4 Autopilot acceptance (v1.0). For each

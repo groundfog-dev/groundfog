@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/vmrelay"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/vmrelay"
 )
 
 // vmRelayProbeBudget bounds a VM relay probe, its cleanup included.

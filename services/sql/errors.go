@@ -3,7 +3,7 @@ package sql
 import (
 	"fmt"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"groundfog.dev/internal/apierr"
 )
 
 // Errors in the shape sqladmin returns (FR-CORE-025): the legacy

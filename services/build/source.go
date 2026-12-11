@@ -16,8 +16,8 @@ import (
 	"cloud.google.com/go/cloudbuild/apiv1/v2/cloudbuildpb"
 	"google.golang.org/grpc/codes"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/runtime"
 )
 
 // gitImage clones a gitSource, as Cloud Build's own fetcher runs git.

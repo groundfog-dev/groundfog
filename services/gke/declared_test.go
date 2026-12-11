@@ -16,10 +16,10 @@ import (
 	snv1 "google.golang.org/api/servicenetworking/v1"
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/emutestx"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/emutestx"
+	"groundfog.dev/internal/runtime"
 )
 
 // TestDeclaredAddressesOverlap is ADR 0004 with GKE: the cluster's

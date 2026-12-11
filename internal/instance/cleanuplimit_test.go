@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // cleanupWarning is what the Instance logs when the runtime's Cleanup could

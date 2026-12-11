@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/maskpath"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/maskpath"
 )
 
 // parseWIFMask splits a pool or provider updateMask into whole lowerCamel

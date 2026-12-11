@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/frontend"
+	"groundfog.dev/internal/frontend"
 )
 
 // The Instance CA bundle in a workload container, and the system bundle

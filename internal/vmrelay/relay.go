@@ -25,8 +25,8 @@ import (
 
 	"github.com/hashicorp/yamux"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/agent"
+	"groundfog.dev/internal/runtime"
 )
 
 // Image runs the relay agent (any image works: the agent is a static

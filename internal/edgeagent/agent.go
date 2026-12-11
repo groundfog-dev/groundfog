@@ -20,7 +20,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
+	"groundfog.dev/internal/agent"
 )
 
 // The "lb-edge" agent runs in the lb-edge container (services/lb/edge.go). It

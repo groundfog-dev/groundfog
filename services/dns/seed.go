@@ -11,8 +11,8 @@ import (
 	"go.yaml.in/yaml/v3"
 	dnsv1 "google.golang.org/api/dns/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/store"
 )
 
 // Seed file section (FR-CORE-011):

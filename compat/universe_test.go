@@ -17,8 +17,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/escapeguard"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/escapeguard"
 )
 
 // SDK library versions the universe probes and the flows install into the

@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/store"
 )
 
 // The memory a Runtime machine needs for an Instance's GKE clusters, as the

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/edgeagent"
+	"groundfog.dev/internal/edgeagent"
 )
 
 // directAgent serves the direct listener of an agent whose emulator

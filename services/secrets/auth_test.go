@@ -7,9 +7,9 @@ import (
 
 	"cloud.google.com/go/iam/apiv1/iampb"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
 )
 
 // Under enforce, payloads need secretmanager.versions.access: a secret

@@ -11,8 +11,8 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	emuconfig "github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	emuconfig "groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
 )
 
 // TestExcludedPortNeverEdge: on Windows a refused bind means the port is

@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/loopback"
 )
 
 // --lb-bind (Config.LBBind): every forwarding rule listener also serves on

@@ -27,10 +27,10 @@ import (
 	"cloud.google.com/go/networksecurity/apiv1/networksecuritypb"
 	"google.golang.org/genproto/googleapis/cloud/location"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/inflight"
-	"github.com/linuxuser586/gcpemu/internal/lro"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/inflight"
+	"groundfog.dev/internal/lro"
+	"groundfog.dev/internal/store"
 )
 
 // Service is the certs service module.

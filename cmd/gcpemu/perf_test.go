@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/runtime"
 )
 
 // Performance targets of SRS 8.1 that need the real binary. They are

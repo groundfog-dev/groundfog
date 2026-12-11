@@ -10,7 +10,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/linuxuser586/gcpemu/internal/vmrelay"
+	"groundfog.dev/internal/vmrelay"
 )
 
 // The inward half of the Host attachment (ADR 0014): VPC workloads reach

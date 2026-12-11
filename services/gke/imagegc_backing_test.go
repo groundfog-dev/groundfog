@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/clock"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/clock"
+	"groundfog.dev/internal/runtime"
 )
 
 // backingNode is one node on disk with n unused 2 GiB images, i0 to i{n-1},

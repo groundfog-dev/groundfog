@@ -23,8 +23,8 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/clock"
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/clock"
+	"groundfog.dev/internal/emu"
 )
 
 // Backend services: endpoints from NEGs (refreshed continuously so GKE

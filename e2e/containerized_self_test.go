@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/gateway"
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/gateway"
+	"groundfog.dev/internal/hosttest"
 )
 
 const selfProject, selfRegion, selfRange = "e2e-self", "us-central1", "10.213.77.0/24"

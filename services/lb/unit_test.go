@@ -13,10 +13,10 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	emuconfig "github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
+	"groundfog.dev/internal/ca"
+	emuconfig "groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/loopback"
 )
 
 func TestSelectCert(t *testing.T) {

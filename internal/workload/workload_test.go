@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/workload"
+	"groundfog.dev/internal/workload"
 )
 
 // The registry proxy adds the workload's access token to a request without

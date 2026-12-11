@@ -12,10 +12,10 @@ import (
 	dnsv1 "google.golang.org/api/dns/v1"
 	"google.golang.org/api/option"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/services/gke"
-	"github.com/linuxuser586/gcpemu/services/lb"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/services/gke"
+	"groundfog.dev/services/lb"
 )
 
 // resetAcross runs an Instance Reset and then after, with work held in

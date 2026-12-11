@@ -15,11 +15,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/lanbind"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
-	emuruntime "github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/trust"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/lanbind"
+	"groundfog.dev/internal/loopback"
+	emuruntime "groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/trust"
 )
 
 // Linux, macOS and native Windows are supported, Windows with the Runtime

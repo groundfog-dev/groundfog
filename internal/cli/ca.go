@@ -21,11 +21,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/internal/hostmode"
-	emuruntime "github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/ca"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/internal/hostmode"
+	emuruntime "groundfog.dev/internal/runtime"
 )
 
 // `gcpemu ca` manages the instance's local root CA (Section 7.4,

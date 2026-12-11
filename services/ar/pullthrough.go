@@ -17,7 +17,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/store"
 )
 
 // Pull-through cache shared by the containerd mirror (mirror.go) and

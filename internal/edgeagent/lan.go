@@ -19,9 +19,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
-	"github.com/linuxuser586/gcpemu/internal/lanbind"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/agent"
+	"groundfog.dev/internal/lanbind"
+	"groundfog.dev/internal/runtime"
 )
 
 // LANRelay manages a LAN relay container: on the host network, with

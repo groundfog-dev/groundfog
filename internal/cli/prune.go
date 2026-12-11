@@ -9,9 +9,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/instance"
-	emuruntime "github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/instance"
+	emuruntime "groundfog.dev/internal/runtime"
 )
 
 // pruneCmd removes the containers, networks and volumes of Abandoned

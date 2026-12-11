@@ -13,8 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	emuruntime "github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/internal/sonobuoytest"
+	emuruntime "groundfog.dev/internal/runtime"
+	"groundfog.dev/internal/sonobuoytest"
 )
 
 // TestKubeConformance is Kubernetes conformance (SRS 11.1): for each

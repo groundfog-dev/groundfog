@@ -5,7 +5,7 @@ import (
 
 	"cloud.google.com/go/container/apiv1/containerpb"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"groundfog.dev/internal/apierr"
 )
 
 // NetworkPolicy enforcement (FR-GKE-011). GKE enforces NetworkPolicy

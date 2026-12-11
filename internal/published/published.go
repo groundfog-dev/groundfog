@@ -9,8 +9,8 @@ import (
 	"hash/fnv"
 	"net"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/netplane"
 )
 
 // Ports is what a Containerized Instance knows of its container's

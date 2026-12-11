@@ -7,8 +7,8 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/store"
-	"github.com/linuxuser586/gcpemu/services/lb"
+	"groundfog.dev/internal/store"
+	"groundfog.dev/services/lb"
 )
 
 // internalLB creates subnetwork "sub" (10.40.0.0/24) of network "vpc" and

@@ -24,7 +24,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // invalidUniverse is the suffix of hosts in the Invalid universe, which

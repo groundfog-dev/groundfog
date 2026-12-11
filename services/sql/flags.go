@@ -9,7 +9,7 @@ import (
 
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"groundfog.dev/internal/apierr"
 )
 
 // Database flags (FR-SQL-003): Cloud SQL's PostgreSQL allow-list, generated

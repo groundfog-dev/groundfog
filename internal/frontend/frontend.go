@@ -58,7 +58,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // Endpoint is the Google front end's name in emu.Endpoints (and netplane.Addr).

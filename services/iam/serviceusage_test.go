@@ -8,7 +8,7 @@ import (
 	"google.golang.org/api/option"
 	serviceusage "google.golang.org/api/serviceusage/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/project"
 )
 
 // enabledServices lists the project's enabled services the way the google

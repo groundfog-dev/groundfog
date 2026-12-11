@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/link"
+	"groundfog.dev/internal/link"
 )
 
 // serving has an Instance serve a forwarding rule web in each of projects,

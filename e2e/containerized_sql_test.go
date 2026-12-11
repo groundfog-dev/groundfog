@@ -25,9 +25,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/oauth2"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
-	"github.com/linuxuser586/gcpemu/internal/porttest"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/hosttest"
+	"groundfog.dev/internal/porttest"
 )
 
 // TestContainerizedSQLHostClients (#290): on a VM runtime a Containerized

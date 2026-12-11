@@ -8,9 +8,9 @@ import (
 
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/services/sql"
-	"github.com/linuxuser586/gcpemu/services/sql/proxy"
+	"groundfog.dev/emutest"
+	"groundfog.dev/services/sql"
+	"groundfog.dev/services/sql/proxy"
 )
 
 // TestCompressedWALArchive covers #1048 on PostgreSQL 14 (the PITR test

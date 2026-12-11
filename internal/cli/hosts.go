@@ -8,7 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/linuxuser586/gcpemu/internal/hostmode"
+	"groundfog.dev/internal/hostmode"
 )
 
 // Host mode helpers (FR-CORE-043): `gcpemu hosts` and the hints `gcpemu

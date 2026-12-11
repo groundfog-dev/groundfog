@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/instance"
+	"groundfog.dev/internal/instance"
 )
 
 // HeldRequest sends a request for path to the Instance's endpoint and

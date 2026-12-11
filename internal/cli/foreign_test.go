@@ -12,8 +12,8 @@ import (
 
 	"golang.org/x/oauth2/google"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/services"
+	"groundfog.dev/emutest"
+	"groundfog.dev/services"
 )
 
 func writeCreds(t *testing.T, path string, v map[string]string) string {

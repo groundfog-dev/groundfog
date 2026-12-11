@@ -20,9 +20,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
-	"github.com/linuxuser586/gcpemu/internal/instance"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/hosttest"
+	"groundfog.dev/internal/instance"
 )
 
 // resolverTestsEnv turns on TestResolverRoutes, the Linux CI check.

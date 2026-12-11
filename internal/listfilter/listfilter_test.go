@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/listfilter"
+	"groundfog.dev/internal/listfilter"
 )
 
 type res struct {

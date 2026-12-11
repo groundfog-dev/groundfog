@@ -7,7 +7,7 @@ import (
 	cloudbilling "google.golang.org/api/cloudbilling/v1"
 	"google.golang.org/api/option"
 
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/project"
 )
 
 // TestProjectBillingInfo is #130: data "google_project" reads the project

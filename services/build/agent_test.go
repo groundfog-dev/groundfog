@@ -21,14 +21,14 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/emutestx"
-	"github.com/linuxuser586/gcpemu/internal/escapeguard"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/project"
-	"github.com/linuxuser586/gcpemu/internal/vmrelay"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/emutestx"
+	"groundfog.dev/internal/escapeguard"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/project"
+	"groundfog.dev/internal/vmrelay"
 )
 
 // cloudSDK is the Cloud SDK image the gcloud steps run.

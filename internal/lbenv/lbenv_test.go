@@ -4,7 +4,7 @@ import (
 	"maps"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/lbenv"
+	"groundfog.dev/internal/lbenv"
 )
 
 // A forwarding rule gets its qualified variable, and the short one while

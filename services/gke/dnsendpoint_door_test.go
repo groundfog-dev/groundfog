@@ -13,12 +13,12 @@ import (
 	"cloud.google.com/go/container/apiv1/containerpb"
 	mdns "github.com/miekg/dns"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	"github.com/linuxuser586/gcpemu/internal/clock"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/ca"
+	"groundfog.dev/internal/clock"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/loopback"
+	"groundfog.dev/internal/store"
 )
 
 // fakeAliases makes the host have Loopback aliases, or not, and serves DNS

@@ -16,9 +16,9 @@ import (
 	"google.golang.org/api/option"
 	snv1 "google.golang.org/api/servicenetworking/v1"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/project"
 )
 
 const proj = "test-project"

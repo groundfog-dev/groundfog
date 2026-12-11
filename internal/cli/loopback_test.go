@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/loopback"
+	"groundfog.dev/internal/loopback"
 )
 
 // loopbackStubs are ifconfig, launchctl and chown for the loopback

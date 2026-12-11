@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/escapeguard"
+	"groundfog.dev/internal/escapeguard"
 )
 
 // fakeSonobuoy, set in the environment, makes the test binary a sonobuoy

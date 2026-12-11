@@ -11,9 +11,9 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/fault"
-	"github.com/linuxuser586/gcpemu/internal/lbenv"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/fault"
+	"groundfog.dev/internal/lbenv"
 )
 
 // ApplySeed applies a seed file (FR-CORE-011). Top-level keys are service

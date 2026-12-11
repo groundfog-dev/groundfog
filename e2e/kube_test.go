@@ -30,7 +30,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
+	"groundfog.dev/internal/hosttest"
 )
 
 // kube is a minimal Kubernetes API client (server-side apply) with the

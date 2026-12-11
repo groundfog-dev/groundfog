@@ -15,8 +15,8 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
-	"github.com/linuxuser586/gcpemu/internal/apidef"
-	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"groundfog.dev/internal/apidef"
+	"groundfog.dev/internal/apierr"
 )
 
 // REST v1 surface (google.api.http bindings of pubsub.proto and

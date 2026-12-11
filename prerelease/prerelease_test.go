@@ -23,7 +23,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/linuxuser586/gcpemu/internal/hosttest"
+	"groundfog.dev/internal/hosttest"
 )
 
 // The variables `just prerelease` exports its runtimes and image

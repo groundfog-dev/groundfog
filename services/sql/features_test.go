@@ -15,8 +15,8 @@ import (
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 	storage "google.golang.org/api/storage/v1"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/services/sql"
+	"groundfog.dev/emutest"
+	"groundfog.dev/services/sql"
 )
 
 func count(t testing.TB, c *pgx.Conn, q string) int {

@@ -14,8 +14,8 @@ import (
 
 	mdns "github.com/miekg/dns"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
+	"groundfog.dev/internal/ca"
+	"groundfog.dev/internal/frontend"
 )
 
 // parsePod decodes an admitted pod.

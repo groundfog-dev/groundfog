@@ -12,11 +12,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/registryrelay"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
+	"groundfog.dev/internal/agent"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/registryrelay"
+	"groundfog.dev/internal/runtime"
 )
 
 // containers lazily connects to the container runtime the first time a

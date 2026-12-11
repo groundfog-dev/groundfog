@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	"github.com/linuxuser586/gcpemu/internal/link"
+	"groundfog.dev/internal/ca"
+	"groundfog.dev/internal/link"
 )
 
 // linked is a link.Manager serving on a loopback listener, with what a test

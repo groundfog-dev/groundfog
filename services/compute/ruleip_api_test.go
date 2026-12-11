@@ -6,7 +6,7 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/services/compute"
+	"groundfog.dev/services/compute"
 )
 
 // A forwarding rule's recorded address never keeps its subnetwork from

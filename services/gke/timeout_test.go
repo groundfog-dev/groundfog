@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/services/gke"
+	"groundfog.dev/emutest"
+	"groundfog.dev/services/gke"
 )
 
 // TestClusterOpTimeoutCoversBringUp keeps the tests' cluster operation

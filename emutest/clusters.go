@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/filelock"
+	"groundfog.dev/internal/filelock"
 )
 
 // ClusterOpTimeout is how long tests wait for a GKE cluster operation. It

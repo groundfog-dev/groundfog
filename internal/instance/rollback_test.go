@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/ca"
-	"github.com/linuxuser586/gcpemu/internal/config"
+	"groundfog.dev/internal/ca"
+	"groundfog.dev/internal/config"
 )
 
 // failingConfig is a config New fails on late, after taking the state

@@ -9,8 +9,8 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/services/lb/urlmap"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/services/lb/urlmap"
 )
 
 // URL maps (global and regional): validation per GCP (urlmap.Validate plus

@@ -15,8 +15,8 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/project"
 )
 
 // tokenExchange is STS's grant_type.

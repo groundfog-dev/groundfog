@@ -14,10 +14,10 @@ import (
 	"google.golang.org/api/googleapi"
 	sqladmin "google.golang.org/api/sqladmin/v1beta4"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/loopback"
-	"github.com/linuxuser586/gcpemu/internal/vmrelay"
-	"github.com/linuxuser586/gcpemu/services/sql"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/loopback"
+	"groundfog.dev/internal/vmrelay"
+	"groundfog.dev/services/sql"
 )
 
 func publicInstance(name string) *sqladmin.DatabaseInstance {

@@ -3,7 +3,7 @@ package build
 import (
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"groundfog.dev/internal/apierr"
 )
 
 const (

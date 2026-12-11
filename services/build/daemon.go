@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/agent"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/internal/runtime"
-	"github.com/linuxuser586/gcpemu/services/ar"
+	"groundfog.dev/internal/agent"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/internal/runtime"
+	"groundfog.dev/services/ar"
 )
 
 // The Build daemon (ADR 0016) is the Managed container, one per Instance,

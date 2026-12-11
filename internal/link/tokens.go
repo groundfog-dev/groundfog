@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/project"
 )
 
 // Tokens (ADR 0027): a service account in a Delegated Project gets its

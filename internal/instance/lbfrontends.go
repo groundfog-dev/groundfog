@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/lbenv"
-	"github.com/linuxuser586/gcpemu/internal/link"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/lbenv"
+	"groundfog.dev/internal/link"
 )
 
 // Linked Load balancing frontends (ADR 0027, #715): a front Instance's

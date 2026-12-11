@@ -8,8 +8,8 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/emutest"
+	"groundfog.dev/internal/store"
 )
 
 // seedWorkloads records subnetwork sp of network vpc as realised on a

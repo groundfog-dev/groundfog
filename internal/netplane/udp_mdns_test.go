@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/linuxuser586/gcpemu/internal/porttest"
+	"groundfog.dev/internal/porttest"
 )
 
 // mdnsHolder binds 0.0.0.0:port and, where the host has IPv6, [::]:port,

@@ -17,7 +17,7 @@ import (
 
 	storage "google.golang.org/api/storage/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // Signed POST policy uploads (FR-GCS-006): an HTML form POST to /BUCKET

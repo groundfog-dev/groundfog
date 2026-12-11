@@ -17,8 +17,8 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/project"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/project"
 )
 
 // denyRule is a deny policy rule as REST clients send it.

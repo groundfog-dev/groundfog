@@ -7,9 +7,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/project"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/project"
+	"groundfog.dev/internal/store"
 )
 
 // nsServices records a project's services that were enabled or disabled

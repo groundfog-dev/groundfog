@@ -19,14 +19,14 @@ import (
 
 	"cloud.google.com/go/container/apiv1/containerpb"
 
-	"github.com/linuxuser586/gcpemu/internal/clock"
-	"github.com/linuxuser586/gcpemu/internal/config"
-	"github.com/linuxuser586/gcpemu/internal/emu"
-	"github.com/linuxuser586/gcpemu/internal/lbenv"
-	"github.com/linuxuser586/gcpemu/internal/netplane"
-	"github.com/linuxuser586/gcpemu/internal/porttest"
-	"github.com/linuxuser586/gcpemu/internal/published"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/clock"
+	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/emu"
+	"groundfog.dev/internal/lbenv"
+	"groundfog.dev/internal/netplane"
+	"groundfog.dev/internal/porttest"
+	"groundfog.dev/internal/published"
+	"groundfog.dev/internal/store"
 )
 
 // holder is a peer Service that holds loopback addresses.

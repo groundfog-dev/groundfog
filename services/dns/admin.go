@@ -9,8 +9,8 @@ import (
 
 	mdns "github.com/miekg/dns"
 
-	"github.com/linuxuser586/gcpemu/internal/clock"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
+	"groundfog.dev/internal/clock"
+	"groundfog.dev/internal/frontend"
 )
 
 // The Web console's Cloud DNS view (SRS 4.8.3) has a query box, and a

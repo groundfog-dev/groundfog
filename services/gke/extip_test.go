@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/linuxuser586/gcpemu/internal/netplane"
+	"groundfog.dev/internal/netplane"
 )
 
 var testExt = netplane.Net{Name: "gcpemu-x-ext", Subnet: "172.25.0.0/16", Gateway: "172.25.0.1"}

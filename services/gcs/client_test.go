@@ -17,8 +17,8 @@ import (
 	"google.golang.org/api/googleapi"
 	"google.golang.org/api/iterator"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/services/gcs"
+	"groundfog.dev/emutest"
+	"groundfog.dev/services/gcs"
 )
 
 func randBytes(n int, seed int64) []byte {

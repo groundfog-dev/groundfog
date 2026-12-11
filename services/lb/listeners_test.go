@@ -11,7 +11,7 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/services/lb"
+	"groundfog.dev/services/lb"
 )
 
 // TestLoopbackInUse: when another process (a second Instance, whose rules

@@ -10,9 +10,9 @@ import (
 
 	mdns "github.com/miekg/dns"
 
-	"github.com/linuxuser586/gcpemu/internal/clock"
-	"github.com/linuxuser586/gcpemu/internal/frontend"
-	"github.com/linuxuser586/gcpemu/internal/reqlog"
+	"groundfog.dev/internal/clock"
+	"groundfog.dev/internal/frontend"
+	"groundfog.dev/internal/reqlog"
 )
 
 // Authoritative data plane (FR-DNS-003/004). Public zones are served to

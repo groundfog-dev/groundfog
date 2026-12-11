@@ -10,9 +10,9 @@ import (
 
 	computev1 "google.golang.org/api/compute/v1"
 
-	"github.com/linuxuser586/gcpemu/internal/apierr"
-	"github.com/linuxuser586/gcpemu/internal/locations"
-	"github.com/linuxuser586/gcpemu/internal/store"
+	"groundfog.dev/internal/apierr"
+	"groundfog.dev/internal/locations"
+	"groundfog.dev/internal/store"
 )
 
 // VPC networks (auto and custom mode). Auto-mode networks get one

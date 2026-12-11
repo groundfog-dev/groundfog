@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/linuxuser586/gcpemu/internal/emu"
+	"groundfog.dev/internal/emu"
 )
 
 // waitConditionState is one Wait condition in the body of /_emu/v1/conditions.

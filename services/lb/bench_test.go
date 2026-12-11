@@ -16,8 +16,8 @@ import (
 	computev1 "google.golang.org/api/compute/v1"
 	"google.golang.org/api/option"
 
-	"github.com/linuxuser586/gcpemu/emutest"
-	"github.com/linuxuser586/gcpemu/services/lb"
+	"groundfog.dev/emutest"
+	"groundfog.dev/services/lb"
 )
 
 // Performance targets (Section 8.1): NFR-PERF-007 cache-hit added latency
