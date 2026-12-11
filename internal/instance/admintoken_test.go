@@ -162,14 +162,17 @@ func TestAdminToken(t *testing.T) {
 		}
 	})
 
+	// A Google front end never serves the Admin API, even to a request
+	// that carries the Admin token: it is the API gateway port's alone
+	// (ADR 0101).
 	t.Run("Google front end", func(t *testing.T) {
 		_, port, _ := net.SplitHostPort(in.Env.Endpoints.Get(frontend.Endpoint))
 		c := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: in.Env.CA.Pool()}}}
 		fe := "https://127.0.0.1:" + port + "/_emu/v1/info"
-		if resp, body := call(t, c, "GET", fe, nil); resp.StatusCode != 401 {
+		if resp, body := call(t, c, "GET", fe, nil); resp.StatusCode != 404 {
 			t.Errorf("without token: %d %s", resp.StatusCode, body)
 		}
-		if resp, body := call(t, c, "GET", fe, header); resp.StatusCode != 200 {
+		if resp, body := call(t, c, "GET", fe, header); resp.StatusCode != 404 {
 			t.Errorf("with token: %d %s", resp.StatusCode, body)
 		}
 	})

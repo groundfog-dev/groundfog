@@ -518,8 +518,10 @@ func (g *Gateway) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// PathHost, like every Host mode hostname, serves only public APIs, so
-	// never the Admin API or the Web console (#890).
-	if p := r.URL.Path; hostOnly(r.Host) == PathHost &&
+	// never the Admin API or the Web console (#890). Nor does a Google
+	// front end, whatever Host its client sent: they are the API gateway
+	// port's alone, and a Workload caller must not reach them (ADR 0101).
+	if p := r.URL.Path; (hostOnly(r.Host) == PathHost || viaFrontend(r)) &&
 		(p == "/_emu" || strings.HasPrefix(p, "/_emu/") || p == "/console" || strings.HasPrefix(p, "/console/")) {
 		apierr.Write(w, apierr.NotFound("Not Found"))
 		return
