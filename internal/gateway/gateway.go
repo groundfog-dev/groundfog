@@ -475,6 +475,7 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	markFrontend(r)
+	g.sandboxConsoleOrigin(w, r)
 	// Cookies are the Web console's and any proxy's in front of it, never
 	// a public API's credential: only the Admin token guard reads them, so
 	// they go no further, least of all to a forwarded backend (#888).
@@ -494,6 +495,25 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		g.serve(w, r)
 	}
+}
+
+// sandboxConsoleOrigin keeps whatever the API gateway's port serves on the
+// Web console's origin from running there as active content: an object a
+// Workload caller or a LAN peer uploaded as text/html would otherwise run
+// with the console's rights, and could call the Admin API as a same-origin
+// request (ADR 0101). On GCP storage.googleapis.com is an origin of its
+// own, so a request through a Google front end or to a Host mode hostname
+// keeps GCP's headers, as do the console and the Admin API themselves,
+// and gRPC, which no browser renders.
+func (g *Gateway) sandboxConsoleOrigin(w http.ResponseWriter, r *http.Request) {
+	p := r.URL.Path
+	if isGRPC(r) || viaFrontend(r) || g.publicHost(r.Host) ||
+		p == "/_emu" || strings.HasPrefix(p, "/_emu/") || p == "/console" || strings.HasPrefix(p, "/console/") {
+		return
+	}
+	h := w.Header()
+	h.Set("Content-Security-Policy", "sandbox")
+	h.Set("X-Content-Type-Options", "nosniff")
 }
 
 // serve dispatches gRPC, host-mode and path-routed requests.
