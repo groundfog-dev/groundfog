@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -74,7 +75,8 @@ func TestWriteSeedFile(t *testing.T) {
 	if b, _ := os.ReadFile(filepath.Join(dir, "keys", "sa.json")); string(b) != "k2" {
 		t.Errorf("keys/sa.json = %q, want k2", b)
 	}
-	if st, _ := os.Stat(filepath.Join(dir, "keys", "sa.json")); st.Mode().Perm() != 0o600 {
+	// Windows does not enforce file modes (ADR 0008).
+	if st, _ := os.Stat(filepath.Join(dir, "keys", "sa.json")); runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 {
 		t.Errorf("mode %v, want 0600", st.Mode().Perm())
 	}
 	for _, name := range []string{secret, "../secret.txt", "link.txt"} {
