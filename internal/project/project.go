@@ -25,9 +25,11 @@ func ValidID(id string) bool {
 	return false
 }
 
-// Number derives a stable 12-digit project number from the ID.
+// Number derives a stable 12-digit project number from the ID. The salt
+// keeps the project's former name, gcpemu: changing it would change every
+// project number in saved state, seeds and tests (ADR 0104).
 func Number(id string) int64 {
-	h := sha256.Sum256([]byte("groundfog-project:" + id))
+	h := sha256.Sum256([]byte("gcpemu-project:" + id))
 	n := binary.BigEndian.Uint64(h[:8]) % 900_000_000_000
 	return int64(n) + 100_000_000_000
 }

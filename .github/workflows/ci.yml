@@ -811,14 +811,30 @@ jobs:
       # NFR-SEC-005: the action from this checkout against the real latest
       # release, with signature verification on. Until the first Signed
       # release ships this takes the "unsigned release" warning branch.
+      # setup-groundfog installs groundfog releases only (ADR 0104), so
+      # while the latest release is still gcpemu's v0.19.2 this is skipped;
+      # it runs again once v0.20.0 is out.
+      - name: Is the latest release a groundfog one
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -q '^groundfog-'; then
+            echo "groundfog=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::the latest release has no groundfog binaries; skipping the real-release check (ADR 0104)"
+            echo "groundfog=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: ./setup-groundfog
+        if: steps.latest.outputs.groundfog == 'true'
         id: release
         with:
           version: latest
           instance: release
           services: pubsub
           artifact-name: groundfog-selftest-release-${{ runner.arch }}
-      - run: test -n "${{ steps.release.outputs.version }}" && test "$GROUNDFOG_INSTANCE" = release
+      - if: steps.latest.outputs.groundfog == 'true'
+        run: test -n "${{ steps.release.outputs.version }}" && test "$GROUNDFOG_INSTANCE" = release
       - uses: ./.github/actions/disk-report
         if: always()
         continue-on-error: true

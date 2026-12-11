@@ -19,16 +19,17 @@ func TestLegacyCandidates(t *testing.T) {
 		{"linux", nil, []string{"/home/u/.local/state/gcpemu", "/home/u/.config/gcpemu", "/sys/class/net/gcpemu-dns*"}},
 		{"linux", map[string]string{"XDG_STATE_HOME": "/s"}, []string{"/s/gcpemu", "/home/u/.config/gcpemu", "/sys/class/net/gcpemu-dns*"}},
 		{"darwin", nil, []string{"/home/u/.local/state/gcpemu", "/home/u/.config/gcpemu", "/Library/LaunchDaemons/io.github.linuxuser586.gcpemu.loopback.plist"}},
-		{"windows", map[string]string{"LOCALAPPDATA": "/l"}, []string{"/l/gcpemu", "/home/u/.config/gcpemu"}},
+		{"windows", map[string]string{"LOCALAPPDATA": filepath.FromSlash("/l")}, []string{"/l/gcpemu", "/home/u/.config/gcpemu"}},
 	}
 	for _, c := range cases {
+		// Compared in slash form: on a Windows host the joined paths use
+		// backslashes while the fixed Linux and macOS paths don't.
 		got := legacyCandidates(c.goos, home, cfg, env(c.env))
-		want := make([]string, len(c.want))
-		for i, w := range c.want {
-			want[i] = filepath.FromSlash(w)
+		for i := range got {
+			got[i] = filepath.ToSlash(got[i])
 		}
-		if !slices.Equal(got, want) {
-			t.Errorf("%s %v: got %q, want %q", c.goos, c.env, got, want)
+		if !slices.Equal(got, c.want) {
+			t.Errorf("%s %v: got %q, want %q", c.goos, c.env, got, c.want)
 		}
 	}
 }
