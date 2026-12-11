@@ -654,7 +654,7 @@ In CI the emulator must start in one step, need no cloud credentials, and leave 
 
 | ID | Requirement | Pri |
 | --- | --- | --- |
-| FR-CI-001 | A first-party GitHub Action (`groundfog/setup-groundfog`) downloads and verifies the binary for the runner's OS/arch, caches it and container images (keyed by release), starts the emulator detached with given `services`, `seed` and `config`, waits for readiness and exports env vars to `$GITHUB_ENV`. | M |
+| FR-CI-001 | A first-party GitHub Action (`groundfog-dev/setup-groundfog`) downloads and verifies the binary for the runner's OS/arch, caches it and container images (keyed by release), starts the emulator detached with given `services`, `seed` and `config`, waits for readiness and exports env vars to `$GITHUB_ENV`. | M |
 | FR-CI-002 | The action's post step collects `groundfog logs`, the request log, resource dump and kubeconfig into a workflow artifact on failure. | M |
 | FR-CI-003 | `CI=true` defaults to `--ephemeral`, `--log-format json`, `--lro-latency instant`, disables the web console unless --console is passed, and fails fast (non-zero exit within the wait timeout) if any requested service cannot start, with the reason on stderr. | M |
 | FR-CI-004 | Runs on GitHub-hosted `ubuntu-24.04` and `ubuntu-24.04-arm` with the preinstalled Docker; no `sudo` needed for non-GKE services. | M |
@@ -668,7 +668,7 @@ In CI the emulator must start in one step, need no cloud credentials, and leave 
 Illustrative workflow:
 
 ```yaml
-- uses: groundfog/setup-groundfog@v1
+- uses: groundfog-dev/setup-groundfog@v0
   with:
     services: gke,lb,cdn,dns,ar,gcs,pubsub,sql,iam,nat
     seed: test/emu-seed.yaml

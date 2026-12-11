@@ -61,8 +61,6 @@ jobs:
               - go.sum
               - console/package.json
               - console/pnpm-lock.yaml
-              - setup-groundfog/package.json
-              - setup-groundfog/package-lock.json
               - .trivyignore.yaml
               - .licence-exceptions.json
               - .github/install-trivy.sh
@@ -175,7 +173,6 @@ jobs:
         run: |
           go mod download
           pnpm --dir console install --frozen-lockfile
-          npm --prefix setup-groundfog ci
       - uses: ./.github/actions/trivy
       - run: just licence-check
 
@@ -738,8 +735,10 @@ jobs:
         with:
           label: end
 
-  # FR-CI-001/002: the setup-groundfog action, with this commit's binary
-  # served as release v0.0.0-selftest.
+  # FR-CI-001/002: the setup-groundfog action (groundfog-dev/setup-groundfog,
+  # pinned by SHA), with this commit's binary served as release
+  # v0.0.0-selftest. The action's own unit tests and dist/ check run in its
+  # repository.
   action:
     needs: changes
     if: needs.changes.outputs.code == 'true'
@@ -760,16 +759,6 @@ jobs:
           label: start
       - uses: ./.github/actions/setup-go
       # The action runs on the node24 runtime (action.yml); test on the same.
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-      - name: Unit tests; dist/ matches the sources
-        working-directory: setup-groundfog
-        run: |
-          npm ci
-          npm test
-          npm run build
-          git diff --exit-code dist/ || { echo "::error::setup-groundfog/dist is stale: run 'just action' and commit it"; exit 1; }
       - name: Serve this commit as a release
         run: |
           rel="$RUNNER_TEMP/rel/v0.0.0-selftest"
@@ -778,7 +767,7 @@ jobs:
             -o "$rel/groundfog-linux-$(go env GOARCH)" ./cmd/groundfog
           (cd "$rel" && sha256sum groundfog-* > SHA256SUMS)
           nohup python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/rel" >/dev/null 2>&1 &
-      - uses: ./setup-groundfog
+      - uses: groundfog-dev/setup-groundfog@e810c92bdf579fc61a99149cf9fe3c4f71d96d23 # v0.1.0
         id: emu
         with:
           version: v0.0.0-selftest
@@ -786,12 +775,12 @@ jobs:
           verify-signature: false # the local mirror has no Sigstore bundle
           cache: false # #340: a new binary every commit can only miss
           services: gcs,pubsub,sql
-          seed: setup-groundfog/test/seed.yaml
-          config: setup-groundfog/test/groundfog.yaml
+          seed: .github/action-selftest/seed.yaml
+          config: .github/action-selftest/groundfog.yaml
           diagnostics: always
           artifact-name: groundfog-selftest-${{ runner.arch }}
       - name: Environment, seed and config reach the instance
-        run: setup-groundfog/test/check.sh
+        run: .github/action-selftest/check.sh
         env:
           EXPECT_BIN: ${{ steps.emu.outputs.bin }}
       - name: Outputs
@@ -800,7 +789,7 @@ jobs:
           test -n "${{ steps.emu.outputs.gateway }}"
       # A second instance from a local binary. Its post step must find this
       # job successful and upload nothing (checked by action-artifacts).
-      - uses: ./setup-groundfog
+      - uses: groundfog-dev/setup-groundfog@e810c92bdf579fc61a99149cf9fe3c4f71d96d23 # v0.1.0
         with:
           binary: ${{ steps.emu.outputs.bin }}
           instance: second
@@ -825,7 +814,7 @@ jobs:
             echo "::notice::the latest release has no groundfog binaries; skipping the real-release check (ADR 0104)"
             echo "groundfog=false" >> "$GITHUB_OUTPUT"
           fi
-      - uses: ./setup-groundfog
+      - uses: groundfog-dev/setup-groundfog@e810c92bdf579fc61a99149cf9fe3c4f71d96d23 # v0.1.0
         if: steps.latest.outputs.groundfog == 'true'
         id: release
         with:
@@ -949,7 +938,7 @@ jobs:
             -o "$rel/groundfog-darwin-$(go env GOARCH)" ./cmd/groundfog
           (cd "$rel" && shasum -a 256 groundfog-* > SHA256SUMS)
           nohup python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/rel" >/dev/null 2>&1 &
-      - uses: ./setup-groundfog
+      - uses: groundfog-dev/setup-groundfog@e810c92bdf579fc61a99149cf9fe3c4f71d96d23 # v0.1.0
         if: runner.os == 'macOS'
         id: emu
         with:
@@ -958,12 +947,12 @@ jobs:
           verify-signature: false # the local mirror has no Sigstore bundle
           cache: false # #340: a new binary every commit can only miss
           services: gcs,pubsub
-          seed: setup-groundfog/test/seed-in-process.yaml
-          config: setup-groundfog/test/groundfog.yaml
+          seed: .github/action-selftest/seed-in-process.yaml
+          config: .github/action-selftest/groundfog.yaml
           artifact-name: groundfog-macos-selftest-${{ runner.arch }}
       - name: Environment, seed and config reach the instance
         if: runner.os == 'macOS'
-        run: setup-groundfog/test/check.sh
+        run: .github/action-selftest/check.sh
         env:
           EXPECT_BIN: ${{ steps.emu.outputs.bin }}
           EXPECT_SQL: "0"

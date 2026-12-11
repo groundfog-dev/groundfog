@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Self-test of setup-groundfog (.github/workflows/ci.yml, jobs "action" and
-# "platforms"): the exported environment reaches a running, seeded and
-# configured instance.
+# Self-test of the setup-groundfog action (groundfog-dev/setup-groundfog),
+# run by .github/workflows/ci.yml (jobs "action" and "platforms") against
+# this commit's binary: the exported environment reaches a running, seeded
+# and configured instance. The action's repository has its own copy.
 # EXPECT_SQL=0 skips Cloud SQL, for runners without Docker (macOS): psql
 # reaches the instance over docker --network=host, which only Linux routes.
 set -euo pipefail

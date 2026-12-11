@@ -193,12 +193,6 @@
       "groupName": "console packages"
     },
     {
-      "description": "setup-groundfog packages: patch and minor updates in one PR.",
-      "matchFileNames": ["setup-groundfog/**"],
-      "matchUpdateTypes": ["minor", "patch", "digest"],
-      "groupName": "setup-groundfog packages"
-    },
-    {
       "description": "The compat suite's Maven POM: patch and minor updates in one PR.",
       "matchManagers": ["maven"],
       "matchUpdateTypes": ["minor", "patch", "digest"],
@@ -239,14 +233,6 @@
       "matchFileNames": ["console/package.json"],
       "matchPackageNames": ["typescript"],
       "allowedVersions": "<7"
-    },
-    {
-      "description": "#904: setup-groundfog runs on the node24 action runtime, the newest the runner accepts. Renovate does not manage runs.using in setup-groundfog/action.yml, so this holds the Node 24 that CI tests the action on.",
-      "matchManagers": ["github-actions"],
-      "matchFileNames": [".github/workflows/ci.yml"],
-      "matchDepNames": ["node"],
-      "matchCurrentValue": "/^24(\\.|$)/",
-      "allowedVersions": "<25"
     },
     {
       "description": "Checksum-pinned tools are report only: a new version is listed on the Dependency Dashboard and never opens a PR by itself, because its per-platform sha256 table must be recomputed by hand.",

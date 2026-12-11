@@ -98,12 +98,6 @@ func runDoctor([]string) error {
 		}
 	}
 
-	if have, err := output("", "npm", "--version"); err != nil {
-		warn("npm: not found (just action); it comes with Node.js")
-	} else {
-		ok("npm " + have)
-	}
-
 	if _, err := exec.LookPath("tofu"); err != nil {
 		warn("tofu: not found (just tofu, e2e); install: https://opentofu.org/docs/intro/install/")
 	} else {
