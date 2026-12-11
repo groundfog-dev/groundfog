@@ -3,6 +3,8 @@ package transcode
 import (
 	"strings"
 	"testing"
+
+	"google.golang.org/protobuf/types/descriptorpb"
 )
 
 func TestPathTemplate(t *testing.T) {
@@ -36,6 +38,25 @@ func TestPathTemplate(t *testing.T) {
 		}
 		if ok && strings.Join(got, ";") != c.want {
 			t.Errorf("%s ~ %s: vars = %v, want %s", c.tmpl, c.path, got, c.want)
+		}
+	}
+}
+
+// TestParseValueEnumNumber: an enum given by number parses as an int32, and
+// one past the int32 range is an error rather than a number cut to 32 bits
+// (4294967297 would become 1).
+func TestParseValueEnumNumber(t *testing.T) {
+	m := (&descriptorpb.FieldDescriptorProto{}).ProtoReflect()
+	fd := m.Descriptor().Fields().ByName("type")
+	if v, err := parseValue(m, fd, "TYPE_STRING"); err != nil || v.Enum() != 9 {
+		t.Errorf("by name = %v, %v; want 9", v, err)
+	}
+	if v, err := parseValue(m, fd, "9"); err != nil || v.Enum() != 9 {
+		t.Errorf("by number = %v, %v; want 9", v, err)
+	}
+	for _, s := range []string{"4294967297", "-2147483649", "nine"} {
+		if v, err := parseValue(m, fd, s); err == nil {
+			t.Errorf("parseValue(%q) = %v; want an error", s, v)
 		}
 	}
 }

@@ -93,3 +93,38 @@ func TestDecodeOldTokens(t *testing.T) {
 		}
 	}
 }
+
+// TestParseSize: a page_size query parameter parses as an int32; an empty
+// one is 0, and anything else that isn't a decimal int32, including a value
+// past the int32 range, is INVALID_ARGUMENT with GCP's message instead of
+// wrapping around.
+func TestParseSize(t *testing.T) {
+	for _, tc := range []struct {
+		in   string
+		want int32
+		err  bool
+	}{
+		{"", 0, false},
+		{"0", 0, false},
+		{"25", 25, false},
+		{"-1", -1, false},
+		{"2147483647", 2147483647, false},
+		{"2147483648", 0, true},
+		{"4294967297", 0, true}, // int32() of this would be 1
+		{"-2147483649", 0, true},
+		{"ten", 0, true},
+		{"1.5", 0, true},
+	} {
+		got, err := ParseSize(tc.in)
+		if tc.err {
+			want := "Invalid value at 'page_size' (TYPE_INT32), " + strconv.Quote(tc.in)
+			if e := apierr.From(err); err == nil || e.Code != codes.InvalidArgument || e.Message != want {
+				t.Errorf("ParseSize(%q) = %d, %v; want INVALID_ARGUMENT %q", tc.in, got, err, want)
+			}
+			continue
+		}
+		if err != nil || got != tc.want {
+			t.Errorf("ParseSize(%q) = %d, %v; want %d", tc.in, got, err, tc.want)
+		}
+	}
+}

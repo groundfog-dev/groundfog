@@ -38,28 +38,45 @@ func newBlobStore(dir string) (*blobStore, error) {
 	return &blobStore{dir: dir}, nil
 }
 
-// path returns the file path of a sha256 digest ("sha256:<hex>").
-func (b *blobStore) path(digest string) string {
-	h := strings.TrimPrefix(digest, "sha256:")
-	if len(h) < 2 {
-		h = "00" + h
+// path returns the file path of a sha256 digest ("sha256:<hex>"). It
+// refuses any other string, so no digest can name a file outside blobs/.
+func (b *blobStore) path(digest string) (string, error) {
+	if _, err := parseDigest(digest); err != nil {
+		return "", err
 	}
-	return filepath.Join(b.dir, "blobs", "sha256", h[:2], h)
+	h := digest[len("sha256:"):]
+	return filepath.Join(b.dir, "blobs", "sha256", h[:2], h), nil
 }
 
 func (b *blobStore) uploadPath(id string) string { return filepath.Join(b.dir, "uploads", id) }
 
 // has reports whether a blob file exists.
 func (b *blobStore) has(digest string) bool {
-	_, err := os.Stat(b.path(digest))
+	p, err := b.path(digest)
+	if err != nil {
+		return false
+	}
+	_, err = os.Stat(p)
 	return err == nil
 }
 
 // open opens a blob for reading.
-func (b *blobStore) open(digest string) (*os.File, error) { return os.Open(b.path(digest)) }
+func (b *blobStore) open(digest string) (*os.File, error) {
+	p, err := b.path(digest)
+	if err != nil {
+		return nil, err
+	}
+	return os.Open(p)
+}
 
 // read returns a whole (small) blob.
-func (b *blobStore) read(digest string) ([]byte, error) { return os.ReadFile(b.path(digest)) }
+func (b *blobStore) read(digest string) ([]byte, error) {
+	p, err := b.path(digest)
+	if err != nil {
+		return nil, err
+	}
+	return os.ReadFile(p)
+}
 
 // put stores r's content, verifying it against want ("" = accept any) and
 // returns its digest and size.
@@ -90,7 +107,10 @@ func (b *blobStore) put(r io.Reader, want string) (string, int64, error) {
 
 // install renames a verified temp file into place.
 func (b *blobStore) install(tmp, digest string) error {
-	dst := b.path(digest)
+	dst, err := b.path(digest)
+	if err != nil {
+		return err
+	}
 	if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
 		return err
 	}
@@ -131,7 +151,9 @@ func (b *blobStore) commitUpload(id, want string) (int64, error) {
 
 // remove deletes a blob file.
 func (b *blobStore) remove(digest string) {
-	_ = os.Remove(b.path(digest))
+	if p, err := b.path(digest); err == nil {
+		_ = os.Remove(p)
+	}
 }
 
 // reset deletes every blob and upload.
