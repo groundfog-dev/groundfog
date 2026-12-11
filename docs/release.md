@@ -306,3 +306,24 @@ an issue for that runtime.
 ### What stays manual
 
 Installing the runtimes, and committing the README's runtime table.
+
+## Security advisories
+
+A fix for a draft security advisory is made in the advisory's temporary private fork, never on
+`origin`. A pushed branch, issue or pull request would disclose a working exploit before a release
+fixes it. CI doesn't run on those forks, so the steps below stand in for it:
+
+1. Fix each advisory in its own fork's pull request, with commits signed off as the `dco` job
+   requires. Leave ADR numbers for the fixes unused on `main` until they merge.
+2. Merge every fix branch going into the release onto current `main` in a local worktree. Check
+   that they merge cleanly, then run `go build ./...`, `go vet ./...` and `go test ./...` there.
+3. Run the Pre-release host checks on macOS and Windows from that same merge, before anything
+   reaches `main`. Once the fixes merge, they are public until the release ships, so only the
+   tag should be left to do.
+4. Click "Merge pull request(s)" on each advisory's page. The advisory page can't show `ci-ok`
+   for a fork's pull request, so an admin bypasses it. Record the bypass in the release PR.
+5. Wait for `main`'s CI to pass. A failure is fixed in a public pull request, since the fixes
+   are public by then.
+6. Commit `docs/releases/vX.Y.Z.md` with a Security section that links each advisory, then tag.
+7. Once the release is published, publish each advisory, then close the code scanning alerts
+   that the fixes resolve.
