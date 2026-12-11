@@ -316,7 +316,9 @@ fixes it. CI doesn't run on those forks, so the steps below stand in for it:
 1. Fix each advisory in its own fork's pull request, with commits signed off as the `dco` job
    requires. Leave ADR numbers for the fixes unused on `main` until they merge.
 2. Merge every fix branch going into the release onto current `main` in a local worktree. Check
-   that they merge cleanly, then run `go build ./...`, `go vet ./...` and `go test ./...` there.
+   that they merge cleanly, then run `go build ./...`, `go vet ./...` and `just test` there. CI
+   would also run the changed packages' tests on macOS and Windows, so run `go test` for those
+   packages on both hosts too.
 3. Run the Pre-release host checks on macOS and Windows from that same merge, before anything
    reaches `main`. Once the fixes merge, they are public until the release ships, so only the
    tag should be left to do.
