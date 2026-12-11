@@ -153,13 +153,11 @@ identity, and get no further pushes.
 site's root page and 404 page serve its `go-import` tag (#1298). The `site` workflow
 (`.github/workflows/site.yml`) deploys `site/` to GitHub Pages at each release tag that is not a
 prerelease, then checks `groundfog.dev/?go-get=1` and a missing page for the tag. It runs only
-when the repository is owned by `groundfog-dev`: the domain is verified at that organization, and
-GitHub lets only the verifying owner's repositories publish to it, so a tag on
-`linuxuser586/gcpemu` skips the site.
+when the repository is owned by `groundfog-dev`: the domain is verified at that organization
+(`groundfog-dev` → Settings → Pages), and GitHub lets only the verifying owner's repositories
+publish to it, so a fork's tags skip the site.
 
-Before the transfer, verify `groundfog.dev` at the organization (`groundfog-dev` → Settings →
-Pages → Add a domain). Set up the rest once the repository is `groundfog-dev/groundfog`, before
-the first groundfog release:
+Set up once, before the first groundfog release:
 
 1. DNS for the apex `groundfog.dev`: `A` records to `185.199.108.153`, `185.199.109.153`,
    `185.199.110.153` and `185.199.111.153`, and `AAAA` records to `2606:50c0:8000::153`,
