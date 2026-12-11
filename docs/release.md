@@ -16,7 +16,9 @@ and release under the next patch tag.
 ## Release notes
 
 The release lists the merged pull requests on its own. For a release that users need to act on,
-commit `docs/releases/vX.Y.Z.md` before tagging: the workflow puts it above that list.
+commit `docs/releases/vX.Y.Z.md` before tagging: the workflow puts it above that list. Start it
+from [`docs/releases/TEMPLATE.md`](releases/TEMPLATE.md), which ends with the trademark notice
+every release's notes carry.
 
 ## Image readiness check
 

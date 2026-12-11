@@ -1,4 +1,4 @@
-# GCP Local Emulator — Software Requirements Specification
+# groundfog — Software Requirements Specification
 
 Oct 7, 2026 · @Barry
 

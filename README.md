@@ -2,7 +2,7 @@
 
 A single Go binary that emulates a subset of Google Cloud's Products on a workstation or in CI, so the
 same OpenTofu modules, client SDKs and application code that target GCP run unmodified
-except for Endpoint overrides. See [the SRS](GCP%20Local%20Emulator%20Software.md).
+except for Endpoint overrides. See [the SRS](docs/srs.md).
 
 ## Status
 
@@ -2058,3 +2058,6 @@ go test ./internal/apidef         # TestDrift: the pin and the Go modules must a
 Annotations a real API doesn't enforce go in the `relax` lists of `apis.yaml`, each with its reason.
 
 Licensed under Apache-2.0.
+
+Not affiliated with or endorsed by Google LLC. Google Cloud, GCP, GKE, BigQuery and related marks
+are trademarks of Google LLC. Kubernetes is a registered trademark of The Linux Foundation.
