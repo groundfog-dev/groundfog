@@ -344,6 +344,12 @@ func TestLoadBalancerEndToEnd(t *testing.T) {
 	if resp.StatusCode != 302 || resp.Header.Get("Location") != "https://app.example.test:8080/new?x=1" {
 		t.Fatalf("redirect: %d %q", resp.StatusCode, resp.Header.Get("Location"))
 	}
+	// The redirect page's link escapes the URL, so markup in a request
+	// can't land in it as HTML (code scanning alert #38).
+	resp, body = get(t, cl, base+`/old?q="><script>x</script>`)
+	if resp.StatusCode != 302 || strings.Contains(body, "<script>") || !strings.Contains(body, `?q=&#34;&gt;&lt;script&gt;`) {
+		t.Fatalf("redirect page: %d %q", resp.StatusCode, body)
+	}
 
 	// SSL policy: TLS 1.1 is refused.
 	old := &tls.Config{ServerName: "app.example.test", RootCAs: e.inst.Internal().Env.CA.Pool(), MaxVersion: tls.VersionTLS11, MinVersion: tls.VersionTLS10}

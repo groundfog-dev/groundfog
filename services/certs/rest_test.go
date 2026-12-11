@@ -172,3 +172,20 @@ func parse(t *testing.T, p string) *x509.Certificate {
 	}
 	return c
 }
+
+// TestRESTPageSizeOutOfRange: a pageSize past the int32 range is
+// INVALID_ARGUMENT on both list paths, not a size cut to 32 bits
+// (4294967297 would become 1).
+func TestRESTPageSizeOutOfRange(t *testing.T) {
+	e := start(t)
+	for _, p := range []string{
+		"/certificatemanager/v1/projects/" + testProject + "/locations?pageSize=4294967297",
+		cmBase + "/certificates?pageSize=4294967297",
+	} {
+		var errResp map[string]any
+		if code := e.rest("GET", p, nil, &errResp); code != http.StatusBadRequest ||
+			!strings.Contains(errResp["error"].(map[string]any)["message"].(string), "TYPE_INT32") {
+			t.Errorf("GET %s = %d %v", p, code, errResp)
+		}
+	}
+}

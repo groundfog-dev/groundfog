@@ -6,6 +6,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"errors"
+	"html"
 	"math/rand/v2"
 	"net"
 	"net/http"
@@ -192,7 +193,7 @@ func (d *dataplane) serve(cfg *config, fe *frontend, w *respWriter, r *http.Requ
 		w.Header().Set("Content-Type", "text/html; charset=UTF-8")
 		w.WriteHeader(res.Redirect.Code)
 		if r.Method != http.MethodHead {
-			_, _ = w.Write([]byte("<HTML><HEAD><meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<TITLE>Redirect</TITLE></HEAD><BODY>\n<A HREF=\"" + res.Redirect.Location + "\">here</A>.\r\n</BODY></HTML>\r\n"))
+			_, _ = w.Write([]byte("<HTML><HEAD><meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<TITLE>Redirect</TITLE></HEAD><BODY>\n<A HREF=\"" + html.EscapeString(res.Redirect.Location) + "\">here</A>.\r\n</BODY></HTML>\r\n"))
 		}
 		return
 	}

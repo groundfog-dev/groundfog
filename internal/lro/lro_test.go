@@ -141,7 +141,8 @@ func TestServeREST(t *testing.T) {
 	op, _ := m.Run(context.Background(), "projects/p/locations/l", nil, resp("ok"))
 	call := func(method, path string) (int, map[string]any, bool) {
 		rec := httptest.NewRecorder()
-		ok := m.ServeREST(rec, httptest.NewRequest(method, "/v1/"+path, nil), path)
+		p, _, _ := strings.Cut(path, "?")
+		ok := m.ServeREST(rec, httptest.NewRequest(method, "/v1/"+path, nil), p)
 		var out map[string]any
 		_ = json.Unmarshal(rec.Body.Bytes(), &out)
 		return rec.Code, out, ok
@@ -151,6 +152,10 @@ func TestServeREST(t *testing.T) {
 	}
 	if code, out, _ := call("GET", "projects/p/locations/l/operations"); code != 200 || len(out["operations"].([]any)) != 1 {
 		t.Fatalf("list = %d %v", code, out)
+	}
+	// 4294967297 would wrap to 1 if cut to 32 bits.
+	if code, out, _ := call("GET", "projects/p/locations/l/operations?pageSize=4294967297"); code != 400 || out["error"] == nil {
+		t.Fatalf("list with out-of-range pageSize = %d %v", code, out)
 	}
 	if code, _, _ := call("POST", op.Name+":wait"); code != 200 {
 		t.Fatalf("wait = %d", code)

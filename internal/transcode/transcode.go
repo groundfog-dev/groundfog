@@ -326,7 +326,7 @@ func parseValue(m protoreflect.Message, fd protoreflect.FieldDescriptor, s strin
 		if ev := fd.Enum().Values().ByName(protoreflect.Name(s)); ev != nil {
 			return protoreflect.ValueOfEnum(ev.Number()), nil
 		}
-		n, err := strconv.Atoi(s)
+		n, err := strconv.ParseInt(s, 10, 32)
 		return protoreflect.ValueOfEnum(protoreflect.EnumNumber(n)), err
 	case protoreflect.MessageKind:
 		var msg proto.Message

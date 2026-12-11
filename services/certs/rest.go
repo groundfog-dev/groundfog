@@ -5,7 +5,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 
 	"google.golang.org/grpc/codes"
@@ -13,6 +12,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"github.com/linuxuser586/gcpemu/internal/listpage"
 )
 
 // REST surfaces (v1) of both APIs, mounted on the gateway at
@@ -68,8 +68,12 @@ func (s *Service) serveREST(w http.ResponseWriter, r *http.Request, api, path st
 	}
 	// Locations.
 	if len(segs) == 3 && segs[2] == "locations" && r.Method == http.MethodGet {
-		size, _ := strconv.Atoi(q.Get("pageSize"))
-		resp, err := s.listLocations(ctx, api, segs[1], int32(size), q.Get("pageToken"))
+		size, err := listpage.ParseSize(q.Get("pageSize"))
+		if err != nil {
+			apierr.Write(w, err)
+			return
+		}
+		resp, err := s.listLocations(ctx, api, segs[1], size, q.Get("pageToken"))
 		writeProto(w, resp, err)
 		return
 	}
@@ -97,12 +101,12 @@ func (s *Service) serveREST(w http.ResponseWriter, r *http.Request, api, path st
 		parent := strings.Join(segs[:len(segs)-1], "/")
 		switch r.Method {
 		case http.MethodGet:
-			size, err := strconv.Atoi(q.Get("pageSize"))
-			if err != nil && q.Get("pageSize") != "" {
-				apierr.Write(w, apierr.InvalidArgument("Invalid value at 'page_size' (TYPE_INT32), %q", q.Get("pageSize")))
+			size, err := listpage.ParseSize(q.Get("pageSize"))
+			if err != nil {
+				apierr.Write(w, err)
 				return
 			}
-			res, err := s.list(ctx, k, parent, int32(size), q.Get("pageToken"), q.Get("filter"), q.Get("orderBy"))
+			res, err := s.list(ctx, k, parent, size, q.Get("pageToken"), q.Get("filter"), q.Get("orderBy"))
 			if err != nil {
 				apierr.Write(w, err)
 				return

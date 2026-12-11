@@ -72,3 +72,17 @@ func DecodeOffset(token string) (int, error) {
 }
 
 func errInvalidToken() error { return apierr.InvalidArgument("Invalid page token.") }
+
+// ParseSize parses a REST page_size query parameter. An empty one is 0. A
+// value that isn't a decimal int32 is INVALID_ARGUMENT, as GCP answers,
+// rather than being cut to 32 bits.
+func ParseSize(s string) (int32, error) {
+	if s == "" {
+		return 0, nil
+	}
+	n, err := strconv.ParseInt(s, 10, 32)
+	if err != nil {
+		return 0, apierr.InvalidArgument("Invalid value at 'page_size' (TYPE_INT32), %q", s)
+	}
+	return int32(n), nil
+}

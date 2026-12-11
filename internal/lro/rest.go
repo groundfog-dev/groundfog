@@ -3,7 +3,6 @@ package lro
 import (
 	"io"
 	"net/http"
-	"strconv"
 	"strings"
 
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
@@ -13,6 +12,7 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 
 	"github.com/linuxuser586/gcpemu/internal/apierr"
+	"github.com/linuxuser586/gcpemu/internal/listpage"
 )
 
 // ServeREST serves the google.longrunning REST mappings for this service's
@@ -32,11 +32,15 @@ func (m *Manager) ServeREST(w http.ResponseWriter, r *http.Request, path string)
 	switch {
 	case n >= 2 && segs[n-1] == "operations" && r.Method == http.MethodGet:
 		q := r.URL.Query()
-		size, _ := strconv.Atoi(q.Get("pageSize"))
+		size, err := listpage.ParseSize(q.Get("pageSize"))
+		if err != nil {
+			apierr.Write(w, err)
+			return true
+		}
 		req := &longrunningpb.ListOperationsRequest{
 			Name:      strings.Join(segs[:n-1], "/"),
 			Filter:    q.Get("filter"),
-			PageSize:  int32(size),
+			PageSize:  size,
 			PageToken: q.Get("pageToken"),
 		}
 		resp, err := listOps(m.env.Store, m.service, req)
