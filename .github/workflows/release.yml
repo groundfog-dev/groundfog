@@ -200,7 +200,7 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: |
-            docker.io/linuxuser586/groundfog
+            docker.io/groundfog/groundfog
             ghcr.io/groundfog-dev/groundfog
           tags: |
             type=semver,pattern={{version}}
@@ -227,7 +227,7 @@ jobs:
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
         run: |
-          cosign sign --yes "docker.io/linuxuser586/groundfog@$DIGEST"
+          cosign sign --yes "docker.io/groundfog/groundfog@$DIGEST"
           cosign sign --yes "ghcr.io/groundfog-dev/groundfog@$DIGEST"
 
   # #862: the Conformance suite's test backend, groundfog-echo. Its binaries
@@ -314,7 +314,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: docker.io/linuxuser586/groundfog-echo
+          images: docker.io/groundfog/groundfog-echo
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
@@ -335,4 +335,4 @@ jobs:
       - name: Sign the image
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
-        run: cosign sign --yes "docker.io/linuxuser586/groundfog-echo@$DIGEST"
+        run: cosign sign --yes "docker.io/groundfog/groundfog-echo@$DIGEST"

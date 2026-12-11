@@ -135,7 +135,7 @@ func TestReleasePullsAndCaches(t *testing.T) {
 
 func TestReleaseFallsBackToDockerHub(t *testing.T) {
 	e := newEnv(t)
-	e.images.files["docker.io/linuxuser586/groundfog:1.2.3"] = fakeELF(elf.EM_X86_64, false)
+	e.images.files["docker.io/groundfog/groundfog:1.2.3"] = fakeELF(elf.EM_X86_64, false)
 	p, err := e.resolver("amd64", "v1.2.3").Binary(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -143,7 +143,7 @@ func TestReleaseFallsBackToDockerHub(t *testing.T) {
 	if p != e.cached("v1.2.3", "amd64") {
 		t.Fatalf("path = %s", p)
 	}
-	want := "ghcr.io/groundfog-dev/groundfog:1.2.3@linux/amd64,docker.io/linuxuser586/groundfog:1.2.3@linux/amd64"
+	want := "ghcr.io/groundfog-dev/groundfog:1.2.3@linux/amd64,docker.io/groundfog/groundfog:1.2.3@linux/amd64"
 	if got := strings.Join(e.images.pulls, ","); got != want {
 		t.Fatalf("pulls = %s, want %s", got, want)
 	}

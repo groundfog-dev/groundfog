@@ -1,5 +1,5 @@
 # #862: the Conformance suite's test backend, published with each release
-# as docker.io/linuxuser586/groundfog-echo. The build context is dist-echo/
+# as docker.io/groundfog/groundfog-echo. The build context is dist-echo/
 # after `just echo-dist`:
 #
 #   docker buildx build --platform linux/amd64,linux/arm64 -f cmd/groundfog-echo/Dockerfile dist-echo
