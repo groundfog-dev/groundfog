@@ -41,6 +41,7 @@
         "compat/clients_test.go",
         "compat/sdk/buildgo/main.go",
         "console/e2e/build.spec.ts",
+        "docs/dockerhub/groundfog.md",
         "docs/release.md",
         "e2e/containerized_lb_test.go",
         "internal/devtool/image.go",
