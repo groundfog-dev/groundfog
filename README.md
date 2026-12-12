@@ -1429,12 +1429,12 @@ with its own releases: `@v0` follows its latest 0.x release, and `@v0.1.0` pins 
 ### Container image
 
 Each release is also a multi-arch (amd64, arm64) distroless image, running as a non-root
-user, at `docker.io/linuxuser586/groundfog` and `ghcr.io/groundfog-dev/groundfog`. It is tagged
+user, at `docker.io/groundfog/groundfog` and `ghcr.io/groundfog-dev/groundfog`. It is tagged
 `X.Y.Z`, `X.Y`, `X` and `latest`; a prerelease gets only its exact version.
 
 ```sh
 docker run -d --name groundfog -p 4562:4562 -p 4443:4443 -p 8085:8085 \
-  -v groundfog:/data linuxuser586/groundfog:0
+  -v groundfog:/data groundfog/groundfog:0
 docker exec groundfog /groundfog status
 ```
 
@@ -1443,7 +1443,7 @@ instead of `\`:
 
 ```powershell
 docker run -d --name groundfog -p 4562:4562 -p 4443:4443 -p 8085:8085 `
-  -v groundfog:/data linuxuser586/groundfog:0
+  -v groundfog:/data groundfog/groundfog:0
 docker exec groundfog /groundfog status
 ```
 
@@ -1524,14 +1524,14 @@ socket's group:
 docker run -d --name groundfog -p 4562:4562 -p 4443:4443 -p 8085:8085 \
   -v /var/run/docker.sock:/var/run/docker.sock \
   --group-add "$(docker run --rm -v /var/run/docker.sock:/s busybox:1.38 stat -c %g /s)" \
-  linuxuser586/groundfog:0 start --ephemeral
+  groundfog/groundfog:0 start --ephemeral
 ```
 
 ```powershell
 docker run -d --name groundfog -p 4562:4562 -p 4443:4443 -p 8085:8085 `
   -v /var/run/docker.sock:/var/run/docker.sock `
   --group-add "$(docker run --rm -v /var/run/docker.sock:/s busybox:1.38 stat -c %g /s)" `
-  linuxuser586/groundfog:0 start --ephemeral
+  groundfog/groundfog:0 start --ephemeral
 ```
 
 The `--group-add` line reads the socket's group the way the runtime mounts it, so the same line
@@ -1576,14 +1576,14 @@ container and host ports:
 docker run -d --name groundfog -p 127.0.0.1:4562:4562 -p 127.0.0.1:20000-20019:20000-20019 \
   -v /var/run/docker.sock:/var/run/docker.sock \
   --group-add "$(docker run --rm -v /var/run/docker.sock:/s busybox:1.38 stat -c %g /s)" \
-  linuxuser586/groundfog:0 start --ephemeral --port-range 20000-20019
+  groundfog/groundfog:0 start --ephemeral --port-range 20000-20019
 ```
 
 ```powershell
 docker run -d --name groundfog -p 127.0.0.1:4562:4562 -p 127.0.0.1:20000-20019:20000-20019 `
   -v /var/run/docker.sock:/var/run/docker.sock `
   --group-add "$(docker run --rm -v /var/run/docker.sock:/s busybox:1.38 stat -c %g /s)" `
-  linuxuser586/groundfog:0 start --ephemeral --port-range 20000-20019
+  groundfog/groundfog:0 start --ephemeral --port-range 20000-20019
 ```
 
 A Service takes its own port when the container publishes it at the same host port
@@ -1652,7 +1652,7 @@ As a GitHub Actions service container (the job waits for the health check):
 ```yaml
 services:
   groundfog:
-    image: linuxuser586/groundfog:0
+    image: groundfog/groundfog:0
     ports: ["4562:4562", "4443:4443", "8085:8085"]
 env:
   STORAGE_EMULATOR_HOST: http://localhost:4443
@@ -1702,7 +1702,7 @@ The image is signed by digest in both registries (replace `X.Y.Z` with the versi
 ```sh
 cosign verify \
   --certificate-identity-regexp '^https://github.com/(linuxuser586/gcpemu|groundfog-dev/groundfog)/.github/workflows/release.yml@refs/tags/v' \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com docker.io/linuxuser586/groundfog:X.Y.Z
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com docker.io/groundfog/groundfog:X.Y.Z
 cosign verify \
   --certificate-identity-regexp '^https://github.com/(linuxuser586/gcpemu|groundfog-dev/groundfog)/.github/workflows/release.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com ghcr.io/groundfog-dev/groundfog:X.Y.Z

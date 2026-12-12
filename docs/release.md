@@ -51,7 +51,7 @@ just image-scan groundfog:check
 
 ## Echo image
 
-Each release also publishes `docker.io/linuxuser586/groundfog-echo`, the Conformance suite's test
+Each release also publishes `docker.io/groundfog/groundfog-echo`, the Conformance suite's test
 backend (#862), for amd64 and arm64. Its binaries are built once, in the `echo-dist` job into
 `dist-echo/`, so they aren't in the GitHub release, and it runs only once the release job has
 published. Before pushing, `echo-image-check` runs each platform's image on its own runner and
@@ -134,13 +134,13 @@ For the image (replace `X.Y.Z` with the version):
 ```sh
 cosign verify \
   --certificate-identity-regexp '^https://github.com/(linuxuser586/gcpemu|groundfog-dev/groundfog)/.github/workflows/release.yml@refs/tags/v' \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com docker.io/linuxuser586/groundfog:X.Y.Z
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com docker.io/groundfog/groundfog:X.Y.Z
 cosign verify \
   --certificate-identity-regexp '^https://github.com/(linuxuser586/gcpemu|groundfog-dev/groundfog)/.github/workflows/release.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com ghcr.io/groundfog-dev/groundfog:X.Y.Z
 cosign verify \
   --certificate-identity-regexp '^https://github.com/(linuxuser586/gcpemu|groundfog-dev/groundfog)/.github/workflows/release.yml@refs/tags/v' \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com docker.io/linuxuser586/groundfog-echo:X.Y.Z
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com docker.io/groundfog/groundfog-echo:X.Y.Z
 ```
 
 The images of releases up to v0.19.2 are `docker.io/linuxuser586/gcpemu`,

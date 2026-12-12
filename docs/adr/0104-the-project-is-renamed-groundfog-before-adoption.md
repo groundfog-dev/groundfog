@@ -8,7 +8,7 @@ Everything that carries the name changed in one pull request (#1322):
 - **Binary** `gcpemu` → `groundfog`, and release assets `groundfog-<os>-<arch>`, `groundfog.intoto.jsonl`, `groundfog-<os>-<arch>.spdx.json`.
 - **Environment variables** `GCPEMU_*` → `GROUNDFOG_*`, with no aliases.
 - **Universe domain** `gcpemu.invalid` → `groundfog.invalid`, and the `gcpemu.dev/` labels and annotations → `groundfog.dev/`.
-- **Images** `ghcr.io/groundfog-dev/groundfog` and `docker.io/linuxuser586/groundfog`, and `docker.io/linuxuser586/groundfog-echo`.
+- **Images** `ghcr.io/groundfog-dev/groundfog` and `docker.io/groundfog/groundfog`, and `docker.io/groundfog/groundfog-echo`.
 - **Repository** `github.com/linuxuser586/gcpemu` → `github.com/groundfog-dev/groundfog`, and the in-tree Action `setup-gcpemu` → `setup-groundfog`.
 - **Names the emulator gives things on the host and in the runtime:** container, network and volume names, runtime labels, `X-Groundfog-*` headers, iptables chains, the `groundfog-dnsN` resolver link, CA file names and NSS nicknames, the launchd label `dev.groundfog.loopback`, temp-dir and lock-file prefixes, and the default state directory.
 - **Kept on purpose:** derived project numbers still hash `"gcpemu-project:" + id`, so every project keeps its number across the rename.

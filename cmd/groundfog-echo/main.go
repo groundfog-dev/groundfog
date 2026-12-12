@@ -3,7 +3,7 @@
 // with 200, and every request with a JSON report of the request it
 // received, holding only the headers named in ECHO_HEADERS. It listens on
 // PORT, 8080 by default, as Cloud Run expects, and is published with each
-// release as docker.io/linuxuser586/groundfog-echo.
+// release as docker.io/groundfog/groundfog-echo.
 package main
 
 import (

@@ -16,7 +16,7 @@ import (
 // ImageRepos are the repositories of the published image, tried in order
 // for a release build's binary (NFR-PORT-004). The release workflow tags
 // vX.Y.Z as X.Y.Z.
-var ImageRepos = []string{"ghcr.io/groundfog-dev/groundfog", "docker.io/linuxuser586/groundfog"}
+var ImageRepos = []string{"ghcr.io/groundfog-dev/groundfog", "docker.io/groundfog/groundfog"}
 
 // imageFile is the binary's path in the published image.
 const imageFile = "/groundfog"

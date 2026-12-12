@@ -4,6 +4,8 @@ go 1.27.1
 
 toolchain go1.27.5
 
+retract [v0.1.0, v0.19.2] // released as github.com/linuxuser586/gcpemu
+
 require (
 	cel.dev/cel-go v0.33.4
 	cloud.google.com/go/artifactregistry v1.28.1
