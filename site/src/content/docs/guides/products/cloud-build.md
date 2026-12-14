@@ -53,7 +53,7 @@ Google API without credentials is refused, as from a GKE pod (see
 [Real hostnames](/guides/networking/real-hostnames/#gke-pods)).
 
 Every step gets `/var/run/docker.sock` of the Build daemon (ADR 0016), one privileged
-Docker-in-Docker container per Instance (`docker:29.10.1-dind`) started with the first Build, so
+Docker-in-Docker container per Instance (`docker:29.10.2-dind`) started with the first Build, so
 `gcr.io/cloud-builders/docker` and `docker` steps build, run and push images unmodified, and
 `docker run --network=cloudbuild` reaches containers started earlier by name. Unlike on GCP, the
 steps themselves are not on `cloudbuild`, so a step reaches such a container only from another
