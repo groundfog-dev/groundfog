@@ -108,12 +108,18 @@ storage.create(BlobInfo.newBuilder(BlobId.of("my-bucket", "hello.txt")).build(),
 
 ```js
 import { Storage } from '@google-cloud/storage'
+import { PassThroughClient } from 'google-auth-library'
 
 // The Node client sends STORAGE_EMULATOR_HOST's value without /storage/v1,
-// so pass the address as apiEndpoint and unset the variable.
+// so pass the address as apiEndpoint and unset the variable. It still looks
+// for credentials, so give it an auth client that sends none.
 const apiEndpoint = process.env.STORAGE_EMULATOR_HOST
 delete process.env.STORAGE_EMULATOR_HOST
-const storage = new Storage({ projectId: 'my-project', apiEndpoint })
+const storage = new Storage({
+  projectId: 'my-project',
+  apiEndpoint,
+  authClient: new PassThroughClient(),
+})
 const [bucket] = await storage.createBucket('my-bucket')
 await bucket.file('hello.txt').save('hello')
 ```
@@ -121,8 +127,10 @@ await bucket.file('hello.txt').save('hello')
 </TabItem>
 </Tabs>
 
-In Go tests, the [`emutest`](/guides/jobs/test-pubsub-and-cloud-storage/#go-tests-emutest)
-package runs an Instance in the test process instead. `gcloud storage sign-url` needs
+The Node snippet imports `google-auth-library`, which `@google-cloud/storage` depends on; add it
+to your own dependencies if your package manager doesn't hoist it. In Go tests, the
+[`emutest`](/guides/jobs/test-pubsub-and-cloud-storage/#go-tests-emutest) package runs an
+Instance in the test process instead. `gcloud storage sign-url` needs
 `--path-style-url` and an emulator key.
 
 ## Testcontainers

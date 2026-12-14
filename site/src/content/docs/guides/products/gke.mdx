@@ -141,6 +141,7 @@ the image with the seed file and the Docker socket, and waits for its health che
 cluster:
 
 ```java
+String dockerGid = System.getenv().getOrDefault("DOCKER_GID", "0");
 GenericContainer<?> groundfog = new GenericContainer<>(DockerImageName.parse("groundfog/groundfog:0"))
     .withCommand("start", "--ephemeral", "--services", "gke", "--seed", "/seed/seed.yaml")
     .withCopyFileToContainer(MountableFile.forClasspathResource("seed.yaml"), "/seed/seed.yaml")
@@ -154,11 +155,13 @@ String kubeconfig = "http://" + groundfog.getHost() + ":" + groundfog.getMappedP
     + "/container/_emu/kubeconfig?cluster=projects/my-project/locations/us-central1-a/clusters/dev";
 ```
 
-Fetch `kubeconfig` and load it with your client. `dockerGid` is the socket's group, as above.
-Testcontainers kills a container rather than stopping it, which leaves the nodes behind, so stop
-groundfog first:
+Fetch `kubeconfig` and load it with your client. `dockerGid` is the socket's group (`DOCKER_GID`, a
+string, as above). Testcontainers kills a container rather than stopping it, which leaves the nodes
+behind, so stop groundfog first:
 `groundfog.getDockerClient().stopContainerCmd(groundfog.getContainerId()).withTimeout(60).exec()`.
-`groundfog prune` removes what an interrupted run leaves.
+If a run is killed anyway, its containers keep running and `groundfog prune` skips them: remove
+them with `docker rm -f` (they are named `groundfog-<Instance ID>-…`), then run `groundfog prune`
+for the networks and volumes.
 
 ## What's supported
 

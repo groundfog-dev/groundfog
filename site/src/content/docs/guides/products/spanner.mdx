@@ -203,6 +203,7 @@ A `GenericContainer` (here [Testcontainers for Java](https://java.testcontainers
 the image for a test class, with the Docker socket, and waits for its health check:
 
 ```java
+String dockerGid = System.getenv().getOrDefault("DOCKER_GID", "0");
 GenericContainer<?> groundfog = new GenericContainer<>(DockerImageName.parse("groundfog/groundfog:0"))
     .withCommand("start", "--ephemeral", "--services", "iam", "--external", "spanner=managed")
     .withFileSystemBind("/var/run/docker.sock", "/var/run/docker.sock")
@@ -213,8 +214,14 @@ groundfog.start();
 String emulatorHost = groundfog.getHost() + ":" + groundfog.getMappedPort(4562);
 ```
 
-`dockerGid` is the socket's group, as above. The longer timeout covers the first image pull. Use
-`emulatorHost` where the snippets above read `SPANNER_EMULATOR_HOST`.
+`dockerGid` is the socket's group (`DOCKER_GID`, a string, as above). The longer timeout covers the
+first image pull. Use `emulatorHost` where the snippets above read `SPANNER_EMULATOR_HOST`.
+Testcontainers kills a container rather than stopping it, which leaves the Managed emulator's
+container behind, so stop groundfog first:
+`groundfog.getDockerClient().stopContainerCmd(groundfog.getContainerId()).withTimeout(60).exec()`.
+If a run is killed anyway, its containers keep running and `groundfog prune` skips them: remove
+them with `docker rm -f` (they are named `groundfog-<Instance ID>-…`), then run `groundfog prune`
+for the networks and volumes.
 
 ## What's supported
 

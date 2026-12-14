@@ -19,7 +19,8 @@ for MySQL and SQL Server, and AlloyDB, are out of scope.
 ## Run it with Docker Compose
 
 A [Seed file](/guides/running/seed-files/) declares the instance, its database and its user, so
-they exist once the Instance is healthy:
+they exist once the Instance is healthy. As on Google Cloud, the public IP takes connections only
+from the instance's authorized networks, and a client on the host counts as `127.0.0.1`:
 
 ```yaml
 # seed/seed.yaml
@@ -28,6 +29,7 @@ sql:
     - name: main
       project: my-project
       rootPassword: rootpw
+      authorizedNetworks: [127.0.0.1/32]
       databases: [app]
       users:
         - {name: app, password: pw}
@@ -148,6 +150,7 @@ A `GenericContainer` (here [Testcontainers for Java](https://java.testcontainers
 the image with the seed file and the Docker socket, and waits for its health check:
 
 ```java
+String dockerGid = System.getenv().getOrDefault("DOCKER_GID", "0");
 GenericContainer<?> groundfog = new GenericContainer<>(DockerImageName.parse("groundfog/groundfog:0"))
     .withCommand("start", "--ephemeral", "--services", "sql", "--seed", "/seed/seed.yaml")
     .withCopyFileToContainer(MountableFile.forClasspathResource("seed.yaml"), "/seed/seed.yaml")
@@ -160,11 +163,13 @@ Matcher m = Pattern.compile("GROUNDFOG_SQL_MAIN='?([^'\\s]+)").matcher(env);
 String addr = m.find() ? m.group(1) : null;    // 127.0.0.1:54320
 ```
 
-`dockerGid` is the socket's group, as above, and the longer timeout covers the first image pull.
-Testcontainers kills a container rather than stopping it, which leaves the PostgreSQL containers
-behind, so stop groundfog first:
+`dockerGid` is the socket's group (`DOCKER_GID`, a string, as above), and the longer timeout covers
+the first image pull. Testcontainers kills a container rather than stopping it, which leaves the
+PostgreSQL containers behind, so stop groundfog first:
 `groundfog.getDockerClient().stopContainerCmd(groundfog.getContainerId()).withTimeout(60).exec()`.
-`groundfog prune` removes what an interrupted run leaves.
+If a run is killed anyway, its containers keep running and `groundfog prune` skips them: remove
+them with `docker rm -f` (they are named `groundfog-<Instance ID>-…`), then run `groundfog prune`
+for the networks and volumes.
 
 ## What's supported
 
