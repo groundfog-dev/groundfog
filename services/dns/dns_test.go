@@ -3,6 +3,7 @@ package dns_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"maps"
 	"net/http"
@@ -231,6 +232,34 @@ func TestControlPlane(t *testing.T) {
 	g, _ = c.ManagedZones.Get(proj, "example").Do()
 	if g.Description != "changed" || g.Labels["a"] != "b" {
 		t.Fatalf("after patch: %+v", g)
+	}
+
+	// A uint64 id is taken as a JSON number or a string, on PATCH and PUT alike
+	// (the Terraform provider sends the number on zone updates).
+	idURL := inst.GatewayURL() + "/dns/v1/projects/" + proj + "/managedZones/example"
+	send := func(method, body string) int {
+		req, _ := http.NewRequest(method, idURL, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	for _, tc := range []struct{ method, id string }{
+		{"PATCH", fmt.Sprint(z.Id)},
+		{"PATCH", fmt.Sprintf("%q", fmt.Sprint(z.Id))},
+		{"PUT", fmt.Sprint(z.Id)},
+		{"PUT", fmt.Sprintf("%q", fmt.Sprint(z.Id))},
+	} {
+		body := fmt.Sprintf(`{"id": %s, "description": "numeric id"}`, tc.id)
+		if tc.method == "PUT" {
+			body = fmt.Sprintf(`{"id": %s, "name": "example", "dnsName": "example.com.", "description": "numeric id"}`, tc.id)
+		}
+		if code := send(tc.method, body); code != 200 {
+			t.Fatalf("%s with id %s: status %d, want 200", tc.method, tc.id, code)
+		}
 	}
 
 	// Delete of a non-empty zone fails; empty zone succeeds.

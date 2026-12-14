@@ -141,9 +141,16 @@ func (s *Service) createZone(w http.ResponseWriter, r *http.Request) {
 		apierr.Write(w, err)
 		return
 	}
-	var z dnsv1.ManagedZone
-	if err := decode(r, &z); err != nil {
+	var raw map[string]json.RawMessage
+	if err := decode(r, &raw); err != nil {
 		apierr.Write(w, err)
+		return
+	}
+	numericID(raw)
+	b, _ := json.Marshal(raw)
+	var z dnsv1.ManagedZone
+	if err := json.Unmarshal(b, &z); err != nil {
+		apierr.Write(w, apierr.InvalidArgument("Invalid JSON payload received. %v", err).WithLegacy("parseError"))
 		return
 	}
 	if err := s.normalizeZone(r.Context(), &z, true); err != nil {
@@ -265,6 +272,17 @@ func (s *Service) listZones(w http.ResponseWriter, r *http.Request) {
 func (s *Service) patchZone(w http.ResponseWriter, r *http.Request)  { s.modifyZone(w, r, true) }
 func (s *Service) updateZone(w http.ResponseWriter, r *http.Request) { s.modifyZone(w, r, false) }
 
+// numericID rewrites a numeric ManagedZone id in a request body as a string:
+// Cloud DNS takes a uint64 either way, but the generated type only takes the
+// string form, and the Terraform provider sends the number on updates.
+func numericID(raw map[string]json.RawMessage) {
+	if id, ok := raw["id"]; ok {
+		if s := strings.TrimSpace(string(id)); s != "" && s[0] != '"' {
+			raw["id"] = json.RawMessage(strconv.Quote(s))
+		}
+	}
+}
+
 // modifyZone implements managedZones.patch (merge) and update (replace);
 // both return a done Operation of type UPDATE.
 func (s *Service) modifyZone(w http.ResponseWriter, r *http.Request, merge bool) {
@@ -278,6 +296,7 @@ func (s *Service) modifyZone(w http.ResponseWriter, r *http.Request, merge bool)
 		apierr.Write(w, err)
 		return
 	}
+	numericID(raw)
 	var in dnsv1.ManagedZone
 	b, _ := json.Marshal(raw)
 	if err := json.Unmarshal(b, &in); err != nil {
