@@ -4,8 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"html"
+	"image/png"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -46,6 +49,152 @@ func TestSiteServesGoImport(t *testing.T) {
 		if !goImportMeta.Match(b) {
 			t.Errorf("%s: no go-import meta tag for groundfog.dev", page)
 		}
+	}
+}
+
+// readSitePage returns a page of the built site, site/dist, or skips the
+// test when the site isn't built; CI's site job builds it first.
+func readSitePage(t *testing.T, page string) string {
+	t.Helper()
+	b, err := os.ReadFile("../../site/dist/" + page)
+	if errors.Is(err, fs.ErrNotExist) {
+		t.Skip("site/dist is not built: run just site")
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+var (
+	jsonLD  = regexp.MustCompile(`(?s)<script type="application/ld\+json">(.*?)</script>`)
+	tags    = regexp.MustCompile(`(?s)<[^>]*>`)
+	scripts = regexp.MustCompile(`(?is)<script\b.*?</script>|<style\b.*?</style>`)
+	heading = regexp.MustCompile(`(?s)<h[23][^>]*>(.*?)</h[23]>`)
+	spaces  = regexp.MustCompile(`\s+`)
+	ogImage = regexp.MustCompile(`<meta property="og:image" content="https://groundfog\.dev(/og/[^"]+\.png)"\s*/?>`)
+	twImage = regexp.MustCompile(`<meta name="twitter:image" content="https://groundfog\.dev(/og/[^"]+\.png)"\s*/?>`)
+)
+
+// visibleText is an HTML fragment's text as a reader sees it, with
+// typographic quotes, which the Markdown renderer puts in, made plain.
+func visibleText(s string) string {
+	s = scripts.ReplaceAllString(s, " ")
+	s = html.UnescapeString(tags.ReplaceAllString(s, " "))
+	s = strings.NewReplacer("’", "'", "‘", "'", "“", `"`, "”", `"`).Replace(s)
+	return strings.TrimSpace(spaces.ReplaceAllString(s, " "))
+}
+
+// structuredData returns the JSON-LD objects of a built page.
+func structuredData(t *testing.T, page string) []map[string]any {
+	t.Helper()
+	var out []map[string]any
+	for _, m := range jsonLD.FindAllStringSubmatch(readSitePage(t, page), -1) {
+		var v map[string]any
+		if err := json.Unmarshal([]byte(m[1]), &v); err != nil {
+			t.Fatalf("%s: JSON-LD is not valid JSON: %v", page, err)
+		}
+		out = append(out, v)
+	}
+	return out
+}
+
+// TestSiteStructuredData: the home page describes groundfog as a
+// SoftwareApplication, and the comparison page's questions as a FAQPage
+// (#1305 7, #1327), whose every question is a heading on the page and
+// every answer its text, word for word, as search engines require.
+func TestSiteStructuredData(t *testing.T) {
+	home := structuredData(t, "index.html")
+	if len(home) != 1 || home[0]["@type"] != "SoftwareApplication" {
+		t.Fatalf("index.html: want one SoftwareApplication, got %v", home)
+	}
+	for k, want := range map[string]string{
+		"name":                "groundfog",
+		"applicationCategory": "DeveloperApplication",
+		"operatingSystem":     "Linux, macOS, Windows",
+		"license":             "https://www.apache.org/licenses/LICENSE-2.0",
+	} {
+		if home[0][k] != want {
+			t.Errorf("index.html: SoftwareApplication %s = %v, want %q", k, home[0][k], want)
+		}
+	}
+	if offer, _ := home[0]["offers"].(map[string]any); offer == nil || offer["price"] != "0" {
+		t.Errorf("index.html: SoftwareApplication offers = %v, want a free Offer", home[0]["offers"])
+	}
+
+	const page = "alternatives/index.html"
+	faq := structuredData(t, page)
+	if len(faq) != 1 || faq[0]["@type"] != "FAQPage" {
+		t.Fatalf("%s: want one FAQPage, got %v", page, faq)
+	}
+	text := visibleText(readSitePage(t, page))
+	headings := map[string]bool{}
+	for _, m := range heading.FindAllStringSubmatch(readSitePage(t, page), -1) {
+		headings[visibleText(m[1])] = true
+	}
+	qs, _ := faq[0]["mainEntity"].([]any)
+	if len(qs) == 0 {
+		t.Fatalf("%s: FAQPage has no questions", page)
+	}
+	for _, q := range qs {
+		q, _ := q.(map[string]any)
+		name, _ := q["name"].(string)
+		answer, _ := q["acceptedAnswer"].(map[string]any)
+		body, _ := answer["text"].(string)
+		if !headings[name] {
+			t.Errorf("%s: the FAQ question %q is no heading on the page", page, name)
+		}
+		if body == "" || !strings.Contains(text, body) {
+			t.Errorf("%s: the answer to %q isn't on the page word for word", page, name)
+		}
+	}
+	for _, other := range []string{"404.html", "guides/products/pubsub/index.html"} {
+		if got := structuredData(t, other); len(got) != 0 {
+			t.Errorf("%s: unexpected structured data %v", other, got)
+		}
+	}
+}
+
+// TestSiteOpenGraphImages: every built page names an Open Graph and a
+// Twitter image, generated at build time (site/src/og.ts, #1327), that is
+// a 1200×630 PNG in site/dist.
+func TestSiteOpenGraphImages(t *testing.T) {
+	readSitePage(t, "index.html")
+	var pages int
+	err := filepath.WalkDir("../../site/dist", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".html") {
+			return err
+		}
+		pages++
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		og, tw := ogImage.FindSubmatch(b), twImage.FindSubmatch(b)
+		if og == nil || tw == nil {
+			t.Errorf("%s: no og:image or twitter:image on groundfog.dev", path)
+			return nil
+		}
+		if !bytes.Equal(og[1], tw[1]) {
+			t.Errorf("%s: og:image %s and twitter:image %s differ", path, og[1], tw[1])
+		}
+		f, err := os.Open("../../site/dist" + string(og[1]))
+		if err != nil {
+			t.Errorf("%s: %v", path, err)
+			return nil
+		}
+		defer f.Close()
+		c, err := png.DecodeConfig(f)
+		if err != nil || c.Width != 1200 || c.Height != 630 {
+			t.Errorf("%s: %s is not a 1200×630 PNG (%dx%d, %v)", path, og[1], c.Width, c.Height, err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pages == 0 {
+		t.Fatal("site/dist has no pages")
 	}
 }
 

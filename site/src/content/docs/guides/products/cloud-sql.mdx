@@ -1,0 +1,209 @@
+---
+title: Cloud SQL local development
+description: Run Cloud SQL for PostgreSQL locally with groundfog, over real PostgreSQL 14–18 containers, with the Admin API, the Auth Proxy and connectors, IAM database authentication, backups and point-in-time recovery.
+head:
+  - tag: title
+    content: Cloud SQL local development – run Cloud SQL locally | groundfog
+sidebar:
+  label: Cloud SQL emulator
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components'
+
+groundfog's `sql` Service emulates Cloud SQL for PostgreSQL: the `sqladmin` v1beta4 and v1 APIs
+over real PostgreSQL 14–18 containers. Your code talks to real PostgreSQL, created and managed
+through the same Admin API, gcloud commands and OpenTofu resources as on Google Cloud. It is a
+Runtime Service, so it needs a [container runtime](/guides/running/container-runtime/). Cloud SQL
+for MySQL and SQL Server, and AlloyDB, are out of scope.
+
+## Run it with Docker Compose
+
+A [Seed file](/guides/running/seed-files/) declares the instance, its database and its user, so
+they exist once the Instance is healthy:
+
+```yaml
+# seed/seed.yaml
+sql:
+  instances:
+    - name: main
+      project: my-project
+      rootPassword: rootpw
+      databases: [app]
+      users:
+        - {name: app, password: pw}
+```
+
+Each instance is a PostgreSQL container of its own, so the groundfog container needs the Docker
+socket ([Container image](/guides/running/container-image/#cloud-sql-gke-and-cloud-nat-the-docker-socket)):
+
+```yaml
+services:
+  groundfog:
+    image: groundfog/groundfog:0
+    command: [start, --ephemeral, --services, sql, --seed, /seed/seed.yaml]
+    ports: ["4562:4562"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./seed:/seed:ro
+    group_add:
+      - ${DOCKER_GID:-0}
+```
+
+`DOCKER_GID` is the group that owns the socket: `stat -c %g /var/run/docker.sock` on a Linux
+host, and `0` (the default above) on Docker Desktop and other VM runtimes. Without Docker, the
+binary does the same ([Install](/get-started/install/)):
+
+```sh
+groundfog start --detach --services sql --seed seed/seed.yaml
+eval "$(groundfog env)"
+```
+
+## Point clients at it
+
+Each instance's PostgreSQL port is published on the host, and `groundfog env` prints it as
+`GROUNDFOG_SQL_<INSTANCE>` (`host:port`, from port 54320 up). With the container:
+
+```sh
+eval "$(docker compose exec groundfog /groundfog env | grep GROUNDFOG_SQL_)"
+echo "$GROUNDFOG_SQL_MAIN"    # 127.0.0.1:54320
+```
+
+`groundfog env` also sets `CLOUDSDK_API_ENDPOINT_OVERRIDES_SQL`, so `gcloud sql` manages the
+instances, as in [Run Cloud SQL for PostgreSQL locally](/guides/jobs/cloud-sql/). On a VM runtime
+and on macOS, see
+[Container runtime](/guides/running/container-runtime/#loopback-addresses-on-a-vm-runtime).
+
+## Client libraries
+
+Your PostgreSQL driver connects as it would to any PostgreSQL. Each snippet connects as `app`:
+
+<Tabs syncKey="lang">
+<TabItem label="Go">
+
+```go
+import "github.com/jackc/pgx/v5"
+
+host, port, err := net.SplitHostPort(os.Getenv("GROUNDFOG_SQL_MAIN"))
+if err != nil {
+	return err
+}
+conn, err := pgx.Connect(ctx, fmt.Sprintf("host=%s port=%s user=app password=pw dbname=app", host, port))
+if err != nil {
+	return err
+}
+defer conn.Close(ctx)
+var version string
+err = conn.QueryRow(ctx, "SELECT version()").Scan(&version)
+```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import os
+import psycopg
+
+host, port = os.environ["GROUNDFOG_SQL_MAIN"].rsplit(":", 1)
+with psycopg.connect(host=host, port=port, user="app", password="pw", dbname="app") as conn:
+    version = conn.execute("SELECT version()").fetchone()[0]
+```
+
+</TabItem>
+<TabItem label="Java">
+
+```java
+String addr = System.getenv("GROUNDFOG_SQL_MAIN");
+try (Connection conn = DriverManager.getConnection("jdbc:postgresql://" + addr + "/app", "app", "pw");
+    ResultSet rs = conn.createStatement().executeQuery("SELECT version()")) {
+  rs.next();
+  String version = rs.getString(1);
+}
+```
+
+</TabItem>
+<TabItem label="Node.js">
+
+```js
+import pg from 'pg'
+
+const [host, port] = process.env.GROUNDFOG_SQL_MAIN.split(':')
+const client = new pg.Client({ host, port: Number(port), user: 'app', password: 'pw', database: 'app' })
+await client.connect()
+const { rows } = await client.query('SELECT version()')
+await client.end()
+```
+
+</TabItem>
+</Tabs>
+
+Code that connects as on Google Cloud, through the Cloud SQL Auth Proxy v2 or a Cloud SQL
+connector, works too: it dials the instance's connector port (3307), and the Auth Proxy takes
+`--sqladmin-api-endpoint "http://$GROUNDFOG_GATEWAY/"` and the connection name
+`my-project:us-central1:main`
+([Run Cloud SQL for PostgreSQL locally](/guides/jobs/cloud-sql/#connect)).
+
+## Testcontainers
+
+A `GenericContainer` (here [Testcontainers for Java](https://java.testcontainers.org/)) starts
+the image with the seed file and the Docker socket, and waits for its health check:
+
+```java
+GenericContainer<?> groundfog = new GenericContainer<>(DockerImageName.parse("groundfog/groundfog:0"))
+    .withCommand("start", "--ephemeral", "--services", "sql", "--seed", "/seed/seed.yaml")
+    .withCopyFileToContainer(MountableFile.forClasspathResource("seed.yaml"), "/seed/seed.yaml")
+    .withFileSystemBind("/var/run/docker.sock", "/var/run/docker.sock")
+    .withCreateContainerCmdModifier(cmd -> cmd.getHostConfig().withGroupAdd(List.of(dockerGid)))
+    .waitingFor(Wait.forHealthcheck().withStartupTimeout(Duration.ofMinutes(5)));
+groundfog.start();
+String env = groundfog.execInContainer("/groundfog", "env").getStdout();
+Matcher m = Pattern.compile("GROUNDFOG_SQL_MAIN='?([^'\\s]+)").matcher(env);
+String addr = m.find() ? m.group(1) : null;    // 127.0.0.1:54320
+```
+
+`dockerGid` is the socket's group, as above, and the longer timeout covers the first image pull.
+Testcontainers kills a container rather than stopping it, which leaves the PostgreSQL containers
+behind, so stop groundfog first:
+`groundfog.getDockerClient().stopContainerCmd(groundfog.getContainerId()).withTimeout(60).exec()`.
+`groundfog prune` removes what an interrupted run leaves.
+
+## What's supported
+
+- `sqladmin` v1beta4/v1 over real PostgreSQL 14–18 containers
+- The connector port (3307), for the Cloud SQL Auth Proxy v2 and the Cloud SQL connectors; IAM
+  database authentication
+- Authorized networks and private IP
+- Backups, including the backups API, final backups on delete, and backups retained after it
+- Point-in-time clone from archived WAL, kept to `transactionLogRetentionDays` on the database clock
+  (`groundfog time advance` does not age the WAL archive or move the Recovery window)
+- Import and export, and `executeSql` (the Data API)
+
+| Fidelity | Behaviour |
+| --- | --- |
+| Real | PostgreSQL |
+| Faithful | Admin API, connectors, IAM auth, flags |
+| Recorded | Tier/CPU/RAM, HA failover, maintenance, Query Insights |
+
+[Fidelity](/concepts/fidelity/) explains the levels, and the
+[coverage matrix](/reference/coverage/) has every Product.
+
+## Connecting from elsewhere
+
+Host clients reach each instance with a public IP on loopback, at `GROUNDFOG_SQL_<INSTANCE>`. On
+a VM runtime and on macOS see
+[Container runtime](/guides/running/container-runtime/#loopback-addresses-on-a-vm-runtime). From
+another machine, use `--sql-bind` ([Serve the LAN](/guides/networking/lan/#cloud-sql---sql-bind)).
+The Auth Proxy with a static token needs a universe setting
+([gcloud and the client libraries](/guides/networking/gcloud-and-client-libraries/#the-cloud-sql-auth-proxy)).
+GKE pods and Cloud Build steps reach an instance by its private IP, as on Google Cloud.
+
+## Beyond Cloud SQL
+
+The same Instance serves the rest of what your code touches:
+
+- [IAM](/guides/products/iam/): IAM database users and the service accounts behind them.
+- [Secret Manager](/guides/products/secret-manager/): database credentials, with managed
+  rotation of Cloud SQL credentials.
+- [GKE](/guides/products/gke/) and [Cloud Build](/guides/products/cloud-build/): workloads that
+  connect over private IP.
+- [Apply OpenTofu modules locally](/guides/jobs/opentofu/): `google_sql_database_instance` and
+  its databases and users.

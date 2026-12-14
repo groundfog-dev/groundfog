@@ -1,9 +1,17 @@
 ---
 title: Apply OpenTofu modules locally
-description: Point OpenTofu's google provider at a groundfog Instance with groundfog tofu-provider, and apply, plan and destroy your modules unmodified.
+description: Apply, plan and destroy your OpenTofu modules for Google Cloud against a local emulator, unmodified, with no GCP project or credentials. groundfog tofu-provider points the google provider at it.
+head:
+  - tag: title
+    content: OpenTofu with a local GCP emulator – apply modules locally | groundfog
 sidebar:
   order: 2
 ---
+
+Your OpenTofu modules for Google Cloud can run against a groundfog Instance on your workstation or
+in CI: no GCP project, no credentials and no bill, and the module itself stays as it is. Buckets,
+topics, IAM, DNS zones and networks are emulated; Cloud SQL instances and GKE clusters come up as
+real PostgreSQL and real Kubernetes, so what you apply can be used, not only planned.
 
 `groundfog tofu-provider` prints a `provider "google"` block with an Endpoint override for every
 Service the running Instance serves, so start the Instance with the Services your modules use
@@ -22,7 +30,11 @@ groundfog stop
 The block sets `project`, `region` (`--region`, default `us-central1`), `access_token = "owner"`,
 which the emulator accepts as the Default principal, and one `*_custom_endpoint` per API.
 A file whose name ends in `_override.tf` merges into the module's own `provider "google"` block, so
-the module itself stays as it is for GCP.
+the module itself stays as it is for GCP. Keep `provider_override.tf` out of version control, or
+write it in CI only.
+
+The block is ordinary provider configuration for the `hashicorp/google` provider, which Terraform
+uses too; the acceptance suite below runs OpenTofu.
 
 ## `google-beta`
 
@@ -51,3 +63,12 @@ Cloud SQL, GKE and Cloud Build resources need a
 module per service area with the current and previous minors of `google` and `google-beta`; the
 resource types its modules declare are the supported surface. The
 [coverage matrix](/reference/coverage/) lists the Products.
+
+## Next
+
+- [Run it in GitHub Actions](/guides/jobs/github-actions/), to apply your modules on every pull
+  request.
+- [Wait for resources](/guides/running/wait-for-resources/), for a GKE cluster or a load
+  balancer's health after `tofu apply`.
+- The Product pages, such as [Cloud SQL local development](/guides/products/cloud-sql/) and
+  [GKE local cluster](/guides/products/gke/), for what each resource does once applied.

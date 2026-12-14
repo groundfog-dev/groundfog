@@ -1,0 +1,246 @@
+---
+title: Spanner emulator
+description: 'Run Spanner locally with groundfog: it runs Google''s own Spanner emulator for you (--external spanner=managed) behind the same endpoint as everything else. Data is in memory only.'
+head:
+  - tag: title
+    content: Spanner emulator – run Spanner locally | groundfog
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components'
+
+**Delegated.** groundfog runs Google's own Spanner emulator for you (`--external
+spanner=managed`) behind the same endpoint as everything else. It doesn't reimplement Spanner:
+SQL, schema changes and limits are those of Google's emulator, and groundfog makes no IAM check
+for Spanner and claims no [Fidelity](/concepts/fidelity/) for it.
+
+**Spanner's data doesn't survive a stop.** Google's emulator keeps everything in memory, so a
+Persistent Instance loses its Spanner instances, databases and rows at every stop, logs which at
+start, and State snapshots don't hold them. Create your schema in each test run.
+
+What groundfog adds is the plumbing: it pulls and starts the emulator as a Managed emulator, a
+container the Instance owns, and serves it at the API gateway beside the Services it does
+emulate. It needs a [container runtime](/guides/running/container-runtime/).
+
+## Run it with Docker Compose
+
+The Managed emulator is a container of its own, so the groundfog container needs the Docker
+socket ([Container image](/guides/running/container-image/#cloud-sql-gke-and-cloud-nat-the-docker-socket)):
+
+```yaml
+services:
+  groundfog:
+    image: groundfog/groundfog:0
+    command: [start, --ephemeral, --services, iam, --external, spanner=managed]
+    ports: ["4562:4562"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    group_add:
+      - ${DOCKER_GID:-0}
+  app:
+    build: .
+    environment:
+      SPANNER_EMULATOR_HOST: groundfog:4562
+    depends_on:
+      groundfog:
+        condition: service_healthy
+```
+
+`DOCKER_GID` is the group that owns the socket: `stat -c %g /var/run/docker.sock` on a Linux
+host, and `0` (the default above) on Docker Desktop and other VM runtimes. The image reports
+healthy once the emulator accepts connections. Without Docker, the binary does the same
+([Install](/get-started/install/)):
+
+```sh
+groundfog start --detach --external spanner=managed
+eval "$(groundfog env)"
+```
+
+## Point clients at it
+
+```sh
+export SPANNER_EMULATOR_HOST=localhost:4562
+```
+
+That is the API gateway, which forwards Spanner's gRPC calls, long-running operations included,
+to the emulator. `groundfog env` sets it for you. Any project ID works; instances use the
+emulator's `emulator-config` configuration.
+
+## Client libraries
+
+Each snippet creates an instance and a database, then writes one row.
+
+<Tabs syncKey="lang">
+<TabItem label="Go">
+
+```go
+import (
+	"cloud.google.com/go/spanner"
+	database "cloud.google.com/go/spanner/admin/database/apiv1"
+	"cloud.google.com/go/spanner/admin/database/apiv1/databasepb"
+	instance "cloud.google.com/go/spanner/admin/instance/apiv1"
+	"cloud.google.com/go/spanner/admin/instance/apiv1/instancepb"
+)
+
+// Every client reads SPANNER_EMULATOR_HOST.
+ia, err := instance.NewInstanceAdminClient(ctx)
+if err != nil {
+	return err
+}
+defer ia.Close()
+op, err := ia.CreateInstance(ctx, &instancepb.CreateInstanceRequest{
+	Parent: "projects/my-project", InstanceId: "test",
+	Instance: &instancepb.Instance{
+		Config: "projects/my-project/instanceConfigs/emulator-config", DisplayName: "test", NodeCount: 1,
+	},
+})
+if err != nil {
+	return err
+}
+if _, err := op.Wait(ctx); err != nil {
+	return err
+}
+da, err := database.NewDatabaseAdminClient(ctx)
+if err != nil {
+	return err
+}
+defer da.Close()
+dop, err := da.CreateDatabase(ctx, &databasepb.CreateDatabaseRequest{
+	Parent: "projects/my-project/instances/test", CreateStatement: "CREATE DATABASE app",
+	ExtraStatements: []string{"CREATE TABLE Users (Id STRING(36), Name STRING(100)) PRIMARY KEY (Id)"},
+})
+if err != nil {
+	return err
+}
+if _, err := dop.Wait(ctx); err != nil {
+	return err
+}
+client, err := spanner.NewClient(ctx, "projects/my-project/instances/test/databases/app")
+if err != nil {
+	return err
+}
+defer client.Close()
+_, err = client.Apply(ctx, []*spanner.Mutation{
+	spanner.Insert("Users", []string{"Id", "Name"}, []any{"alice", "Alice"}),
+})
+```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+from google.cloud import spanner
+
+# The client reads SPANNER_EMULATOR_HOST.
+client = spanner.Client(project="my-project")
+instance = client.instance(
+    "test",
+    configuration_name="projects/my-project/instanceConfigs/emulator-config",
+    display_name="test",
+    node_count=1,
+)
+instance.create().result()
+database = instance.database(
+    "app",
+    ddl_statements=["CREATE TABLE Users (Id STRING(36), Name STRING(100)) PRIMARY KEY (Id)"],
+)
+database.create().result()
+with database.batch() as batch:
+    batch.insert("Users", columns=("Id", "Name"), values=[("alice", "Alice")])
+```
+
+</TabItem>
+<TabItem label="Java">
+
+```java
+Spanner spanner = SpannerOptions.newBuilder()
+    .setProjectId("my-project")
+    .setEmulatorHost(System.getenv("SPANNER_EMULATOR_HOST"))
+    .build()
+    .getService();
+spanner.getInstanceAdminClient().createInstance(InstanceInfo
+    .newBuilder(InstanceId.of("my-project", "test"))
+    .setInstanceConfigId(InstanceConfigId.of("my-project", "emulator-config"))
+    .setDisplayName("test")
+    .setNodeCount(1)
+    .build()).get();
+spanner.getDatabaseAdminClient().createDatabase("test", "app",
+    List.of("CREATE TABLE Users (Id STRING(36), Name STRING(100)) PRIMARY KEY (Id)")).get();
+DatabaseClient db = spanner.getDatabaseClient(DatabaseId.of("my-project", "test", "app"));
+db.write(List.of(Mutation.newInsertBuilder("Users")
+    .set("Id").to("alice").set("Name").to("Alice").build()));
+```
+
+</TabItem>
+<TabItem label="Node.js">
+
+```js
+import { Spanner } from '@google-cloud/spanner'
+
+// The client reads SPANNER_EMULATOR_HOST.
+const spanner = new Spanner({ projectId: 'my-project' })
+const [instance, op] = await spanner.createInstance('test', {
+  config: 'emulator-config',
+  displayName: 'test',
+  nodes: 1,
+})
+await op.promise()
+const [database, dbOp] = await instance.createDatabase('app', {
+  schema: 'CREATE TABLE Users (Id STRING(36), Name STRING(100)) PRIMARY KEY (Id)',
+})
+await dbOp.promise()
+await database.table('Users').insert({ Id: 'alice', Name: 'Alice' })
+```
+
+</TabItem>
+</Tabs>
+
+In Go tests, `emutest.WithExternal("spanner", "managed")` starts the same Managed emulator for
+an [`emutest`](/guides/jobs/test-pubsub-and-cloud-storage/#go-tests-emutest) Instance.
+
+## Testcontainers
+
+A `GenericContainer` (here [Testcontainers for Java](https://java.testcontainers.org/)) starts
+the image for a test class, with the Docker socket, and waits for its health check:
+
+```java
+GenericContainer<?> groundfog = new GenericContainer<>(DockerImageName.parse("groundfog/groundfog:0"))
+    .withCommand("start", "--ephemeral", "--services", "iam", "--external", "spanner=managed")
+    .withFileSystemBind("/var/run/docker.sock", "/var/run/docker.sock")
+    .withCreateContainerCmdModifier(cmd -> cmd.getHostConfig().withGroupAdd(List.of(dockerGid)))
+    .withExposedPorts(4562)
+    .waitingFor(Wait.forHealthcheck().withStartupTimeout(Duration.ofMinutes(5)));
+groundfog.start();
+String emulatorHost = groundfog.getHost() + ":" + groundfog.getMappedPort(4562);
+```
+
+`dockerGid` is the socket's group, as above. The longer timeout covers the first image pull. Use
+`emulatorHost` where the snippets above read `SPANNER_EMULATOR_HOST`.
+
+## What's supported
+
+Whatever Google's Spanner emulator supports, through groundfog's API gateway:
+
+- gRPC, streaming included, and the `google.longrunning` calls on Spanner's Operations.
+- REST under `/spanner/` on the gateway, forwarded to the Managed emulator's REST port. An
+  emulator you run yourself and delegate to by address (`--external spanner=localhost:9010`)
+  gets gRPC only.
+- In Host mode, Spanner's real hostname, `spanner.googleapis.com`
+  ([Real hostnames](/guides/networking/real-hostnames/)).
+
+Google lists its emulator's own limits in
+[the Spanner emulator documentation](https://docs.cloud.google.com/spanner/docs/emulator): no
+TLS, authentication or IAM, among others. groundfog adds none of those back. Reset clears
+Spanner's data; State snapshots, Fault injection and the Request log leave it out. The
+[coverage matrix](/reference/coverage/#delegated-apis) lists every Delegated API, and
+[External emulators](/guides/running/external-emulators/) has the details.
+
+## Beyond Spanner
+
+The same Instance emulates what a Spanner app usually sits beside:
+
+- [Cloud Storage](/guides/products/cloud-storage/) and [Pub/Sub](/guides/products/pubsub/), at
+  their own `*_EMULATOR_HOST` addresses.
+- [Secret Manager](/guides/products/secret-manager/) and [IAM](/guides/products/iam/) service
+  accounts and keys.
+- [Firestore](/guides/products/firestore/), delegated the same way, and Cloud SQL, GKE and the
+  rest in the [coverage matrix](/reference/coverage/).

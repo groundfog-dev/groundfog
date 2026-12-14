@@ -1,6 +1,27 @@
 ---
 title: groundfog
-description: A local emulator for Google Cloud. Run the OpenTofu modules, client SDKs and application code that target GCP on a workstation or in CI, unmodified except for endpoint overrides.
+description: A local emulator for Google Cloud. Run the OpenTofu modules, client SDKs and application code that target GCP on your workstation or in CI, unmodified.
+# The home page's own <title> (#1305 1), and its SoftwareApplication
+# structured data (#1305 7). internal/devtool's TestSiteStructuredData
+# checks the built JSON-LD.
+head:
+  - tag: title
+    content: 'groundfog – local emulator for GCP: Cloud Storage, Pub/Sub, Cloud SQL, GKE'
+  - tag: script
+    attrs:
+      type: application/ld+json
+    content: >-
+      {"@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "groundfog",
+      "description": "A local emulator for Google Cloud. Run the OpenTofu modules, client SDKs and application code that target GCP on your workstation or in CI, unmodified.",
+      "url": "https://groundfog.dev/",
+      "image": "https://groundfog.dev/og/index.png",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Linux, macOS, Windows",
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "downloadUrl": "https://github.com/groundfog-dev/groundfog/releases",
+      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}
 template: splash
 hero:
   tagline: A local emulator for Google Cloud. The OpenTofu modules, client SDKs and application code that target GCP run on your workstation or in CI, unmodified except for endpoint overrides.
@@ -33,7 +54,8 @@ groundfog stop
 One Go binary emulates a subset of Google Cloud's Products: IAM, Cloud Storage, Pub/Sub, Secret
 Manager, Cloud DNS, Artifact Registry, Cloud SQL, GKE, load balancing with Cloud CDN, Cloud NAT and
 Cloud Build. Where behaviour is the point, the real software runs: PostgreSQL for Cloud SQL, k3s for
-GKE, containers for Cloud Build.
+GKE, containers for Cloud Build. Firestore, Datastore, Spanner and Bigtable run as Google's own
+emulators behind the same endpoint.
 
 ## What do you want to do?
 
@@ -47,6 +69,18 @@ GKE, containers for Cloud Build.
   <LinkCard title="Use Cloud SQL in tests" href="/guides/jobs/cloud-sql/" />
   <LinkCard title="Run it in GitHub Actions" href="/guides/jobs/github-actions/" />
   <LinkCard title="See what it covers" href="/reference/coverage/" />
+  <LinkCard title="Compare it with the alternatives" href="/alternatives/" />
+</CardGrid>
+
+## Run a Product locally
+
+<CardGrid>
+  <LinkCard title="Pub/Sub emulator" href="/guides/products/pubsub/" />
+  <LinkCard title="Cloud Storage emulator" href="/guides/products/cloud-storage/" />
+  <LinkCard title="Firestore emulator" href="/guides/products/firestore/" />
+  <LinkCard title="Spanner emulator" href="/guides/products/spanner/" />
+  <LinkCard title="Cloud SQL local development" href="/guides/products/cloud-sql/" />
+  <LinkCard title="GKE local cluster" href="/guides/products/gke/" />
 </CardGrid>
 
 ## Why groundfog?

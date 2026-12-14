@@ -51,6 +51,14 @@ var supporting = map[string]string{
 	"compute": "VPC networks, subnetworks, firewall rules, routes, addresses, routers and NEGs",
 }
 
+// delegatedPages are the Delegated APIs with a page of their own on the
+// site, by API name (#1305: Firestore and Spanner launch, Datastore and
+// Bigtable come later).
+var delegatedPages = map[string]string{
+	"firestore": "firestore",
+	"spanner":   "spanner",
+}
+
 // coverage is the generated part of the coverage page: the Products with
 // their status and Fidelity, then the Delegated APIs.
 func coverage(srs []byte) ([]byte, error) {
@@ -119,13 +127,22 @@ func coverage(srs []byte) ([]byte, error) {
 	for _, s := range sortedKeys(supporting) {
 		fmt.Fprintf(&b, "- `%s`: %s\n", s, supporting[s])
 	}
+	for _, api := range sortedKeys(delegatedPages) {
+		if !slices.Contains(config.ManagedAPIs, api) {
+			return nil, fmt.Errorf("sitedocs has a page for %q, which is no Managed emulator", api)
+		}
+	}
 	b.WriteString("\n## Delegated APIs\n\n")
 	b.WriteString("groundfog doesn't emulate these. The API gateway forwards them to an\n")
 	b.WriteString("[External emulator](/guides/running/external-emulators/), and groundfog makes no IAM check for them and\n")
 	b.WriteString("claims no Fidelity.\n\n")
 	b.WriteString("| API | Status | Managed emulator |\n| --- | --- | --- |\n")
 	for _, api := range config.ManagedAPIs {
-		fmt.Fprintf(&b, "| `%s` | Delegated | yes (`--external %s=managed`) |\n", api, api)
+		name := "`" + api + "`"
+		if page, ok := delegatedPages[api]; ok {
+			name = fmt.Sprintf("[%s](/guides/products/%s/)", name, page)
+		}
+		fmt.Fprintf(&b, "| %s | Delegated | yes (`--external %s=managed`) |\n", name, api)
 	}
 	b.WriteString("| [`bigquery`](/guides/products/bigquery/) | Partial (delegated) | no |\n")
 	return b.Bytes(), nil

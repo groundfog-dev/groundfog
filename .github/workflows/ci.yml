@@ -223,8 +223,9 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm build
-      # The deployed site must make go get resolve groundfog.dev.
-      - run: go test ./internal/devtool -run '^TestSiteServesGoImport$'
+      # The deployed site must make go get resolve groundfog.dev, and carry
+      # its structured data and Open Graph images (#1327).
+      - run: go test ./internal/devtool -run '^TestSite(ServesGoImport|StructuredData|OpenGraphImages)$'
 
   test:
     needs: changes

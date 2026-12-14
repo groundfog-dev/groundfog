@@ -44,7 +44,7 @@ export default defineConfig({
     starlight({
       title: 'groundfog',
       description:
-        'A local emulator for Google Cloud: run the OpenTofu modules, client SDKs and application code that target GCP on a workstation or in CI.',
+        'A local emulator for Google Cloud. Run the OpenTofu modules, client SDKs and application code that target GCP on your workstation or in CI, unmodified.',
       logo: {
         light: '../docs/brand/logo-mark.svg',
         dark: '../docs/brand/logo-mark-dark.svg',
@@ -59,6 +59,8 @@ export default defineConfig({
       ],
       editLink: { baseUrl: 'https://github.com/groundfog-dev/groundfog/edit/main/site/' },
       customCss: ['./src/styles/brand.css'],
+      // Each page's Open Graph image (src/og.ts) and og:title.
+      routeMiddleware: './src/route-data.ts',
       components: { Footer: './src/components/Footer.astro' },
       plugins: [
         starlightLinksValidator({
@@ -87,6 +89,7 @@ export default defineConfig({
           items: [
             { label: 'Releases', link: '/releases/' },
             ...community.map(([label, link]) => ({ label, link })),
+            'alternatives',
             'project/design-records',
             'project/acceptance-suites',
           ],

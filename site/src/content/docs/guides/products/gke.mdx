@@ -1,14 +1,166 @@
 ---
-title: GKE emulator
-description: groundfog runs GKE clusters as real k3s clusters, with node pools, Autopilot, Workload Identity, private nodes, NEGs, Ingress and Gateway API load balancers, and GKE's managed observability.
+title: GKE local cluster
+description: Run a GKE cluster locally with groundfog, as real k3s nodes behind the GKE API, with node pools, Autopilot, Workload Identity, private nodes, NEGs, Ingress and Gateway API load balancers.
+head:
+  - tag: title
+    content: GKE local cluster – run GKE locally | groundfog
+sidebar:
+  label: GKE emulator
 ---
 
-groundfog's `gke` Service emulates the GKE API (`container` v1, gRPC and REST) over real k3s
-clusters. It is a Runtime Service, so it needs a
-[container runtime](/guides/running/container-runtime/); [GKE sizing](/guides/kubernetes/gke-sizing/)
-says how big the Runtime machine must be.
+import { Tabs, TabItem } from '@astrojs/starlight/components'
 
-## What works
+groundfog's `gke` Service emulates the GKE API (`container` v1, gRPC and REST) over real k3s
+clusters. A cluster you create with gcloud, OpenTofu or the client libraries is a real
+Kubernetes cluster on your machine, so kubectl, Helm and your manifests work as on Google Cloud.
+It is a Runtime Service, so it needs a [container runtime](/guides/running/container-runtime/);
+[GKE sizing](/guides/kubernetes/gke-sizing/) says how big the Runtime machine must be.
+
+## Run it with Docker Compose
+
+A [Seed file](/guides/running/seed-files/) declares the cluster, which the Instance creates as
+it starts:
+
+```yaml
+# seed/seed.yaml
+gke:
+  clusters:
+    - project: my-project
+      location: us-central1-a
+      name: dev
+```
+
+Each node is a container of its own, so the groundfog container needs the Docker socket
+([Container image](/guides/running/container-image/#cloud-sql-gke-and-cloud-nat-the-docker-socket)):
+
+```yaml
+services:
+  groundfog:
+    image: groundfog/groundfog:0
+    command: [start, --ephemeral, --services, gke, --seed, /seed/seed.yaml]
+    ports: ["4562:4562"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./seed:/seed:ro
+    group_add:
+      - ${DOCKER_GID:-0}
+```
+
+`DOCKER_GID` is the group that owns the socket: `stat -c %g /var/run/docker.sock` on a Linux
+host, and `0` (the default above) on Docker Desktop and other VM runtimes, where
+`LoadBalancer` Services need a published port range
+([On a VM runtime](/guides/running/container-image/#on-a-vm-runtime)). Without Docker, the
+binary does the same ([Install](/get-started/install/)):
+
+```sh
+groundfog start --detach --services gke --seed seed/seed.yaml
+eval "$(groundfog env)"
+```
+
+## Point clients at it
+
+Wait for the cluster, then fetch a kubeconfig whose server is the cluster's API, published on
+`127.0.0.1`:
+
+```sh
+docker compose exec groundfog /groundfog wait --for gke/cluster=my-project/us-central1-a/dev --timeout 5m
+curl -so kubeconfig "http://localhost:4562/container/_emu/kubeconfig?cluster=projects/my-project/locations/us-central1-a/clusters/dev"
+export KUBECONFIG=$PWD/kubeconfig
+kubectl get nodes
+```
+
+With the binary, `groundfog env` sets `KUBECONFIG` to the Admin kubeconfig, which has one context
+per running cluster, and `gcloud container clusters get-credentials` works as on Google Cloud
+([Run a GKE cluster locally](/guides/jobs/gke/)).
+
+## Client libraries
+
+The Kubernetes client libraries read `KUBECONFIG`. Each snippet lists the cluster's nodes:
+
+<Tabs syncKey="lang">
+<TabItem label="Go">
+
+```go
+import (
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/tools/clientcmd"
+)
+
+cfg, err := clientcmd.BuildConfigFromFlags("", os.Getenv("KUBECONFIG"))
+if err != nil {
+	return err
+}
+cs, err := kubernetes.NewForConfig(cfg)
+if err != nil {
+	return err
+}
+nodes, err := cs.CoreV1().Nodes().List(ctx, metav1.ListOptions{})
+```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+from kubernetes import client, config
+
+config.load_kube_config()  # reads KUBECONFIG
+nodes = client.CoreV1Api().list_node()
+```
+
+</TabItem>
+<TabItem label="Java">
+
+```java
+ApiClient client = Config.defaultClient();  // reads KUBECONFIG
+V1NodeList nodes = new CoreV1Api(client).listNode().execute();
+```
+
+</TabItem>
+<TabItem label="Node.js">
+
+```js
+import * as k8s from '@kubernetes/client-node'
+
+const kc = new k8s.KubeConfig()
+kc.loadFromDefault() // reads KUBECONFIG
+const nodes = await kc.makeApiClient(k8s.CoreV1Api).listNode()
+```
+
+</TabItem>
+</Tabs>
+
+The GKE API itself, for code that creates clusters and node pools, is served at the API gateway
+(`/container/v1/`); `groundfog env` points gcloud at it, and
+[Apply OpenTofu modules locally](/guides/jobs/opentofu/) covers `google_container_cluster`.
+
+## Testcontainers
+
+A `GenericContainer` (here [Testcontainers for Java](https://java.testcontainers.org/)) starts
+the image with the seed file and the Docker socket, and waits for its health check and then the
+cluster:
+
+```java
+GenericContainer<?> groundfog = new GenericContainer<>(DockerImageName.parse("groundfog/groundfog:0"))
+    .withCommand("start", "--ephemeral", "--services", "gke", "--seed", "/seed/seed.yaml")
+    .withCopyFileToContainer(MountableFile.forClasspathResource("seed.yaml"), "/seed/seed.yaml")
+    .withFileSystemBind("/var/run/docker.sock", "/var/run/docker.sock")
+    .withCreateContainerCmdModifier(cmd -> cmd.getHostConfig().withGroupAdd(List.of(dockerGid)))
+    .withExposedPorts(4562)
+    .waitingFor(Wait.forHealthcheck().withStartupTimeout(Duration.ofMinutes(5)));
+groundfog.start();
+groundfog.execInContainer("/groundfog", "wait", "--for", "gke/cluster=my-project/us-central1-a/dev", "--timeout", "5m");
+String kubeconfig = "http://" + groundfog.getHost() + ":" + groundfog.getMappedPort(4562)
+    + "/container/_emu/kubeconfig?cluster=projects/my-project/locations/us-central1-a/clusters/dev";
+```
+
+Fetch `kubeconfig` and load it with your client. `dockerGid` is the socket's group, as above.
+Testcontainers kills a container rather than stopping it, which leaves the nodes behind, so stop
+groundfog first:
+`groundfog.getDockerClient().stopContainerCmd(groundfog.getContainerId()).withTimeout(60).exec()`.
+`groundfog prune` removes what an interrupted run leaves.
+
+## What's supported
 
 - Node pools, IAM-backed kube auth, Workload Identity, private nodes via NAT, NEG sync
 - The Ingress (`gce`) and Gateway API (`gke-l7-global-external-managed`, `gke-l7-gxlb`) controllers,
@@ -144,9 +296,15 @@ and by `groundfog env` as `GROUNDFOG_GKE_<CLUSTER>_<NAMESPACE>_<SERVICE>_<PORT>`
 Service's node port. Only TCP ports are served. When the emulator itself runs in a container, see
 [Container image](/guides/running/container-image/#on-a-vm-runtime).
 
-## More
+## Beyond GKE
 
-- [Deploy to a local GKE cluster](/guides/jobs/gke/)
-- [Kubernetes Services from the host](/guides/kubernetes/services-from-the-host/)
-- [A cluster's DNS endpoint](/guides/kubernetes/cluster-dns-endpoint/)
-- [VPC workloads reaching the host](/guides/networking/vpc-workloads-reaching-the-host/)
+The same Instance serves what a cluster's workloads use:
+
+- [IAM](/guides/products/iam/): Workload Identity, and IAM-backed access to the Kubernetes API.
+- [Artifact Registry](/guides/products/artifact-registry/): images your nodes pull.
+- [Cloud SQL](/guides/products/cloud-sql/) over private IP, and
+  [Secret Manager](/guides/products/secret-manager/) through the add-on.
+- [Load balancing](/guides/products/load-balancing/): Ingress and Gateway API load balancers.
+- [Kubernetes Services from the host](/guides/kubernetes/services-from-the-host/), the
+  [cluster DNS endpoint](/guides/kubernetes/cluster-dns-endpoint/) and
+  [VPC workloads reaching the host](/guides/networking/vpc-workloads-reaching-the-host/).

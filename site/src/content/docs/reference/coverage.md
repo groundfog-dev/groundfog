@@ -47,8 +47,8 @@ claims no Fidelity.
 | --- | --- | --- |
 | `bigtable` | Delegated | yes (`--external bigtable=managed`) |
 | `datastore` | Delegated | yes (`--external datastore=managed`) |
-| `firestore` | Delegated | yes (`--external firestore=managed`) |
-| `spanner` | Delegated | yes (`--external spanner=managed`) |
+| [`firestore`](/guides/products/firestore/) | Delegated | yes (`--external firestore=managed`) |
+| [`spanner`](/guides/products/spanner/) | Delegated | yes (`--external spanner=managed`) |
 | [`bigquery`](/guides/products/bigquery/) | Partial (delegated) | no |
 
 <!-- END GENERATED: coverage -->

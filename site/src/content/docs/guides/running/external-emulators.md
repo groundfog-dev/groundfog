@@ -83,6 +83,12 @@ eval "$(groundfog env)"
   address. The Instance stays ready without one configured by address. `groundfog doctor` reports each External emulator,
   and so do the Web console's dashboard and `GET /_emu/v1/external`.
 
+## Product pages
+
+The [Firestore emulator](/guides/products/firestore/) and
+[Spanner emulator](/guides/products/spanner/) pages put this together for one API each, with
+Docker Compose, client snippets and Testcontainers.
+
 ## BigQuery
 
 BigQuery is partial and delegated: see the [BigQuery emulator](/guides/products/bigquery/) page

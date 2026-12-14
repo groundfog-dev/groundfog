@@ -1,0 +1,180 @@
+---
+title: Pub/Sub emulator
+description: Run Pub/Sub locally with groundfog, over gRPC and REST, with streaming pull, ordering, dead-letter topics, filters, push with OIDC, exactly-once delivery, snapshots and schemas.
+head:
+  - tag: title
+    content: Pub/Sub emulator – run Pub/Sub locally | groundfog
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components'
+
+groundfog's `pubsub` Service emulates Pub/Sub over gRPC and REST. Clients find it at
+`PUBSUB_EMULATOR_HOST` (port 8085 by default), and through the API gateway at `/pubsub/v1/`. It
+runs beside the other Services, so a Cloud Storage notification or a Cloud Build trigger uses the
+same topics, and IAM applies to it as to them.
+
+## Run it with Docker Compose
+
+```yaml
+services:
+  groundfog:
+    image: groundfog/groundfog:0
+    command: [start, --ephemeral, --services, pubsub]
+    ports: ["8085:8085"]
+  app:
+    build: .
+    environment:
+      PUBSUB_EMULATOR_HOST: groundfog:8085
+    depends_on:
+      groundfog:
+        condition: service_healthy
+```
+
+The image reports healthy once the Service is ready. Without Docker, the binary does the same
+([Install](/get-started/install/)):
+
+```sh
+groundfog start --detach --services pubsub
+eval "$(groundfog env)"
+```
+
+## Point clients at it
+
+```sh
+export PUBSUB_EMULATOR_HOST=localhost:8085
+```
+
+`groundfog env` sets it for you, with the variables of every other Service the Instance runs
+([Point clients at an Instance](/get-started/env/)). Any project ID works.
+
+## Client libraries
+
+Each snippet creates a topic and publishes one message.
+
+<Tabs syncKey="lang">
+<TabItem label="Go">
+
+```go
+import (
+	"cloud.google.com/go/pubsub/v2"
+	"cloud.google.com/go/pubsub/v2/apiv1/pubsubpb"
+)
+
+// NewClient reads PUBSUB_EMULATOR_HOST and sends no credentials.
+client, err := pubsub.NewClient(ctx, "my-project")
+if err != nil {
+	return err
+}
+defer client.Close()
+_, err = client.TopicAdminClient.CreateTopic(ctx, &pubsubpb.Topic{Name: "projects/my-project/topics/orders"})
+if err != nil {
+	return err
+}
+id, err := client.Publisher("orders").Publish(ctx, &pubsub.Message{Data: []byte("hello")}).Get(ctx)
+```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+from google.cloud import pubsub_v1
+
+# PublisherClient reads PUBSUB_EMULATOR_HOST and sends no credentials.
+publisher = pubsub_v1.PublisherClient()
+topic = publisher.topic_path("my-project", "orders")
+publisher.create_topic(name=topic)
+message_id = publisher.publish(topic, b"hello").result()
+```
+
+</TabItem>
+<TabItem label="Java">
+
+```java
+// The plaintext channel Google's emulator docs describe. gax compares the
+// missing credentials with Google's universe, so each client names it.
+ManagedChannel channel = ManagedChannelBuilder
+    .forTarget(System.getenv("PUBSUB_EMULATOR_HOST")).usePlaintext().build();
+TransportChannelProvider channels =
+    FixedTransportChannelProvider.create(GrpcTransportChannel.create(channel));
+NoCredentialsProvider creds = NoCredentialsProvider.create();
+String universe = Credentials.GOOGLE_DEFAULT_UNIVERSE;
+TopicName topic = TopicName.of("my-project", "orders");
+
+try (TopicAdminClient topics = TopicAdminClient.create(TopicAdminSettings.newBuilder()
+    .setTransportChannelProvider(channels).setCredentialsProvider(creds)
+    .setUniverseDomain(universe).build())) {
+  topics.createTopic(topic);
+}
+Publisher publisher = Publisher.newBuilder(topic)
+    .setChannelProvider(channels).setCredentialsProvider(creds)
+    .setUniverseDomain(universe).build();
+String id = publisher.publish(PubsubMessage.newBuilder()
+    .setData(ByteString.copyFromUtf8("hello")).build()).get();
+publisher.shutdown();
+```
+
+</TabItem>
+<TabItem label="Node.js">
+
+```js
+import { PubSub } from '@google-cloud/pubsub'
+
+// The client reads PUBSUB_EMULATOR_HOST and sends no credentials.
+const pubsub = new PubSub({ projectId: 'my-project' })
+const [topic] = await pubsub.createTopic('orders')
+const messageId = await topic.publishMessage({ data: Buffer.from('hello') })
+```
+
+</TabItem>
+</Tabs>
+
+Node Pub/Sub before google-gax 6.18.0, given a key the emulator issued, needs a universe setting:
+[gcloud and the client libraries](/guides/networking/gcloud-and-client-libraries/#emulator-keys).
+In Go tests, the [`emutest`](/guides/jobs/test-pubsub-and-cloud-storage/#go-tests-emutest)
+package runs an Instance in the test process instead.
+
+## Testcontainers
+
+A `GenericContainer` (here [Testcontainers for Java](https://java.testcontainers.org/)) starts
+the image for a test class and waits for its health check:
+
+```java
+GenericContainer<?> groundfog = new GenericContainer<>(DockerImageName.parse("groundfog/groundfog:0"))
+    .withCommand("start", "--ephemeral", "--services", "pubsub")
+    .withExposedPorts(8085)
+    .waitingFor(Wait.forHealthcheck());
+groundfog.start();
+String emulatorHost = groundfog.getHost() + ":" + groundfog.getMappedPort(8085);
+```
+
+Use `emulatorHost` where the snippets above read `PUBSUB_EMULATOR_HOST`.
+
+## What's supported
+
+- gRPC and REST, streaming pull, ordering keys, dead-letter topics, filters
+- Push subscriptions with OIDC tokens, exactly-once delivery
+- Snapshots and seek, schemas
+- Cloud Monitoring's subscription metrics (`num_undelivered_messages`,
+  `oldest_unacked_message_age`, `dead_letter_message_count`) through `timeSeries.list`
+
+| Fidelity | Behaviour |
+| --- | --- |
+| Faithful | Delivery, ordering, DLQ, filters, push, exactly-once |
+| Recorded | Message storage policy, CMEK |
+
+[Fidelity](/concepts/fidelity/) explains the levels, and the
+[coverage matrix](/reference/coverage/) has every Product.
+
+## Beyond Pub/Sub
+
+The same Instance serves the rest of what your code touches:
+
+- [IAM](/guides/products/iam/): topic and subscription policies, enforced with
+  `--iam-mode enforce`, and the OIDC tokens push subscriptions send.
+- [Cloud Storage](/guides/products/cloud-storage/): bucket notifications publish to these
+  topics.
+- [Cloud Build](/guides/products/cloud-build/): `cloud-builds` notifications and Pub/Sub
+  triggers.
+- [Seed files](/guides/running/seed-files/) declare topics and subscriptions before tests start,
+  and [Test Pub/Sub and Cloud Storage code](/guides/jobs/test-pubsub-and-cloud-storage/) puts it
+  together.

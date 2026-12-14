@@ -1,0 +1,181 @@
+---
+title: Firestore emulator
+description: 'Run Firestore locally with groundfog: it runs Google''s own Firestore emulator for you (--external firestore=managed) behind the same endpoint as Cloud Storage, Pub/Sub and the rest.'
+head:
+  - tag: title
+    content: Firestore emulator – run Firestore locally | groundfog
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components'
+
+**Delegated.** groundfog runs Google's own Firestore emulator for you (`--external
+firestore=managed`) behind the same endpoint as everything else. It doesn't reimplement
+Firestore: queries, rules and limits are those of Google's emulator, and groundfog makes no IAM
+check for Firestore and claims no [Fidelity](/concepts/fidelity/) for it.
+
+What groundfog adds is the plumbing: it pulls and starts the emulator as a Managed emulator, a
+container the Instance owns; serves it at the API gateway, beside the Services it does emulate;
+and keeps a Persistent Instance's Firestore data across a clean stop. It needs a
+[container runtime](/guides/running/container-runtime/), and the first start pulls Google's
+`google-cloud-cli` emulators image, which is over 1 GB.
+
+## Run it with Docker Compose
+
+The Managed emulator is a container of its own, so the groundfog container needs the Docker
+socket ([Container image](/guides/running/container-image/#cloud-sql-gke-and-cloud-nat-the-docker-socket)):
+
+```yaml
+services:
+  groundfog:
+    image: groundfog/groundfog:0
+    command: [start, --ephemeral, --services, iam, --external, firestore=managed]
+    ports: ["4562:4562"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    group_add:
+      - ${DOCKER_GID:-0}
+  app:
+    build: .
+    environment:
+      FIRESTORE_EMULATOR_HOST: groundfog:4562
+    depends_on:
+      groundfog:
+        condition: service_healthy
+```
+
+`DOCKER_GID` is the group that owns the socket: `stat -c %g /var/run/docker.sock` on a Linux
+host, and `0` (the default above) on Docker Desktop and other VM runtimes. The image reports
+healthy once the emulator accepts connections. Without Docker, the binary does the same
+([Install](/get-started/install/)):
+
+```sh
+groundfog start --detach --external firestore=managed
+eval "$(groundfog env)"
+```
+
+## Point clients at it
+
+```sh
+export FIRESTORE_EMULATOR_HOST=localhost:4562
+```
+
+That is the API gateway, which forwards Firestore's gRPC and REST requests to the emulator.
+`groundfog env` sets it for you. Any project ID works.
+
+## Client libraries
+
+Each snippet writes one document and reads it back.
+
+<Tabs syncKey="lang">
+<TabItem label="Go">
+
+```go
+import "cloud.google.com/go/firestore"
+
+// NewClient reads FIRESTORE_EMULATOR_HOST.
+client, err := firestore.NewClient(ctx, "my-project")
+if err != nil {
+	return err
+}
+defer client.Close()
+doc := client.Collection("users").Doc("alice")
+if _, err := doc.Set(ctx, map[string]any{"name": "Alice"}); err != nil {
+	return err
+}
+snap, err := doc.Get(ctx)
+```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+from google.cloud import firestore
+
+# The client reads FIRESTORE_EMULATOR_HOST.
+db = firestore.Client(project="my-project")
+doc = db.collection("users").document("alice")
+doc.set({"name": "Alice"})
+snapshot = doc.get()
+```
+
+</TabItem>
+<TabItem label="Java">
+
+```java
+// FirestoreOptions reads FIRESTORE_EMULATOR_HOST.
+Firestore db = FirestoreOptions.getDefaultInstance().toBuilder()
+    .setProjectId("my-project")
+    .build()
+    .getService();
+DocumentReference doc = db.collection("users").document("alice");
+doc.set(Map.of("name", "Alice")).get();
+DocumentSnapshot snapshot = doc.get().get();
+```
+
+</TabItem>
+<TabItem label="Node.js">
+
+```js
+import { Firestore } from '@google-cloud/firestore'
+
+// The client reads FIRESTORE_EMULATOR_HOST.
+const db = new Firestore({ projectId: 'my-project' })
+const doc = db.collection('users').doc('alice')
+await doc.set({ name: 'Alice' })
+const snapshot = await doc.get()
+```
+
+</TabItem>
+</Tabs>
+
+In Go tests, `emutest.WithExternal("firestore", "managed")` starts the same Managed emulator for
+an [`emutest`](/guides/jobs/test-pubsub-and-cloud-storage/#go-tests-emutest) Instance.
+
+## Testcontainers
+
+A `GenericContainer` (here [Testcontainers for Java](https://java.testcontainers.org/)) starts
+the image for a test class, with the Docker socket, and waits for its health check:
+
+```java
+GenericContainer<?> groundfog = new GenericContainer<>(DockerImageName.parse("groundfog/groundfog:0"))
+    .withCommand("start", "--ephemeral", "--services", "iam", "--external", "firestore=managed")
+    .withFileSystemBind("/var/run/docker.sock", "/var/run/docker.sock")
+    .withCreateContainerCmdModifier(cmd -> cmd.getHostConfig().withGroupAdd(List.of(dockerGid)))
+    .withExposedPorts(4562)
+    .waitingFor(Wait.forHealthcheck().withStartupTimeout(Duration.ofMinutes(5)));
+groundfog.start();
+String emulatorHost = groundfog.getHost() + ":" + groundfog.getMappedPort(4562);
+```
+
+`dockerGid` is the socket's group, as above. The longer timeout covers the first image pull. Use
+`emulatorHost` where the snippets above read `FIRESTORE_EMULATOR_HOST`.
+
+## What's supported
+
+Whatever Google's Firestore emulator supports, through groundfog's API gateway:
+
+- gRPC, streaming included, and REST, at `/firestore/` on the gateway and at the gateway's root,
+  where clients send them to `FIRESTORE_EMULATOR_HOST`.
+- In Host mode, Firestore's real hostname, `firestore.googleapis.com`
+  ([Real hostnames](/guides/networking/real-hostnames/)).
+- Data that survives a clean stop of a Persistent Instance, and State snapshots that hold it
+  ([ADR 0036](https://github.com/groundfog-dev/groundfog/blob/main/docs/adr/0036-firestore-and-datastore-managed-emulators-keep-their-data.md)).
+  If the export at stop fails, the data saved at the stop before is kept.
+- Reset clears it.
+
+Not covered: IAM checks, Fault injection and the Request log leave Firestore out. Datastore mode
+works the same way with `--external datastore=managed`. The
+[coverage matrix](/reference/coverage/#delegated-apis) lists every Delegated API, and
+[External emulators](/guides/running/external-emulators/) has the details, including
+delegating to an emulator you run yourself (`--external firestore=localhost:8080`).
+
+## Beyond Firestore
+
+The same Instance emulates what a Firestore app usually sits beside:
+
+- [Cloud Storage](/guides/products/cloud-storage/) and [Pub/Sub](/guides/products/pubsub/), at
+  their own `*_EMULATOR_HOST` addresses.
+- [Secret Manager](/guides/products/secret-manager/) and [IAM](/guides/products/iam/) service
+  accounts and keys.
+- [Spanner](/guides/products/spanner/), delegated the same way, and Cloud SQL, GKE and the rest
+  in the [coverage matrix](/reference/coverage/).

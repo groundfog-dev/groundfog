@@ -1,0 +1,171 @@
+---
+title: Cloud Storage emulator
+description: Run Cloud Storage locally with groundfog, with the JSON and XML APIs on local disk, resumable uploads, generations, signed URLs, notifications and IAM.
+head:
+  - tag: title
+    content: Cloud Storage emulator – run Cloud Storage locally | groundfog
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components'
+
+groundfog's `gcs` Service emulates Cloud Storage: the JSON and XML APIs, with objects stored on
+local disk. Clients find it at `STORAGE_EMULATOR_HOST` (port 4443 by default), and through the
+API gateway at `/storage/v1/`. Google doesn't ship a Cloud Storage emulator; groundfog is one,
+running beside IAM, Pub/Sub and the other Services.
+
+## Run it with Docker Compose
+
+```yaml
+services:
+  groundfog:
+    image: groundfog/groundfog:0
+    command: [start, --ephemeral, --services, gcs]
+    ports: ["4443:4443"]
+  app:
+    build: .
+    environment:
+      STORAGE_EMULATOR_HOST: http://groundfog:4443
+    depends_on:
+      groundfog:
+        condition: service_healthy
+```
+
+The image reports healthy once the Service is ready. Without Docker, the binary does the same
+([Install](/get-started/install/)):
+
+```sh
+groundfog start --detach --services gcs
+eval "$(groundfog env)"
+```
+
+## Point clients at it
+
+```sh
+export STORAGE_EMULATOR_HOST=http://localhost:4443
+```
+
+`groundfog env` sets it without the `http://`, which the Go client accepts; the snippets below
+expect the scheme, so add it for the others
+([gcloud and the client libraries](/guides/networking/gcloud-and-client-libraries/#client-libraries)).
+
+## Client libraries
+
+Each snippet creates a bucket and writes one object.
+
+<Tabs syncKey="lang">
+<TabItem label="Go">
+
+```go
+import "cloud.google.com/go/storage"
+
+// NewClient reads STORAGE_EMULATOR_HOST and sends no credentials.
+client, err := storage.NewClient(ctx)
+if err != nil {
+	return err
+}
+defer client.Close()
+bucket := client.Bucket("my-bucket")
+if err := bucket.Create(ctx, "my-project", nil); err != nil {
+	return err
+}
+w := bucket.Object("hello.txt").NewWriter(ctx)
+if _, err := w.Write([]byte("hello")); err != nil {
+	return err
+}
+err = w.Close()
+```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+from google.cloud import storage
+
+# The client reads STORAGE_EMULATOR_HOST, with its scheme.
+client = storage.Client(project="my-project")
+bucket = client.create_bucket("my-bucket")
+bucket.blob("hello.txt").upload_from_string("hello")
+```
+
+</TabItem>
+<TabItem label="Java">
+
+```java
+// The Java client ignores STORAGE_EMULATOR_HOST: pass it as the host.
+Storage storage = StorageOptions.newBuilder()
+    .setHost(System.getenv("STORAGE_EMULATOR_HOST"))
+    .setProjectId("my-project")
+    .setCredentials(NoCredentials.getInstance())
+    .build()
+    .getService();
+storage.create(BucketInfo.of("my-bucket"));
+storage.create(BlobInfo.newBuilder(BlobId.of("my-bucket", "hello.txt")).build(),
+    "hello".getBytes(StandardCharsets.UTF_8));
+```
+
+</TabItem>
+<TabItem label="Node.js">
+
+```js
+import { Storage } from '@google-cloud/storage'
+
+// The Node client sends STORAGE_EMULATOR_HOST's value without /storage/v1,
+// so pass the address as apiEndpoint and unset the variable.
+const apiEndpoint = process.env.STORAGE_EMULATOR_HOST
+delete process.env.STORAGE_EMULATOR_HOST
+const storage = new Storage({ projectId: 'my-project', apiEndpoint })
+const [bucket] = await storage.createBucket('my-bucket')
+await bucket.file('hello.txt').save('hello')
+```
+
+</TabItem>
+</Tabs>
+
+In Go tests, the [`emutest`](/guides/jobs/test-pubsub-and-cloud-storage/#go-tests-emutest)
+package runs an Instance in the test process instead. `gcloud storage sign-url` needs
+`--path-style-url` and an emulator key.
+
+## Testcontainers
+
+A `GenericContainer` (here [Testcontainers for Java](https://java.testcontainers.org/)) starts
+the image for a test class and waits for its health check:
+
+```java
+GenericContainer<?> groundfog = new GenericContainer<>(DockerImageName.parse("groundfog/groundfog:0"))
+    .withCommand("start", "--ephemeral", "--services", "gcs")
+    .withExposedPorts(4443)
+    .waitingFor(Wait.forHealthcheck());
+groundfog.start();
+String emulatorHost = "http://" + groundfog.getHost() + ":" + groundfog.getMappedPort(4443);
+```
+
+Use `emulatorHost` where the snippets above read `STORAGE_EMULATOR_HOST`.
+
+## What's supported
+
+- JSON and XML APIs, resumable uploads, generations and preconditions, checksums
+- V4 signed URLs, and HMAC keys
+- Pub/Sub notifications, lifecycle rules (on the [emulator clock](/get-started/first-run/#the-emulator-clock))
+- Legacy ACLs, and managed folders with IAM
+
+| Fidelity | Behaviour |
+| --- | --- |
+| Real | Byte storage |
+| Faithful | JSON/XML API, generations, preconditions, signed URLs, notifications, managed folder IAM |
+| Recorded | Storage classes, location/dual-region, Autoclass, CMEK, legacy ACLs (IAM alone grants access) |
+
+[Fidelity](/concepts/fidelity/) explains the levels, and the
+[coverage matrix](/reference/coverage/) has every Product.
+
+## Beyond Cloud Storage
+
+The same Instance serves the rest of what your code touches:
+
+- [IAM](/guides/products/iam/): bucket and managed folder policies, enforced with
+  `--iam-mode enforce`, and the service-account keys that sign URLs.
+- [Pub/Sub](/guides/products/pubsub/): bucket notifications arrive on real topics.
+- [Cloud CDN](/guides/products/cloud-cdn/) and [load balancing](/guides/products/load-balancing/):
+  backend buckets served over HTTP.
+- [Seed files](/guides/running/seed-files/) declare buckets before tests start, and
+  [Test Pub/Sub and Cloud Storage code](/guides/jobs/test-pubsub-and-cloud-storage/) puts it
+  together.
