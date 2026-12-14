@@ -1,85 +1,86 @@
-# groundfog
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-mark-dark.svg">
+    <img src="docs/brand/logo-mark.svg" alt="groundfog logo" width="96">
+  </picture>
+</p>
 
-A single Go binary that emulates a subset of Google Cloud's Products on a workstation or in CI, so the
-same OpenTofu modules, client SDKs and application code that target GCP run unmodified
-except for Endpoint overrides. See [the SRS](docs/srs.md).
+<h1 align="center">groundfog</h1>
 
-**Documentation: [groundfog.dev](https://groundfog.dev)**
+<p align="center"><b>A local emulator for Google Cloud (GCP): run Cloud Storage, Pub/Sub, Cloud SQL, GKE and more on your machine, and point gcloud, OpenTofu, client SDKs and kubectl at it.</b></p>
 
-## Status
+<p align="center">
+  <a href="https://github.com/groundfog-dev/groundfog/releases/latest"><img src="https://img.shields.io/github/v/release/groundfog-dev/groundfog" alt="Release"></a>
+  <a href="https://github.com/groundfog-dev/groundfog/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/groundfog-dev/groundfog/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/groundfog-dev/groundfog"><img src="https://api.scorecard.dev/projects/github.com/groundfog-dev/groundfog/badge" alt="OpenSSF Scorecard"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/groundfog-dev/groundfog" alt="License: Apache-2.0"></a>
+  <a href="https://groundfog.dev"><img src="https://img.shields.io/badge/docs-groundfog.dev-0f766e" alt="Docs: groundfog.dev"></a>
+</p>
 
-Milestones **M1** (core, IAM, Cloud Storage, Pub/Sub, Cloud DNS, Artifact Registry),
-**M2** (compute networking, Cloud SQL, GKE, Cloud NAT) and **M3** (Application Load Balancer,
-Cloud CDN, backend mTLS, Certificate Manager, Host mode) are implemented, and so is Cloud Build.
-The full SRS 11.2 Reference stack (steps 1–10) passes on linux/amd64 (`just e2e`). The
-[coverage matrix](https://groundfog.dev/reference/coverage/) lists every Product, its Fidelity and
-the APIs delegated to other emulators.
+<!-- Demo slot: a screenshot or recording of `groundfog start` → `tofu apply` → the Web console goes here. -->
+
+## Why groundfog?
+
+|  | A real GCP project | Google's emulators (`gcloud beta emulators …`) | **groundfog** |
+| --- | --- | --- | --- |
+| Cost and quotas | Billed, quota-limited | Free | Free |
+| Products | All | One per process (Pub/Sub, Firestore, Bigtable, Spanner, Datastore) | 14 Services in one binary, sharing IAM, networking and DNS |
+| IAM | Real | None | Service accounts, roles, conditions and deny policies; audited, or enforced |
+| OpenTofu / Terraform | Yes | No | Yes: `groundfog tofu-provider` writes the provider block |
+| GKE, Cloud SQL, load balancers | Minutes to create | No | Real k3s clusters, PostgreSQL and an HTTP proxy, on your machine |
+| Offline, in CI | No | Yes | Yes, with a GitHub Action |
 
 ## Quick start
 
+**Binary** (Linux, macOS, Windows; amd64 and arm64):
+
 ```sh
-groundfog start --detach --services gcs,pubsub --seed seed.yaml
-eval "$(groundfog env)"       # STORAGE_EMULATOR_HOST, PUBSUB_EMULATOR_HOST, GCE_METADATA_HOST, …
-groundfog status
-groundfog stop
+curl -fsSLo groundfog https://github.com/groundfog-dev/groundfog/releases/latest/download/groundfog-linux-amd64
+chmod +x groundfog
+./groundfog start --detach --services gcs,pubsub
+eval "$(./groundfog env)"    # STORAGE_EMULATOR_HOST, PUBSUB_EMULATOR_HOST, GCE_METADATA_HOST, …
+go test ./...                # or pytest, npm test, tofu, kubectl: whatever your code uses
+./groundfog stop
 ```
 
-[Install](https://groundfog.dev/get-started/install/) covers the release binary, the container
-image and the GitHub Action; [First run](https://groundfog.dev/get-started/first-run/) goes on
-from here.
+**Container image** (also at `docker.io/groundfog/groundfog`):
 
-## Documentation
+```sh
+docker run -d --name groundfog -p 4562:4562 -p 4443:4443 -p 8085:8085 \
+  -v groundfog:/data ghcr.io/groundfog-dev/groundfog:0
+docker exec groundfog /groundfog status
+```
 
-- **Get started:** [install](https://groundfog.dev/get-started/install/),
-  [first run](https://groundfog.dev/get-started/first-run/),
-  [point clients at an Instance](https://groundfog.dev/get-started/env/),
-  [verify a release](https://groundfog.dev/get-started/verify-a-release/)
-- **Jobs:** [test Pub/Sub and Cloud Storage code](https://groundfog.dev/guides/jobs/test-pubsub-and-cloud-storage/)
-  (including Go tests with `emutest`), [OpenTofu](https://groundfog.dev/guides/jobs/opentofu/),
-  [GKE](https://groundfog.dev/guides/jobs/gke/), [Cloud SQL](https://groundfog.dev/guides/jobs/cloud-sql/),
-  [GitHub Actions](https://groundfog.dev/guides/jobs/github-actions/)
-- **Products:** one page per emulated Product, from
-  [Cloud Storage](https://groundfog.dev/guides/products/cloud-storage/) to
-  [Cloud Build](https://groundfog.dev/guides/products/cloud-build/), and
-  [BigQuery](https://groundfog.dev/guides/products/bigquery/) (partial, delegated)
-- **Running groundfog:** [one command](https://groundfog.dev/guides/running/run-one-command/),
-  [waiting for resources](https://groundfog.dev/guides/running/wait-for-resources/),
-  [State snapshots](https://groundfog.dev/guides/running/state-snapshots/),
-  [Seed files](https://groundfog.dev/guides/running/seed-files/),
-  [Deterministic Instances](https://groundfog.dev/guides/running/deterministic-instances/),
-  [Windows](https://groundfog.dev/guides/running/windows/),
-  [the Web console](https://groundfog.dev/guides/running/web-console/),
-  [External emulators](https://groundfog.dev/guides/running/external-emulators/),
-  [container runtimes](https://groundfog.dev/guides/running/container-runtime/),
-  [the container image](https://groundfog.dev/guides/running/container-image/)
-- **Networking:** [serving the LAN](https://groundfog.dev/guides/networking/lan/),
-  [Linked Instances](https://groundfog.dev/guides/networking/linked-instances/),
-  [real hostnames and Host mode](https://groundfog.dev/guides/networking/real-hostnames/),
-  [gcloud and the client libraries](https://groundfog.dev/guides/networking/gcloud-and-client-libraries/),
-  [VPC workloads reaching the host](https://groundfog.dev/guides/networking/vpc-workloads-reaching-the-host/)
-- **Kubernetes:** [GKE sizing](https://groundfog.dev/guides/kubernetes/gke-sizing/),
-  [Services from the host](https://groundfog.dev/guides/kubernetes/services-from-the-host/),
-  [the cluster DNS endpoint](https://groundfog.dev/guides/kubernetes/cluster-dns-endpoint/)
-- **Reference:** [coverage](https://groundfog.dev/reference/coverage/),
-  [CLI](https://groundfog.dev/reference/cli/),
-  [configuration and `GROUNDFOG_*` variables](https://groundfog.dev/reference/configuration/),
-  [Admin API](https://groundfog.dev/reference/admin-api/),
-  [Service endpoints](https://groundfog.dev/reference/service-endpoints/)
-- **Project:** [releases](https://groundfog.dev/releases/),
-  [acceptance suites](https://groundfog.dev/project/acceptance-suites/),
-  [requirements and design records](https://groundfog.dev/project/design-records/)
+**GitHub Actions:**
 
-The site's source is in [`site/`](site/); its pages are Markdown in `site/src/content/docs/`.
+```yaml
+- uses: groundfog-dev/setup-groundfog@v0
+  with:
+    services: gcs,pubsub,sql
+```
 
-## Development
+Next: [Install](https://groundfog.dev/get-started/install/) (checksums and other platforms) ·
+[First run](https://groundfog.dev/get-started/first-run/) ·
+[Point clients at an Instance](https://groundfog.dev/get-started/env/)
 
-[CONTRIBUTING.md](CONTRIBUTING.md) covers setup, the `just` recipes, tests, the docs site and pull
-requests. [CONTEXT.md](CONTEXT.md) is the glossary, [docs/adr/](docs/adr/) holds the design
-decisions, and [SECURITY.md](SECURITY.md) says how to report a vulnerability.
+## What do you want to do?
 
-## Licence and trademarks
+- [Test code that uses Pub/Sub or Cloud Storage, without a GCP project](https://groundfog.dev/guides/jobs/test-pubsub-and-cloud-storage/)
+- [Run `tofu apply` against a local GCP](https://groundfog.dev/guides/jobs/opentofu/)
+- [Deploy to a GKE cluster on your laptop](https://groundfog.dev/guides/jobs/gke/)
+- [Use a real Cloud SQL (PostgreSQL) database in tests](https://groundfog.dev/guides/jobs/cloud-sql/)
+- [Run it in GitHub Actions](https://groundfog.dev/guides/jobs/github-actions/)
+- [See every Product it emulates, and how closely](https://groundfog.dev/reference/coverage/)
 
-Licensed under Apache-2.0.
+## Learn more
 
-Not affiliated with or endorsed by Google LLC. Google Cloud, GCP, GKE, BigQuery and related marks
-are trademarks of Google LLC. Kubernetes is a registered trademark of The Linux Foundation.
+- [Documentation](https://groundfog.dev): guides, reference, configuration
+- [Verify a release](https://groundfog.dev/get-started/verify-a-release/): signatures, SBOMs, SLSA provenance
+- [Discussions](https://github.com/groundfog-dev/groundfog/discussions): questions and ideas
+- [Contributing](CONTRIBUTING.md) · [Governance](GOVERNANCE.md) · [Security](SECURITY.md)
+
+---
+
+<sub>Licensed under [Apache-2.0](LICENSE).</sub>
+
+<sub>Not affiliated with or endorsed by Google LLC. Google Cloud, GCP, GKE, BigQuery and related marks are trademarks of Google LLC. Kubernetes is a registered trademark of The Linux Foundation.</sub>
