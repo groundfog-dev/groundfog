@@ -205,6 +205,14 @@
       "groupName": "site packages"
     },
     {
+      "description": "pnpm and Node, which the console and the docs site must pin alike (TestSiteToolsMatchConsole), move in one PR of their own. After the two groups above so its groupName wins; split, each group bumped one side and neither PR could pass (#1433, #1434).",
+      "matchManagers": ["npm", "nvm"],
+      "matchFileNames": ["console/**", "site/**"],
+      "matchDepNames": ["pnpm", "node"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "web toolchain"
+    },
+    {
       "description": "The compat suite's Maven POM: patch and minor updates in one PR.",
       "matchManagers": ["maven"],
       "matchUpdateTypes": ["minor", "patch", "digest"],
