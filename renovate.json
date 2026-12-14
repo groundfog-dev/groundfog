@@ -186,6 +186,11 @@
       "minimumReleaseAge": "1 day"
     },
     {
+      "description": "Lock file maintenance has no release timestamps for Renovate to check, so with the rule above its renovate/stability-days check stays pending for good (#1441). pnpm 12's own one-day minimumReleaseAge and setup-gcpemu's min-release-age already keep young releases out of the refresh (ADR 0094).",
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "minimumReleaseAge": null
+    },
+    {
       "description": "The go directive stays at what go mod tidy requires; only the toolchain line is bumped (#894).",
       "matchManagers": ["gomod"],
       "matchDepTypes": ["golang"],
