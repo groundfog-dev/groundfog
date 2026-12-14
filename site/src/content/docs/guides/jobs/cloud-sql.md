@@ -15,7 +15,8 @@ echo owner > /tmp/tok; export CLOUDSDK_AUTH_ACCESS_TOKEN_FILE=/tmp/tok
 export CLOUDSDK_CORE_PROJECT=my-project
 
 gcloud sql instances create pg --database-version=POSTGRES_18 --tier=db-perf-optimized-N-2 \
-  --edition=enterprise-plus --region=us-central1 --root-password=rootpw
+  --edition=enterprise-plus --region=us-central1 --root-password=rootpw \
+  --authorized-networks=127.0.0.1/32
 gcloud sql databases create appdb --instance=pg
 gcloud sql users create alice --instance=pg --password=alicepw
 ```
@@ -24,7 +25,10 @@ gcloud sql users create alice --instance=pg --password=alicepw
 
 - **On the host:** `groundfog env` prints each instance's host port as
   `GROUNDFOG_SQL_<INSTANCE>`, so `psql "host=… port=… user=postgres"` with the root password
-  connects.
+  connects. As on Google Cloud, the public IP takes connections only from the instance's
+  authorized networks, and a client on the host counts as `127.0.0.1`: without
+  `--authorized-networks=127.0.0.1/32`, PostgreSQL refuses it with "the address is not in the
+  authorized networks".
 - **The Cloud SQL Auth Proxy v2:** point it at the emulated SQL Admin API, with
   `--sqladmin-api-endpoint "http://$GROUNDFOG_GATEWAY/"`, and give it the connection name
   `my-project:us-central1:pg`. Automatic IAM authentication works too.
