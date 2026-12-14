@@ -8,7 +8,9 @@ sidebar:
 Download `groundfog-windows-amd64.exe` or `groundfog-windows-arm64.exe` from a
 [release](https://github.com/groundfog-dev/groundfog/releases), check it against `SHA256SUMS`
 (`certutil -hashfile groundfog-windows-amd64.exe SHA256`), and rename it to `groundfog.exe` somewhere
-on `PATH`. No installer, zip or administrator rights are needed.
+on `PATH`. No installer, zip or administrator rights are needed. With
+[Scoop](https://scoop.sh), `scoop bucket add groundfog https://github.com/groundfog-dev/scoop-bucket`
+and `scoop install groundfog/groundfog` do the same and keep it updated.
 
 `groundfog.exe` runs every Service natively, Cloud SQL, GKE, Cloud NAT and Cloud Build included,
 with Docker Desktop or Podman machine in Linux-containers mode as its container runtime
