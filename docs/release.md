@@ -77,6 +77,28 @@ Delete scope, which `peter-evans/dockerhub-description` documents as required; t
 `DOCKERHUB_TOKEN`, which needs no Delete. If the step fails, the images are already pushed and
 signed: fix the token and re-run the job, or paste the file into Docker Hub by hand.
 
+## Homebrew tap
+
+After the release job publishes, the `homebrew` job (`.github/workflows/homebrew.yml`, #1333)
+renders `Formula/groundfog.rb` from the release's `SHA256SUMS` with
+`go run ./internal/devtool homebrew-formula <tag> SHA256SUMS` and commits it to
+[groundfog-dev/homebrew-tap](https://github.com/groundfog-dev/homebrew-tap). Pre-releases are
+skipped. Don't edit the formula in the tap: change `internal/devtool/homebrew.go`, which the next
+release regenerates it from. The tap's own CI installs each pushed formula on Apple silicon, Intel
+macOS and Linux.
+
+The push uses a token from the `groundfog-homebrew-tap` GitHub App, owned by the organisation and
+installed only on the tap with Contents write. Its Client ID is the repository variable
+`HOMEBREW_TAP_APP_CLIENT_ID` and its private key the secret `HOMEBREW_TAP_APP_PRIVATE_KEY`. To
+rotate the key, generate a new one on the App's settings page, store it with
+`gh secret set HOMEBREW_TAP_APP_PRIVATE_KEY --repo groundfog-dev/groundfog < key.pem`, then
+delete the old key there.
+
+If the job fails, the release and images are already published. Fix the cause and run the
+workflow by hand: `gh workflow run homebrew.yml -f tag=vX.Y.Z -f dry-run=false`. With the default
+`dry-run=true` it commits the bump but only runs `git push --dry-run`, which GitHub refuses
+unless the token can write, so it checks the App without changing the tap.
+
 ## Signing
 
 The release job signs `SHA256SUMS` with keyless cosign (`SHA256SUMS.sigstore.json`), writes an

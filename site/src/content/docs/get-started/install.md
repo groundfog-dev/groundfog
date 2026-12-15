@@ -6,7 +6,8 @@ sidebar:
 ---
 
 groundfog is one static binary for Linux, macOS and Windows, on amd64 and arm64. Install it as a
-release binary, with Scoop on Windows, as a container image, or in GitHub Actions.
+release binary, with Homebrew on macOS and Linux, with Scoop on Windows, as a container image, or in
+GitHub Actions.
 
 ## Release binary
 
@@ -27,6 +28,17 @@ Windows, see [Windows](/guides/running/windows/).
 Cloud SQL, GKE, Cloud NAT, Cloud Build and the Managed emulators run containers, so they need a
 container runtime such as Docker or Podman ([Container runtime](/guides/running/container-runtime/)).
 Every other Service runs without one. `groundfog doctor` checks the host.
+
+## Homebrew (macOS and Linux)
+
+The [groundfog Homebrew tap](https://github.com/groundfog-dev/homebrew-tap) installs the same
+release binary, checked against `SHA256SUMS`, and each release updates it, so `brew upgrade
+groundfog` follows new releases:
+
+```sh
+brew install groundfog-dev/tap/groundfog
+groundfog version
+```
 
 ## Scoop (Windows)
 
