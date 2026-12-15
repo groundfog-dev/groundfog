@@ -227,6 +227,10 @@ After that, a manual run with `ref` empty redeploys the latest release tag. A ta
 job builds the site and checks `site/dist`. Once `go.mod` declares
 `module groundfog.dev`, the verify job also runs `go list -m groundfog.dev@latest`.
 
+Google Search Console and Bing Webmaster Tools verify `groundfog.dev` by DNS records (#1340): a
+`google-site-verification` TXT record on the apex, and the record Bing gave. Keep both: a console
+can drop the site when its record is gone. `site/public/robots.txt` points crawlers at the sitemap.
+
 ## Pre-release host checks
 
 Run `just prerelease` on macOS (Apple Silicon) and on Windows from a clean checkout of the commit
