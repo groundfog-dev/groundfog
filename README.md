@@ -13,6 +13,7 @@
   <a href="https://github.com/groundfog-dev/groundfog/releases/latest"><img src="https://img.shields.io/github/v/release/groundfog-dev/groundfog" alt="Release"></a>
   <a href="https://github.com/groundfog-dev/groundfog/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/groundfog-dev/groundfog/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/groundfog-dev/groundfog"><img src="https://api.scorecard.dev/projects/github.com/groundfog-dev/groundfog/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://www.bestpractices.dev/projects/18221"><img src="https://www.bestpractices.dev/projects/18221/badge" alt="OpenSSF Best Practices"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/groundfog-dev/groundfog" alt="License: Apache-2.0"></a>
   <a href="https://groundfog.dev"><img src="https://img.shields.io/badge/docs-groundfog.dev-0f766e" alt="Docs: groundfog.dev"></a>
 </p>
