@@ -170,15 +170,6 @@ func (s *Service) setBucketIAM(w http.ResponseWriter, r *http.Request, bucket st
 	writeJSON(w, http.StatusOK, renderPolicy(out, t.resourceID))
 }
 
-// setPolicy stores a bucket policy with etag concurrency control.
-func (s *Service) setPolicy(ctx context.Context, bucket string, p *storage.Policy) (*storage.Policy, error) {
-	rec, err := s.getBucketRec(bucket)
-	if err != nil {
-		return nil, err
-	}
-	return s.putPolicy(ctx, bucketTarget(rec), p)
-}
-
 // putPolicy stores t's policy with etag concurrency control.
 func (s *Service) putPolicy(ctx context.Context, t *policyTarget, p *storage.Policy) (*storage.Policy, error) {
 	cur, err := s.getPolicy(ctx, t)

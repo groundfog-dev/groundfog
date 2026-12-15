@@ -16,10 +16,6 @@ type conds struct {
 	MetagenNotMatch *int64 `json:"metagenNotMatch,omitempty"`
 }
 
-func (c conds) empty() bool {
-	return c.GenMatch == nil && c.GenNotMatch == nil && c.MetagenMatch == nil && c.MetagenNotMatch == nil
-}
-
 // parseConds reads ifGenerationMatch etc. (with an optional prefix such as
 // "ifSource") from query parameters.
 func parseConds(q url.Values, prefix string) (conds, error) {

@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
-	"encoding/pem"
 	"regexp"
 	"sort"
 	"strings"
@@ -171,14 +170,6 @@ func (s *Service) tlsCertificate(path string) (*tls.Certificate, *computev1.SslC
 	}
 	pair.Leaf, _ = x509.ParseCertificate(pair.Certificate[0])
 	return &pair, c, nil
-}
-
-func pemChain(der [][]byte) string {
-	var b strings.Builder
-	for _, d := range der {
-		b.Write(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: d}))
-	}
-	return b.String()
 }
 
 func sortStrings(s []string) { sort.Strings(s) }

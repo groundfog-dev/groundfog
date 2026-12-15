@@ -458,8 +458,6 @@ type collector struct {
 	srv   map[string]*dns.SRV
 	txt   map[string][]string
 	addrs map[string][]net.IP
-	// gone are instances whose PTR said goodbye.
-	gone []string
 }
 
 func (c *collector) add(rrs []dns.RR) {

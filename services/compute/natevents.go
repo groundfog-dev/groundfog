@@ -61,8 +61,6 @@ type sinkServer struct {
 	seq   uint64
 }
 
-func (s *sinkServer) close() {}
-
 func (s *Service) sinkState() *sinkServer { return s.sink }
 
 func (s *Service) sinkToken() string { return s.sinkState().token }

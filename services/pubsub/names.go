@@ -24,9 +24,6 @@ const deletedTopic = "_deleted-topic_"
 // letters, digits and - _ . ~ + %, not starting with "goog".
 var resourceID = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9\-_.~+%]{2,254}$`)
 
-// schemaID follows the same rules as other resource IDs.
-var schemaID = resourceID
-
 // parseName splits "projects/P/<kind>/ID" and validates it.
 func parseName(name, kind string) (project, id string, err error) {
 	parts := strings.Split(name, "/")
