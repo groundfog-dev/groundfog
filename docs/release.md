@@ -67,6 +67,25 @@ To run the check locally, on a host with Docker and Go, for the host's architect
 just echo-dist && docker build --build-arg TARGETARCH="$(go env GOARCH)" -t groundfog-echo:check -f cmd/groundfog-echo/Dockerfile dist-echo && just echo-image-check groundfog-echo:check
 ```
 
+## Docker Hub credentials
+
+`groundfog` on Docker Hub is an organisation, owned by the `linuxuser586` Docker ID (#1325). Nobody
+signs in as an organisation, so the release workflow signs in as the owner, with three secrets:
+
+| Secret | Value |
+| --- | --- |
+| `DOCKERHUB_USERNAME` | `linuxuser586` |
+| `DOCKERHUB_TOKEN` | A personal access token with Read & Write, which pushes and signs the images |
+| `DOCKERHUB_DESCRIPTION_TOKEN` | A personal access token with Read, Write, Delete, which sets the overviews |
+
+Both tokens expire after 90 days, so check them before a release and replace them from the owner's
+Docker account settings. A personal access token can't be limited to one repository: these also
+reach the owner's own images, including the old `gcpemu` ones that installed binaries still pull.
+If one leaks, delete it in Docker Hub first, then replace the secret.
+
+Organisation access tokens and OIDC connections would avoid that, but Docker offers them only to
+organisations on a paid plan or in its Sponsored Open Source programme.
+
 ## Docker Hub overviews
 
 After signing, each image job sets its Docker Hub repository's overview and short description from
