@@ -50,6 +50,8 @@ term there when the code or an issue uses it in a specific sense (Product, Insta
 
 ## Tests
 
+New functionality and bug fixes come with automated tests.
+
 ```sh
 just vet      # gofmt, go vet, ADR numbering
 just test     # the Go tests
