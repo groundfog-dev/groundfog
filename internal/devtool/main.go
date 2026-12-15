@@ -24,6 +24,7 @@ var commands = map[string]func(args []string) error{
 	"echo-image-check":  runEchoImageCheck,
 	"fuzz":              runFuzz,
 	"helper-images":     runHelperImages,
+	"homebrew-formula":  runHomebrewFormula,
 	"image-check":       runImageCheck,
 	"image-report":      runImageReport,
 	"image-scan":        runImageScan,

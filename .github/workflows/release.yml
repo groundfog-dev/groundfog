@@ -10,7 +10,8 @@ name: release
 # The release, image and echo-image jobs sign what they publish with
 # keyless cosign, and the binaries get an SBOM each and SLSA provenance
 # (NFR-SEC-005); docs/release.md shows how to verify them. Run the manual
-# macOS checks in docs/release.md before pushing the tag.
+# macOS checks in docs/release.md before pushing the tag. The homebrew job
+# commits the formula to groundfog-dev/homebrew-tap (#1333).
 on:
   push:
     tags: ["v*.*.*"]
@@ -240,6 +241,21 @@ jobs:
           repository: groundfog/groundfog
           short-description: "Emulates Google Cloud locally and in CI: Storage, Pub/Sub, Cloud SQL, GKE, load balancers and more."
           readme-filepath: docs/dockerhub/groundfog.md
+
+  # #1333: commit this release's formula to groundfog-dev/homebrew-tap.
+  # Pre-releases stay off the tap. A failure here leaves the release and
+  # images published; rerun homebrew.yml by hand for the tag
+  # (docs/release.md).
+  homebrew:
+    needs: release
+    if: ${{ !contains(github.ref_name, '-') }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/homebrew.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets:
+      HOMEBREW_TAP_APP_PRIVATE_KEY: ${{ secrets.HOMEBREW_TAP_APP_PRIVATE_KEY }}
 
   # #862: the Conformance suite's test backend, groundfog-echo. Its binaries
   # are built once, here rather than in the release job so they never reach

@@ -43,6 +43,9 @@ go test ./...                # or pytest, npm test, tofu, kubectl: whatever your
 ./groundfog stop
 ```
 
+Or with a package manager: `brew install groundfog-dev/tap/groundfog` on macOS and Linux, or
+[Scoop](https://groundfog.dev/get-started/install/#scoop-windows) on Windows.
+
 **Container image** (also at `docker.io/groundfog/groundfog`):
 
 ```sh
