@@ -32,7 +32,7 @@ func TestHomebrewFormula(t *testing.T) {
 			t.Errorf("formula lacks\n%s", want)
 		}
 	}
-	for _, want := range []string{`version "0.20.0"`, `class Groundfog < Formula`, `"groundfog v#{version}"`} {
+	for _, want := range []string{`class Groundfog < Formula`, `"groundfog v#{version}"`} {
 		if !strings.Contains(f, want) {
 			t.Errorf("formula lacks %s", want)
 		}

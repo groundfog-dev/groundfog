@@ -17,6 +17,8 @@ import (
 // The release workflow commits the result to groundfog-dev/homebrew-tap as
 // Formula/groundfog.rb. The formula installs the prebuilt binary for the
 // host's OS and architecture, checked against the sha256 from SHA256SUMS.
+// Homebrew reads the version from the URLs' /download/vX.Y.Z/ path; brew
+// audit refuses an explicit version line as redundant.
 func runHomebrewFormula(args []string) error {
 	if len(args) != 2 {
 		return errors.New("usage: homebrew-formula <tag> <SHA256SUMS>")
@@ -35,7 +37,7 @@ func runHomebrewFormula(args []string) error {
 
 // releaseTag is a release's tag. Pre-releases (v1.2.3-rc.1) don't go to the
 // tap: brew install should give the latest release.
-var releaseTag = regexp.MustCompile(`^v(\d+\.\d+\.\d+)$`)
+var releaseTag = regexp.MustCompile(`^v\d+\.\d+\.\d+$`)
 
 // homebrewBinaries are the release binaries the formula installs.
 var homebrewBinaries = []string{
@@ -48,8 +50,7 @@ var homebrewBinaries = []string{
 // release that is missing one can't push a formula that breaks on that
 // platform.
 func homebrewFormula(tag string, sums []byte) (string, error) {
-	m := releaseTag.FindStringSubmatch(tag)
-	if m == nil {
+	if !releaseTag.MatchString(tag) {
 		return "", fmt.Errorf("tag %q is not a release (vX.Y.Z)", tag)
 	}
 	files, err := parseSums(sums)
@@ -70,7 +71,7 @@ func homebrewFormula(tag string, sums []byte) (string, error) {
 		return "", fmt.Errorf("SHA256SUMS has no %s", strings.Join(missing, ", "))
 	}
 	var b strings.Builder
-	err = formulaTemplate.Execute(&b, map[string]any{"Tag": tag, "Version": m[1], "Sum": digest})
+	err = formulaTemplate.Execute(&b, map[string]any{"Tag": tag, "Sum": digest})
 	return b.String(), err
 }
 
@@ -79,7 +80,6 @@ var formulaTemplate = template.Must(template.New("formula").Parse(`# Generated b
 class Groundfog < Formula
   desc "Emulates Google Cloud locally and in CI"
   homepage "https://groundfog.dev"
-  version "{{.Version}}"
   license "Apache-2.0"
 
   on_macos do
