@@ -159,7 +159,9 @@ func TestProbeHealthy(t *testing.T) {
 	if res.Hop != HopNone || res.Err != nil {
 		t.Fatalf("hop %q: %v", res.Hop, res.Err)
 	}
-	if !res.Before.Live || res.RoundTrip <= 0 || res.Port == 0 {
+	// RoundTrip may be 0: on Windows Go's monotonic clock moves only at the
+	// timer tick, and a loopback round trip can finish inside one.
+	if !res.Before.Live || res.RoundTrip < 0 || res.Port == 0 {
 		t.Fatalf("result %+v", res)
 	}
 	assertProbeGone(t, a, res)
