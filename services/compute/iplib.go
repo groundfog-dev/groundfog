@@ -73,24 +73,3 @@ func (c cidr) reservedTail() uint32 { return c.last() - 1 }
 func (c cidr) usable(ip uint32) bool {
 	return c.contains(ip) && ip != c.base && ip != c.gateway() && ip != c.reservedTail() && ip != c.last()
 }
-
-// isPrivate reports whether c lies in a range GCP accepts for subnets
-// without "privately used public IP" opt-in: RFC 1918, RFC 6598 shared
-// space, and the other ranges GCP documents as valid.
-func (c cidr) isPrivate() bool {
-	for _, p := range privateRanges {
-		if p.covers(c) {
-			return true
-		}
-	}
-	return false
-}
-
-var privateRanges = func() []cidr {
-	var out []cidr
-	for _, s := range []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "192.0.0.0/24", "192.0.2.0/24", "198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24", "240.0.0.0/4"} {
-		c, _ := parseCIDR(s, true)
-		out = append(out, c)
-	}
-	return out
-}()

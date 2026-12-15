@@ -54,8 +54,6 @@ type Service struct {
 	busy   map[string]string // "P/I" → the running Operation's name
 	hidden map[string]bool   // "P/I" → work that isn't an Operation runs
 
-	portMu sync.Mutex
-
 	// loopMu guards exposed and the allocation of loopback addresses.
 	loopMu  sync.Mutex
 	exposed map[string][]*netplane.Exposed // "P/I" → its loopback listeners

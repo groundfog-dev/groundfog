@@ -321,8 +321,6 @@ func notFoundHandler(w http.ResponseWriter, r *http.Request) {
 	apierr.Write(w, apierr.NotFound("The requested URL %s was not found on this server.", r.URL.Path))
 }
 
-var errNoRuntime = errors.New("compute: no container runtime")
-
 // randomToken returns a secret for the NAT event channel.
 func randomToken() string {
 	b := make([]byte, 16)

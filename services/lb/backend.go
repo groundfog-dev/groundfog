@@ -333,10 +333,7 @@ func (b *backendSvc) modifyResponse(resp *http.Response) error {
 	return nil
 }
 
-var (
-	errNoBackend = errors.New("no healthy upstream")
-	errUpstream  = errors.New("upstream error")
-)
+var errNoBackend = errors.New("no healthy upstream")
 
 func (b *backendSvc) errorHandler(w http.ResponseWriter, r *http.Request, err error) {
 	rs, _ := r.Context().Value(rsKey{}).(*reqState)
