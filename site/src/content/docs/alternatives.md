@@ -1,6 +1,6 @@
 ---
 title: Alternatives and comparisons
-description: How groundfog compares with Google's own emulators, single-Product emulators such as fake-gcs-server and bigquery-emulator, and a real GCP project, and whether there is a LocalStack for GCP. Checked 2026-12-12.
+description: How groundfog compares with Google's own emulators, fake-gcs-server, bigquery-emulator and a real GCP project, and whether there is a LocalStack for GCP.
 lastUpdated: 2026-12-12
 # FAQPage structured data (#1305 7) for the questions this page answers.
 # Each question is a heading below and each answer a paragraph under it,

@@ -1,6 +1,6 @@
 ---
 title: Secret Manager emulator
-description: groundfog emulates Secret Manager over gRPC and REST, with global and regional secrets, versions, aliases, IAM, expiry, event notifications and Cloud SQL password rotation.
+description: groundfog emulates Secret Manager over gRPC and REST, with global and regional secrets, versions, IAM, expiry, notifications and Cloud SQL password rotation.
 ---
 
 groundfog's `secrets` Service emulates Secret Manager over gRPC and REST, at the global and

@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 // goImportMeta is the tag that makes the vanity module path groundfog.dev
@@ -67,13 +68,14 @@ func readSitePage(t *testing.T, page string) string {
 }
 
 var (
-	jsonLD  = regexp.MustCompile(`(?s)<script type="application/ld\+json">(.*?)</script>`)
-	tags    = regexp.MustCompile(`(?s)<[^>]*>`)
-	scripts = regexp.MustCompile(`(?is)<script\b.*?</script>|<style\b.*?</style>`)
-	heading = regexp.MustCompile(`(?s)<h[23][^>]*>(.*?)</h[23]>`)
-	spaces  = regexp.MustCompile(`\s+`)
-	ogImage = regexp.MustCompile(`<meta property="og:image" content="https://groundfog\.dev(/og/[^"]+\.png)"\s*/?>`)
-	twImage = regexp.MustCompile(`<meta name="twitter:image" content="https://groundfog\.dev(/og/[^"]+\.png)"\s*/?>`)
+	jsonLD   = regexp.MustCompile(`(?s)<script type="application/ld\+json">(.*?)</script>`)
+	tags     = regexp.MustCompile(`(?s)<[^>]*>`)
+	scripts  = regexp.MustCompile(`(?is)<script\b.*?</script>|<style\b.*?</style>`)
+	heading  = regexp.MustCompile(`(?s)<h[23][^>]*>(.*?)</h[23]>`)
+	spaces   = regexp.MustCompile(`\s+`)
+	ogImage  = regexp.MustCompile(`<meta property="og:image" content="https://groundfog\.dev(/og/[^"]+\.png)"\s*/?>`)
+	metaDesc = regexp.MustCompile(`<meta name="description" content="([^"]*)"\s*/?>`)
+	twImage  = regexp.MustCompile(`<meta name="twitter:image" content="https://groundfog\.dev(/og/[^"]+\.png)"\s*/?>`)
 )
 
 // visibleText is an HTML fragment's text as a reader sees it, with
@@ -233,5 +235,40 @@ func TestSiteToolsMatchConsole(t *testing.T) {
 	}
 	if strings.TrimSpace(readRepoFile(t, "site/.nvmrc")) != strings.TrimSpace(readRepoFile(t, "console/.nvmrc")) {
 		t.Error("site/.nvmrc differs from console/.nvmrc")
+	}
+}
+
+// TestSiteMetaDescriptions: every built page has a meta description of 25
+// to 160 characters, the range search engines ask for; Bing reports pages
+// outside it. A release page's is the first sentence of its notes
+// (site/src/releases.ts).
+func TestSiteMetaDescriptions(t *testing.T) {
+	readSitePage(t, "index.html")
+	var pages int
+	err := filepath.WalkDir("../../site/dist", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".html") {
+			return err
+		}
+		pages++
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		m := metaDesc.FindSubmatch(b)
+		if m == nil {
+			t.Errorf("%s: no meta description", path)
+			return nil
+		}
+		desc := html.UnescapeString(string(m[1]))
+		if n := utf8.RuneCountInString(desc); n < 25 || n > 160 {
+			t.Errorf("%s: the meta description has %d characters, want 25 to 160: %q", path, n, desc)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pages == 0 {
+		t.Fatal("site/dist has no pages")
 	}
 }
