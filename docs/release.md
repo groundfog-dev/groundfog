@@ -96,6 +96,12 @@ Delete scope, which `peter-evans/dockerhub-description` documents as required; t
 `DOCKERHUB_TOKEN`, which needs no Delete. If the step fails, the images are already pushed and
 signed: fix the token and re-run the job, or paste the file into Docker Hub by hand.
 
+The logo on both repositories is `docs/brand/avatar-512.png`, uploaded by hand: releases don't set
+it. If the brand changes, upload the new file to each one, signed in as the organisation's owner,
+with the camera icon over the logo on the repository's page. Docker takes a PNG or JPEG from
+120×120 to 1000×1000 pixels, up to 5 MB, and offers logos only to organisations in its Sponsored
+Open Source or Verified Publisher programme.
+
 ## Homebrew tap
 
 After the release job publishes, the `homebrew` job (`.github/workflows/homebrew.yml`, #1333)
