@@ -103,6 +103,29 @@ func TestActionsPinnedBySHA(t *testing.T) {
 	}
 }
 
+// pipInstall is a pip install command, and requireHashes the flag that makes
+// pip refuse a package without a matching hash.
+var (
+	pipInstall    = regexp.MustCompile(`\bpip[\d.]*\s+install\b`)
+	requireHashes = regexp.MustCompile(`\s--require-hashes(\s|$)`)
+)
+
+// TestPipInstallsRequireHashes: every pip install in a workflow or an action
+// takes exact versions with hashes (ADR 0096), from .github/requirements.txt,
+// since a bare package name installs whatever PyPI serves that day.
+func TestPipInstallsRequireHashes(t *testing.T) {
+	for _, file := range stepFiles(t) {
+		for i, line := range strings.Split(readRepoFile(t, file), "\n") {
+			if strings.HasPrefix(strings.TrimSpace(line), "#") || !pipInstall.MatchString(line) {
+				continue
+			}
+			if !requireHashes.MatchString(line) {
+				t.Errorf("%s:%d: %s has no --require-hashes; add the package to .github/requirements.txt", file, i+1, strings.TrimSpace(line))
+			}
+		}
+	}
+}
+
 // TestCodeQLAdvisory: CodeQL (#1310, ADR 0097) analyses Go and JS/TS on pull requests
 // and weekly, outside ci.yml so ci-ok can't wait on it until its baseline is
 // clean, and without secrets so it runs on fork pull requests too.

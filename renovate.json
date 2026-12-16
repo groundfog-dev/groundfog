@@ -10,7 +10,7 @@
   },
   "automerge": false,
   "semanticCommits": "enabled",
-  "enabledManagers": ["gomod", "npm", "nvm", "maven", "github-actions", "dockerfile", "custom.regex"],
+  "enabledManagers": ["gomod", "npm", "nvm", "maven", "github-actions", "dockerfile", "pip_requirements", "custom.regex"],
   "ignorePaths": [
     "**/node_modules/**",
     "services/sql/images.go",
@@ -230,6 +230,12 @@
       "matchManagers": ["github-actions"],
       "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
       "groupName": "GitHub Actions"
+    },
+    {
+      "description": "The Python packages CI installs, pinned with hashes in .github/requirements.txt (ADR 0096): patch and minor updates in one PR, since cryptography and cffi move together.",
+      "matchManagers": ["pip_requirements"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Python packages"
     },
     {
       "description": "Docker: distroless (tag + digest, updated together) and the helper images, those of Managed containers that only carry traffic or run helpers.",
