@@ -852,6 +852,10 @@ _Avoid_: smoke test
 An OCI image the release publishes: groundfog, and groundfog-echo, the Conformance suite's test backend. A fixable HIGH or CRITICAL vulnerability in one stops its push. A Release image is not a Product image or a Helper image.
 _Avoid_: published image, product image
 
+**Third-party notices**:
+The copyright and licence texts of the third-party code inside a release binary or Release image, shipped with it. They cover what is linked, bundled or embedded there, the Go standard library included, and not Product images, Helper images or a Release image's base image, whose publishers ship their own. An SBOM names licences without their texts, so it is not Third-party notices.
+_Avoid_: attributions, licence report, SBOM
+
 **Scan exception**:
 A committed entry that lets one scan finding pass until its expiry date, naming the issue that tracks fixing it. It stops holding when its date begins, and an expired one fails the scan. A **stale** scan exception matched no finding in a scan that covers everything it could apply to, so it has nothing left to let pass and should be deleted; an entry is stale only when it matches none, however many it once matched, and a stale entry is stale whether or not it has expired.
 _Avoid_: allowlist entry, ignore, waiver, suppression
