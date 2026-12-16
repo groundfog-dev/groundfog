@@ -11,6 +11,11 @@ We decided:
 - **An advisory no refresh can fix becomes a Dismissed alert** (CONTEXT.md). It is dismissed as `tolerable_risk` only when the vulnerable code can't be driven by input from outside gcpemu, and its comment names a gcpemu issue that tracks the upstream fix and gives a review-by date. #1269 is the first such issue.
 - **Still no CVE gate on the Node lockfiles** (ADR 0090). A Trivy vulnerability scan failing CI would have gone red on the four alerts nobody could fix, and blocked unrelated PRs until each was dismissed anyway.
 
+## Amendment (2026-12-16)
+
+- **A Scorecard alert about how the project is run can be a Dismissed alert too.** OpenSSF Scorecard (#1337) raises code scanning alerts for practices as well as code. Some can't be met by a project with one maintainer, such as required approvals, since nobody can approve their own pull request. Such an alert is dismissed as an accepted practice, with a comment naming the issue that decided it (#1300, #1303), so the open list keeps meaning "something to do". Dismissing it doesn't change the published score. An alert that time alone clears, such as the project's age, stays open.
+- **setup-groundfog's alerts are in its own repository.** Moving the action (#1323) closed its alerts here as fixed without fixing them, and Dependabot alerts were off in `groundfog-dev/setup-groundfog` until 2026-12-16. The rules above apply there unchanged, and #1269 still tracks the advisories no refresh can fix.
+
 ## Considered options
 
 - **npm `overrides` to force the fixed majors.** It would close every alert, but each parent would run on a major it doesn't declare: minimatch 11 under `@actions/glob`, glob 14 under cacache. Artifact upload, caching and sigstore verification could break in ways CI only partly exercises. An override stays the answer for one advisory that is reachable, decided on its issue.

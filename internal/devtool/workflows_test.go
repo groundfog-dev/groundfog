@@ -157,6 +157,14 @@ func TestCodeQLAdvisory(t *testing.T) {
 	if want := []string{"go", "javascript-typescript"}; !slices.Equal(languages, want) {
 		t.Errorf("%s: analyses %v, want %v", file, languages, want)
 	}
+	// Every pull request is analysed, docs-only ones included (ADR 0097).
+	if pr, ok := doc.On["pull_request"].(map[string]any); ok {
+		for _, filter := range []string{"paths", "paths-ignore"} {
+			if _, ok := pr[filter]; ok {
+				t.Errorf("%s: pull_request has %s, so some pull requests merge without analysis", file, filter)
+			}
+		}
+	}
 	checkAdvisory(t, file, src, doc.On, "codeql", "CodeQL is not part of ci-ok until its baseline is clean (ADR 0097)")
 }
 

@@ -1,0 +1,19 @@
+# Scan exceptions for this lockfile's OSV advisories, which OpenSSF Scorecard's
+# Vulnerabilities check reports (ADR 0090). From ignoreUntil on, Scorecard
+# reports them again. All three: css-what 7, which svgo 4 requires; the fix is
+# in 8.1.0. Build time only, on this repository's own SVGs.
+
+[[IgnoredVulns]]
+id = "GHSA-2xp8-p559-r942"
+ignoreUntil = 2027-03-12
+reason = "https://github.com/groundfog-dev/groundfog/issues/1432 parser stack overflow on nested selectors"
+
+[[IgnoredVulns]]
+id = "GHSA-4x64-245j-54h4"
+ignoreUntil = 2027-03-12
+reason = "https://github.com/groundfog-dev/groundfog/issues/1432 raw CSS delimiters in selectors"
+
+[[IgnoredVulns]]
+id = "GHSA-9j36-46c5-8qff"
+ignoreUntil = 2027-03-12
+reason = "https://github.com/groundfog-dev/groundfog/issues/1432 serializer stack overflow on nested selectors"
