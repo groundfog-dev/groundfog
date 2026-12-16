@@ -715,7 +715,8 @@ func copiedPackages(root string, copied []copiedCode) ([]*shippedPackage, error)
 		}
 		for _, p := range c.Paths {
 			if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(p))); err != nil {
-				problems = append(problems, fmt.Sprintf("%s: %v", c.Name, err))
+				// p as index.json has it: err has the system's separators.
+				problems = append(problems, fmt.Sprintf("%s: %s: %v", c.Name, p, err))
 			}
 		}
 		pkgs = append(pkgs, &shippedPackage{kind: "copied code", name: c.Name, version: c.Version, source: c.Source, text: c.text})
