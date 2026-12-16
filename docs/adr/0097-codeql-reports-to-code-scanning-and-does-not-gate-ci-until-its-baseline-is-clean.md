@@ -20,4 +20,4 @@ ADR 0090 kept every scan's findings out of GitHub code scanning: the job summary
 ## Consequences
 
 - Alerts are triaged in the Security tab: fixed, or dismissed with a comment that names an issue, as ADR 0094 does for Dependabot alerts.
-- The workflow skips pull requests that change only Markdown and `docs/`. Before CodeQL becomes required it must report on those too, as `ci.yml` does for ci-ok, or such PRs would wait on a check that never runs.
+- The workflow runs on every pull request, docs-only ones included (changed 2026-12-16; it first skipped them). Scorecard's SAST check counts the merged pull requests that were analysed, and a required check that skips a PR would leave it waiting. A docs-only PR costs one more CodeQL run. Pushes to main that change only Markdown and `docs/` still skip it, since they can't move the baseline. CodeQL stays advisory until #1346.

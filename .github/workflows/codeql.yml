@@ -6,14 +6,14 @@ name: codeql
 #
 # Pushes to main keep the baseline a pull request's alerts are compared
 # with current; the weekly run picks up new queries on unchanged code.
-# Docs-only changes skip it, which must change before it becomes
-# required, or a docs-only PR would wait on a check that never runs.
+# Every pull request runs it, docs-only ones included, so each commit on
+# main was analysed and it can become required (#1346). A docs-only push
+# skips it, since it can't move the baseline.
 on:
   push:
     branches: [main]
     paths-ignore: ["**/*.md", "docs/**"]
   pull_request:
-    paths-ignore: ["**/*.md", "docs/**"]
   schedule:
     - cron: "41 6 * * 1"
   workflow_dispatch:
