@@ -5,7 +5,9 @@
   "timezone": "America/New_York",
   "schedule": ["* 0-11 * * 1"],
   "prConcurrentLimit": 5,
-  "dependencyDashboard": true,
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "automerge": false,
   "semanticCommits": "enabled",
   "enabledManagers": ["gomod", "npm", "nvm", "maven", "github-actions", "dockerfile", "custom.regex"],
