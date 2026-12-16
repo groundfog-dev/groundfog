@@ -17,3 +17,6 @@
 /compat/kube-conformance-results/
 /dist-echo/
 /.claude/worktrees/
+/console/bundled-files.json
+/internal/notices/dist/*
+!/internal/notices/dist/.keep

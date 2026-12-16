@@ -83,4 +83,25 @@ With [just](https://github.com/casey/just#installation) 1.56.0 or later and Go, 
 `bin/groundfog`, with the Web console when pnpm is on `PATH`. The
 [contributing guide](/project/contributing/) has the details.
 
+## Licences
+
+groundfog is licensed under
+[Apache-2.0](https://github.com/groundfog-dev/groundfog/blob/main/LICENSE). `groundfog licences`
+prints that licence and the Third-party notices: the copyright and licence texts of the third-party
+code in the binary, with each package's version and the URL of its source. It needs no running
+Instance. In the container image:
+
+```sh
+docker run --rm groundfog/groundfog:0 licences
+```
+
+The `groundfog/groundfog-echo` image holds its own in `/THIRD-PARTY-NOTICES.txt`:
+
+```sh
+docker cp "$(docker create groundfog/groundfog-echo:0)":/THIRD-PARTY-NOTICES.txt .
+```
+
+Releases before v0.21.0 have neither. A binary you build yourself has the notices only after `just
+notices` or `just release`.
+
 Next: [first run](/get-started/first-run/).

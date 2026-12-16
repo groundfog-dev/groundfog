@@ -85,6 +85,6 @@ Next: [Install](https://groundfog.dev/get-started/install/) (checksums and other
 
 ---
 
-<sub>Licensed under [Apache-2.0](LICENSE).</sub>
+<sub>Licensed under [Apache-2.0](LICENSE). `groundfog licences` prints the licences of the third-party code in a release.</sub>
 
 <sub>Not affiliated with or endorsed by Google LLC. Google Cloud, GCP, GKE, BigQuery and related marks are trademarks of Google LLC. Kubernetes is a registered trademark of The Linux Foundation.</sub>

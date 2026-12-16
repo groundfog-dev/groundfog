@@ -84,8 +84,9 @@ building and testing groundfog; `groundfog doctor` checks a host for running it.
 just agent         # the Sidecar agent, bin/groundfog-linux-<arch> (needed off linux)
 just vet race      # gofmt, vet, tests with -race
 just fuzz          # each Go fuzz test for 30s (`just fuzz 5m`); their seeds run with the tests (ADR 0098)
-just release       # static binaries for linux/darwin/windows × amd64/arm64, with the Web console
-just cross         # the same binaries without building the console (no Node.js)
+just release       # static binaries for linux/darwin/windows × amd64/arm64, with the Web console and Third-party notices
+just notices       # the Third-party notices that the next build embeds (needs pnpm)
+just cross         # the same binaries without building the console or notices (no Node.js)
 just cross-host    # only this host's binary, dist/groundfog-<os>-<arch>[.exe]
 just vulncheck     # govulncheck: vulnerabilities the Go code calls
 just licence-check # dependency licences against SRS 2.4.2 (Trivy)
@@ -95,6 +96,16 @@ just image-scan groundfog:check  # fixable HIGH/CRITICAL in a built image (Trivy
 The scans (ADR 0090) let a finding pass only through a scan exception in `.govulncheck-allow.json`,
 `.trivyignore.yaml` or `.licence-exceptions.json` that names an issue and an expiry date. The Trivy recipes also need the
 Trivy version `.github/install-trivy.sh` pins, which that script installs on Linux and macOS.
+
+`just notices` generates the Third-party notices, the licence texts that `groundfog licences` prints
+(ADR 0105); they are never committed. CI runs it on every code change. It fails when a package that
+ships has no licence text: add the text to `internal/devtool/licences/`, and to `copies` in its
+`index.json` with the package's declared `licence` and the URL it came from as `source`, or
+`"standard": true` when upstream publishes none and you use the licence's standard text. The error
+names the entry's key. A new file
+in `services/gke/addons/` needs an entry under `addons` there: its name, version, source and licence
+text, or `"own": true`. Third-party code you copy into the sources, changed or not, needs an entry
+under `copied`, with its paths: no check can notice it for you.
 
 The recipes in the `justfile` need just 1.56.0 or later (brew, winget, scoop, or
 `cargo install just`), and only the tools each recipe calls (go, git, pnpm, docker, npm); `just

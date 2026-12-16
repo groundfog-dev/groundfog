@@ -273,6 +273,18 @@ Prints an /etc/hosts block that sends the emulated \*.googleapis.com hosts and e
 groundfog hosts
 ```
 
+## groundfog licences
+
+Print groundfog's own licence and then the Third-party notices: the copyright and licence texts of the third-party code in this binary, with each package's version and the URL of its source.
+
+Release binaries have the notices. A build without them prints groundfog's licence alone and exits 1.
+
+```sh
+groundfog licences
+```
+
+Aliases: `licenses`.
+
 ## groundfog link
 
 Pairing makes two Instances each pin the other's Instance CA, so that each accepts the other over a link. It is approved on both sides: `link pair` on one Instance, which shows the other's identity, and `link approve` on the other, which must be started with --link-bind. `link discover` lists the Instances that advertise on the LAN, which `link pair` takes by name.

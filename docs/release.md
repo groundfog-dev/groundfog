@@ -53,9 +53,9 @@ just image-scan groundfog:check
 
 Each release also publishes `docker.io/groundfog/groundfog-echo`, the Conformance suite's test
 backend (#862), for amd64 and arm64. Its binaries are built once, in the `echo-dist` job into
-`dist-echo/`, so they aren't in the GitHub release, and it runs only once the release job has
+`dist-echo/` with their Third-party notices (ADR 0105), so they aren't in the GitHub release, and it runs only once the release job has
 published. Before pushing, `echo-image-check` runs each platform's image on its own runner and
-checks that it answers on `PORT`; if either fails, the image isn't pushed, and the rest of the
+checks that it answers on `PORT` and holds `/THIRD-PARTY-NOTICES.txt`; if either fails, the image isn't pushed, and the rest of the
 release is unaffected. Re-run the failed jobs once the cause is fixed.
 
 The first release that pushes it creates the Docker Hub repository. If the account makes new
