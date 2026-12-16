@@ -8,14 +8,14 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
+export const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const siteDir = path.join(repoRoot, 'site') + path.sep
 const blob = 'https://github.com/groundfog-dev/groundfog/blob/main/'
 
 // The repository files the site renders, by path from the root (see the
 // community collection in src/content.config.ts).
 /** @type {Record<string, string>} */
-const rendered = {
+export const rendered = {
   'CONTRIBUTING.md': '/project/contributing/',
   'GOVERNANCE.md': '/project/governance/',
   'MAINTAINERS.md': '/project/maintainers/',

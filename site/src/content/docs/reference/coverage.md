@@ -1,6 +1,9 @@
 ---
 title: Coverage matrix
 description: Which Google Cloud Products groundfog emulates, at which Fidelity, and which APIs it delegates to other emulators.
+head:
+  - tag: title
+    content: Which Google Cloud products are emulated | groundfog
 sidebar:
   order: 1
 tableOfContents:

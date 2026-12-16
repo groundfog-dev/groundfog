@@ -1,6 +1,9 @@
 ---
 title: GKE sizing
 description: How much memory and how many CPUs the Runtime machine needs for a number of GKE clusters and nodes, and how it was measured.
+head:
+  - tag: title
+    content: Memory and CPU sizing for local GKE clusters | groundfog
 sidebar:
   order: 1
 ---

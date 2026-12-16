@@ -1,6 +1,9 @@
 ---
 title: Wait for resources
 description: groundfog wait blocks until a GKE cluster is running or a load balancer's backends are healthy, so scripts need not poll gcloud.
+head:
+  - tag: title
+    content: Wait for GKE clusters and load balancers in scripts | groundfog
 sidebar:
   order: 2
 ---

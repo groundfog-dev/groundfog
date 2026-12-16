@@ -1,6 +1,9 @@
 ---
 title: External emulators
 description: Send Firestore, Datastore, Spanner and Bigtable through the API gateway to Google's emulators, by address or as Managed emulators the Instance runs.
+head:
+  - tag: title
+    content: Run Firestore, Spanner and Bigtable emulators together | groundfog
 sidebar:
   order: 9
 ---

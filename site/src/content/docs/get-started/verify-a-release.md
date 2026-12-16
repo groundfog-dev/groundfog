@@ -1,6 +1,9 @@
 ---
 title: Verify a release
 description: Check a groundfog release's signature, checksums, SBOM and SLSA provenance with cosign and the GitHub CLI.
+head:
+  - tag: title
+    content: Verify a release's signature, SBOM and provenance | groundfog
 sidebar:
   order: 4
 ---
@@ -29,7 +32,8 @@ gh attestation verify groundfog-linux-amd64 --bundle groundfog.intoto.jsonl --re
 
 ## Releases named gcpemu
 
-The project was called gcpemu, at `linuxuser586/gcpemu`, up to v0.19.2 (ADR 0104). Those releases
+The project was called gcpemu, at `linuxuser586/gcpemu`, up to v0.19.2 (ADR 0104); the
+[release notes](/releases/) cover both names. Those releases
 keep their original names and signer: the binaries are `gcpemu-<os>-<arch>`, the provenance asset
 is `gcpemu.intoto.jsonl`, and the certificate identity above accepts both repositories. Their
 attestations stay stored under the old owner, so look them up with `--owner linuxuser586`, or

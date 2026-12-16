@@ -1,6 +1,9 @@
 ---
 title: State snapshots
 description: Save all of an Instance's state and restore it later, as a fast test fixture.
+head:
+  - tag: title
+    content: Save and restore GCP emulator state for tests | groundfog
 sidebar:
   order: 3
 ---

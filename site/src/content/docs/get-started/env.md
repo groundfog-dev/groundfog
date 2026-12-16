@@ -1,6 +1,9 @@
 ---
 title: Point clients at an Instance
 description: groundfog env prints the variables that send gcloud, OpenTofu, the client libraries and kubectl to a running Instance.
+head:
+  - tag: title
+    content: Point gcloud and GCP clients at a local emulator | groundfog
 sidebar:
   order: 3
 ---
@@ -30,7 +33,8 @@ such as your profile folder has non-ASCII characters, run
 ## Options
 
 - `--trust` also sets `SSL_CERT_FILE` to `<data-dir>/ca-bundle.pem`, the host's Public roots plus
-  the Instance CA, so HTTPS clients in that shell trust the Instance without installing its CA
+  the [Instance CA](/concepts/host-trust/), so HTTPS clients in that shell trust the Instance
+  without installing its CA
   ([Real hostnames](/guides/networking/real-hostnames/)).
 - `--no-universe` leaves out `CLOUDSDK_CORE_UNIVERSE_DOMAIN`, for a shell that also points gcloud at
   Google with stored credentials

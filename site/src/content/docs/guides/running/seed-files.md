@@ -1,6 +1,9 @@
 ---
 title: Seed files
 description: Declare the Projects, resources and Fault rules an Instance starts with.
+head:
+  - tag: title
+    content: Seed a GCP emulator with projects and resources | groundfog
 sidebar:
   order: 4
 ---

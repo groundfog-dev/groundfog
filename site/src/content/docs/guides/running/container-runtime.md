@@ -1,6 +1,9 @@
 ---
 title: Container runtime
 description: The Docker or Podman runtime Cloud SQL, GKE, Cloud NAT, Cloud Build and Managed emulators need, how the emulator picks it, and what differs on a VM runtime.
+head:
+  - tag: title
+    content: Docker and Podman setup for the GCP emulator | groundfog
 sidebar:
   order: 7
 ---

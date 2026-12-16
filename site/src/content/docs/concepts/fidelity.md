@@ -1,6 +1,9 @@
 ---
 title: Fidelity
 description: The four Fidelity levels groundfog states for each emulated behaviour, and how the Conformance suite holds Faithful behaviour to GCP.
+head:
+  - tag: title
+    content: How closely the emulator matches GCP | groundfog
 sidebar:
   order: 5
 ---
@@ -30,3 +33,10 @@ Recording, and any difference is a **Mismatch** that fails the test
 
 An API forwarded to an [External emulator](/guides/running/external-emulators/) has no Fidelity:
 groundfog claims nothing for it, and its behaviour is the emulator's.
+[Alternatives and comparisons](/alternatives/) compares groundfog with those emulators and with a
+real GCP project.
+
+## Where Fidelity is decided
+
+The SRS sets each Service's Fidelity, and the ADRs record why behaviours differ from GCP:
+[Requirements and design records](/project/design-records/) says where to find both.

@@ -1,6 +1,9 @@
 ---
 title: Run one command against an Instance
 description: groundfog run starts an Instance, runs a command with groundfog env's variables, and tears the Instance down, even when the command fails.
+head:
+  - tag: title
+    content: Run tests against a temporary GCP emulator | groundfog
 sidebar:
   order: 1
 ---

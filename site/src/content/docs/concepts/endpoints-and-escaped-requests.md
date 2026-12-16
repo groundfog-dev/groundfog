@@ -1,6 +1,9 @@
 ---
 title: Endpoints and Escaped requests
 description: How clients reach an Instance through Endpoint overrides or Host mode, and how the invalid universe keeps a misconfigured client from reaching Google.
+head:
+  - tag: title
+    content: How clients reach the emulator instead of Google | groundfog
 sidebar:
   order: 3
 ---

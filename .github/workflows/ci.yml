@@ -206,6 +206,9 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The sitemap's dates come from git (site/src/plugins/lastmod.mjs).
+          fetch-depth: 0
       - uses: ./.github/actions/setup-go
       - run: go test ./internal/devtool/sitedocs
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -224,8 +227,9 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm build
       # The deployed site must make go get resolve groundfog.dev, and carry
-      # its structured data, Open Graph images (#1327), titles and meta descriptions.
-      - run: go test ./internal/devtool -run '^TestSite(ServesGoImport|StructuredData|OpenGraphImages|MetaDescriptions|Titles)$'
+      # its structured data, Open Graph tags (#1327), titles, meta descriptions,
+      # canonical URLs and sitemap dates.
+      - run: go test ./internal/devtool -run '^TestSite(ServesGoImport|StructuredData|OpenGraphImages|MetaDescriptions|Titles|Canonical|SitemapDates)$'
 
   test:
     needs: changes

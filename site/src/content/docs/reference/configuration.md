@@ -1,6 +1,9 @@
 ---
 title: Configuration
 description: groundfog.yaml keys, GROUNDFOG_* environment variables and flags, their precedence, the CI defaults and the IAM enforcement level.
+head:
+  - tag: title
+    content: 'Configuration: groundfog.yaml, environment and flags | groundfog'
 sidebar:
   order: 3
 ---

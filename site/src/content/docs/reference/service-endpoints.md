@@ -1,6 +1,9 @@
 ---
 title: Service endpoints
 description: The ports an Instance listens on, how the API gateway routes each API, and the variables that name load balancer and port choices.
+head:
+  - tag: title
+    content: Emulator ports and API endpoints | groundfog
 sidebar:
   order: 5
 ---

@@ -1,6 +1,9 @@
 ---
 title: Serve the LAN
 description: Bind beyond loopback, or expose only load balancers, GKE clusters, the registry, Cloud SQL or the Google front end to other machines.
+head:
+  - tag: title
+    content: Share a GCP emulator on your LAN | groundfog
 sidebar:
   order: 1
 ---

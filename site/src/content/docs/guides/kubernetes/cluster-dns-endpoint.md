@@ -1,6 +1,9 @@
 ---
 title: A cluster's DNS endpoint
 description: Reach a GKE cluster through its gke.goog DNS endpoint from the host, as gcloud get-credentials --dns-endpoint does.
+head:
+  - tag: title
+    content: Reach a local GKE cluster through its DNS endpoint | groundfog
 sidebar:
   order: 3
 ---

@@ -1,6 +1,9 @@
 ---
 title: Container image
 description: Run groundfog as a container, trust its CA from the host, give it the Docker socket for Cloud SQL and GKE, and use it as a GitHub Actions service container.
+head:
+  - tag: title
+    content: Run a GCP emulator in Docker | groundfog
 sidebar:
   order: 8
 ---

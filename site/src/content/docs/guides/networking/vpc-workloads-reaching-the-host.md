@@ -1,6 +1,9 @@
 ---
 title: VPC workloads reaching the host
 description: Offer a host port at a subnetwork's Host address, so pods reach a process on the host as if it were a pod.
+head:
+  - tag: title
+    content: Reach a process on the host from local GKE pods | groundfog
 sidebar:
   order: 5
 ---

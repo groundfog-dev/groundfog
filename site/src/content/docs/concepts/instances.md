@@ -1,6 +1,9 @@
 ---
 title: Instances and state
 description: What an Instance is, Ephemeral and Persistent Instances, the data directory, Seed files, State snapshots, Reset and the emulator clock.
+head:
+  - tag: title
+    content: Emulator instances, persistence and state | groundfog
 sidebar:
   order: 1
 ---
