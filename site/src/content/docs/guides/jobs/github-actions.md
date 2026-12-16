@@ -1,6 +1,6 @@
 ---
 title: Use groundfog in GitHub Actions
-description: The setup-groundfog action installs a verified groundfog release, starts an Instance with your Services and Seed file, and exports its environment to later steps.
+description: The setup-groundfog action installs a verified groundfog release, starts an Instance with your Services and Seed file, and exports its environment.
 sidebar:
   order: 5
 ---

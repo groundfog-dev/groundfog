@@ -1,6 +1,6 @@
 ---
 title: Apply OpenTofu modules locally
-description: Apply, plan and destroy your OpenTofu modules for Google Cloud against a local emulator, unmodified, with no GCP project or credentials. groundfog tofu-provider points the google provider at it.
+description: Apply, plan and destroy your OpenTofu modules for Google Cloud against a local emulator, unmodified, with no GCP project or credentials.
 head:
   - tag: title
     content: OpenTofu with a local GCP emulator – apply modules locally | groundfog

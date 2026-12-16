@@ -1,6 +1,6 @@
 ---
 title: IAM emulator
-description: groundfog emulates IAM service accounts and keys, roles, policies with conditions, deny policies, the token endpoint, IAM Credentials, the metadata server and STS.
+description: groundfog emulates IAM service accounts and keys, roles, policies with conditions, deny policies, the token endpoint, the metadata server and STS.
 ---
 
 groundfog's `iam` Service emulates IAM, and every other Service checks its policies. The IAM
