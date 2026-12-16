@@ -857,7 +857,7 @@ The copyright and licence texts of the third-party code inside a release binary 
 _Avoid_: attributions, licence report, SBOM
 
 **Scan exception**:
-A committed entry that lets one scan finding pass until its expiry date, naming the issue that tracks fixing it. It stops holding when its date begins, and an expired one fails the scan. A **stale** scan exception matched no finding in a scan that covers everything it could apply to, so it has nothing left to let pass and should be deleted; an entry is stale only when it matches none, however many it once matched, and a stale entry is stale whether or not it has expired.
+A committed entry that lets one scan finding pass until its expiry date, naming the issue that tracks fixing it. It stops holding when its date begins, and an expired one fails the scan, or, for OpenSSF Scorecard, which never fails CI, makes it report the finding again. A **stale** scan exception matched no finding in a scan that covers everything it could apply to, so it has nothing left to let pass and should be deleted; an entry is stale only when it matches none, however many it once matched, and a stale entry is stale whether or not it has expired.
 _Avoid_: allowlist entry, ignore, waiver, suppression
 
 **Dismissed alert**:
