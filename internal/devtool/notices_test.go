@@ -89,7 +89,7 @@ func TestNoticesNestedLicencesAndNoticeFiles(t *testing.T) {
 		"notice.go":                 "package x",
 	})
 	p := &shippedPackage{kind: "Go module", name: "example.com/m", version: "v1.0.0", source: "https://example.com/m.zip", root: root}
-	p.addDir(filepath.Join(root, "internal", "third", "sub"))
+	p.addFile(filepath.Join(root, "internal", "third", "sub", "x.go"))
 	got, err := renderNotices("groundfog", []*shippedPackage{p}, nil, true)
 	if err != nil {
 		t.Fatal(err)
@@ -98,6 +98,54 @@ func TestNoticesNestedLicencesAndNoticeFiles(t *testing.T) {
 		"example.com/m v1.0.0 (Go module), internal/third\n", "nested licence")
 	if strings.Contains(got, "unlinked licence") || strings.Contains(got, "package x") {
 		t.Errorf("included a file that is not a shipped package's licence:\n%s", got)
+	}
+}
+
+// A licence that only a shipped file's header has is included, without the
+// rest of its comment, unless the package's own licence says the same.
+func TestNoticesSourceHeaders(t *testing.T) {
+	const own = "Copyright 2009 Us\n\nRedistribution and use are\npermitted. NO WARRANTY.\n"
+	root := writeFixture(t, map[string]string{
+		"LICENSE": own,
+		"m/exp.go": `// Copyright 2009 Us. Governed by the LICENSE file.
+
+package m
+
+// The original came with this notice.
+//
+// ====
+// Copyright (C) 1993 by Them.
+//
+// Permission to use, copy, modify is granted, provided
+// that this notice is preserved.
+// ====
+//
+// exp(x) returns the exponential.
+func exp() {}
+`,
+		"m/move.s":    "/*\n * Copyright Others\n *\n * Permission is hereby granted, free of charge.\n */\nTEXT move\n",
+		"m/same.go":   "// Copyright 2009 Us\n//\n// Redistribution and use are permitted.\n// NO WARRANTY.\npackage m\n",
+		"m/apache.go": "// Copyright 2020 Someone\n//\n// Licensed under the Apache License.\npackage m\n",
+		"m/gone.go":   "// Copyright Unlinked\n// Permission is hereby granted.\npackage m\n",
+	})
+	p := &shippedPackage{kind: "Go module", name: "example.com/m", version: "v1.0.0", source: "https://example.com/m.zip", root: root}
+	for _, f := range []string{"exp.go", "move.s", "same.go", "apache.go"} {
+		p.addFile(filepath.Join(root, "m", f))
+	}
+	got, err := renderNotices("groundfog", []*shippedPackage{p}, nil, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantAll(t, got, "example.com/m v1.0.0 (Go module), in source files of m\n",
+		"Copyright (C) 1993 by Them.\n\nPermission to use, copy, modify is granted, provided\nthat this notice is preserved.\n",
+		"Copyright Others\n\nPermission is hereby granted, free of charge.\n")
+	for _, no := range []string{"exponential", "original came", "Someone", "Unlinked", "/*", "*/"} {
+		if strings.Contains(got, no) {
+			t.Errorf("%q in:\n%s", no, got)
+		}
+	}
+	if n := strings.Count(got, "Redistribution and use"); n != 1 {
+		t.Errorf("the package's own licence appears %d times, want 1:\n%s", n, got)
 	}
 }
 
@@ -269,6 +317,38 @@ func TestEmbeddedAddonsMarked(t *testing.T) {
 	}
 }
 
+func TestCopiedPackages(t *testing.T) {
+	root := writeFixture(t, map[string]string{"ui/button.tsx": "x"})
+	c := copiedCode{Name: "Upstream", Version: "v1", Source: "https://example.com/up", Paths: []string{"ui", "ui/button.tsx"}, text: "their licence"}
+	pkgs, err := copiedPackages(root, []copiedCode{c})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := renderNotices("groundfog", pkgs, nil, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantAll(t, got, "Upstream v1 (copied code)\n    https://example.com/up\n", "their licence")
+
+	gone := c
+	gone.Paths = []string{"ui", "ui/gone.tsx"}
+	_, err = copiedPackages(root, []copiedCode{gone})
+	wantError(t, err, "Upstream", "ui/gone.tsx")
+	_, err = copiedPackages(root, []copiedCode{{Name: "Upstream", text: "x"}})
+	wantError(t, err, "Upstream", "paths")
+}
+
+// The code the committed index says was copied here is still here.
+func TestCopiedCodeIndexed(t *testing.T) {
+	ix, err := readLicenceIndex("../../" + licencesDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := copiedPackages("../..", ix.Copied); err != nil {
+		t.Error(err)
+	}
+}
+
 // The Go modules are the union over the release platforms, and the standard
 // library comes with them.
 func TestGoPackages(t *testing.T) {
@@ -282,7 +362,8 @@ func TestGoPackages(t *testing.T) {
 	}
 	wantAll(t, got, "Go standard library go1.", "\ngithub.com/Microsoft/go-winio v",
 		"https://proxy.golang.org/github.com/!microsoft/go-winio/@v/v", "https://proxy.golang.org/github.com/hashicorp/yamux/@v/v",
-		"Mozilla Public License", "internal/third_party/uritemplates\n", "Copyright 2014 gRPC authors.")
+		"Mozilla Public License", "internal/third_party/uritemplates\n", "Copyright 2014 gRPC authors.",
+		"Sun Microsystems", "Vita Nuova", "fiat-crypto", "John D. Polstra")
 	if strings.Contains(got, "groundfog.dev") {
 		t.Error("groundfog's own module is among the third-party ones")
 	}

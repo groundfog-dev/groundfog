@@ -853,7 +853,7 @@ An OCI image the release publishes: groundfog, and groundfog-echo, the Conforman
 _Avoid_: published image, product image
 
 **Third-party notices**:
-The copyright and licence texts of the third-party code inside a release binary or Release image, shipped with it. They cover what is linked, bundled or embedded there, the Go standard library included, and not Product images, Helper images or a Release image's base image, whose publishers ship their own. An SBOM names licences without their texts, so it is not Third-party notices.
+The copyright and licence texts of the third-party code inside a release binary or Release image, shipped with it. They cover what is linked, bundled or embedded there, the Go standard library and code copied into groundfog's own sources included, and not Product images, Helper images or a Release image's base image, whose publishers ship their own. An SBOM names licences without their texts, so it is not Third-party notices.
 _Avoid_: attributions, licence report, SBOM
 
 **Scan exception**:

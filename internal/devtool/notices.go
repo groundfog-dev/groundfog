@@ -80,7 +80,11 @@ func groundfogNotices() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return renderNotices("groundfog", slices.Concat(mods, npm, addons), ix.Copies, true)
+	copied, err := copiedPackages(".", ix.Copied)
+	if err != nil {
+		return "", err
+	}
+	return renderNotices("groundfog", slices.Concat(mods, npm, addons, copied), ix.Copies, true)
 }
 
 func echoNotices() (string, error) {
@@ -103,6 +107,9 @@ type licenceIndex struct {
 	Copies map[string]licenceCopy `json:"copies"`
 	// Addons says where each file of addonsDir came from, by file name.
 	Addons map[string]addonOrigin `json:"addons"`
+	// Copied is the third-party code copied into groundfog's own sources,
+	// which no tool can recognise.
+	Copied []copiedCode `json:"copied"`
 }
 
 // licenceCopy is a committed licence text. It is not a Scan exception: it
@@ -126,6 +133,17 @@ type addonOrigin struct {
 	Version string `json:"version"`
 	Source  string `json:"source"`
 	File    string `json:"file"` // in licencesDir
+	text    string
+}
+
+// copiedCode is third-party code that groundfog's sources contain, changed
+// or not.
+type copiedCode struct {
+	Name    string   `json:"name"`
+	Version string   `json:"version"`
+	Source  string   `json:"source"`
+	Paths   []string `json:"paths"` // from the repository's root
+	File    string   `json:"file"`  // in licencesDir
 	text    string
 }
 
@@ -156,6 +174,11 @@ func readLicenceIndex(dir string) (licenceIndex, error) {
 		}
 		ix.Addons[name] = a
 	}
+	for i, c := range ix.Copied {
+		if ix.Copied[i].text, err = readText(dir, c.File); err != nil {
+			return ix, fmt.Errorf("%s/index.json: %s: %w", dir, c.Name, err)
+		}
+	}
 	return ix, nil
 }
 
@@ -172,24 +195,24 @@ func readText(dir, file string) (string, error) {
 
 // shippedPackage is a third-party package that a release contains code of.
 type shippedPackage struct {
-	kind    string // "npm", "Go module", "embedded manifest", or "" for the standard library
+	kind    string // "npm", "Go module", "embedded manifest", "copied code", or "" for the standard library
 	name    string
 	version string
 	source  string // the URL of its source
 	licence string // what it declares, which only npm packages do
-	// root is its directory, and dirs those in it with shipped files,
-	// whose licences and their parents' apply.
-	root string
-	dirs map[string]bool
+	// root is its directory, and files those in it that ship. The licences
+	// in their directories, and those directories' parents, apply.
+	root  string
+	files map[string]bool
 	// text is its licence, for a package that is not on disk (root is "").
 	text string
 }
 
-func (p *shippedPackage) addDir(dir string) {
-	if p.dirs == nil {
-		p.dirs = map[string]bool{}
+func (p *shippedPackage) addFile(file string) {
+	if p.files == nil {
+		p.files = map[string]bool{}
 	}
-	p.dirs[dir] = true
+	p.files[file] = true
 }
 
 // key names the package in licenceIndex.Copies. A Go module declares no
@@ -221,21 +244,34 @@ var (
 	codeFile   = regexp.MustCompile(`(?i)\.(go|s|c|h|[cm]?[jt]sx?|json|map|css|ya?ml)$`)
 )
 
-// notice is a licence or notice file that applies to a shipped package.
+// notice is a licence or notice that applies to a shipped package.
 type notice struct {
-	below string // its directory below the package's root, "." for the root
-	text  string
+	below  string // its directory below the package's root, "." for the root
+	header bool   // from a source file's header, not a file of its own
+	text   string
+}
+
+func (n notice) where() string {
+	switch {
+	case n.header && n.below == ".":
+		return ", in source files"
+	case n.header:
+		return ", in source files of " + n.below
+	case n.below != ".":
+		return ", " + n.below
+	}
+	return ""
 }
 
 // notices returns the licence and notice files in the directories of p's
-// shipped files and their parents, up to p's root, and whether the root
-// has a licence.
+// shipped files and their parents, up to p's root, the licences that only
+// those files' headers have, and whether the root has a licence.
 func (p *shippedPackage) notices() ([]notice, bool, error) {
 	dirs := map[string]bool{".": true}
-	for dir := range p.dirs {
-		rel, err := filepath.Rel(p.root, dir)
+	for file := range p.files {
+		rel, err := filepath.Rel(p.root, filepath.Dir(file))
 		if err != nil || !filepath.IsLocal(rel) {
-			return nil, false, fmt.Errorf("%s: %s is not in %s", p.label(), dir, p.root)
+			return nil, false, fmt.Errorf("%s: %s is not in %s", p.label(), file, p.root)
 		}
 		for ; rel != "."; rel = filepath.Dir(rel) {
 			dirs[rel] = true
@@ -265,7 +301,89 @@ func (p *shippedPackage) notices() ([]notice, bool, error) {
 			out = append(out, notice{below: filepath.ToSlash(rel), text: string(b)})
 		}
 	}
+	var said strings.Builder // what the files above say, to not repeat it
+	for _, n := range out {
+		said.WriteString(words(n.text) + "\n")
+	}
+	for file := range p.files {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			return nil, false, err
+		}
+		rel, err := filepath.Rel(p.root, filepath.Dir(file))
+		if err != nil {
+			return nil, false, err
+		}
+		for _, text := range headerLicences(string(b)) {
+			if !strings.Contains(said.String(), words(text)) {
+				out = append(out, notice{below: filepath.ToSlash(rel), header: true, text: text})
+			}
+		}
+	}
 	return out, licensed, nil
+}
+
+var (
+	// A comment: a run of // lines, or a /* */ that starts its line.
+	comment = regexp.MustCompile(`(?m)(?:^[ \t]*//.*\n?)+|^[ \t]*/\*(?s:.*?)\*/`)
+	// What starts or ends a comment's line, and rules such as "====".
+	commentMark = regexp.MustCompile(`(?m)^[ \t]*(?://+|/\*+!?|\*+/|\*+)?|\*+/[ \t]*$|[ \t\r]+$`)
+	commentRule = regexp.MustCompile(`(?m)^[ \t]*[=*#-]{4,}[ \t]*\n?`)
+	// The start of a whole licence, not a reference to one ("Licensed
+	// under ..."), whose text the package's own file has.
+	licenceGrant = regexp.MustCompile(`(?i)permission\s+is\s+hereby\s+granted|permission\s+to\s+use,\s+copy|redistribution\s+and\s+use`)
+	// A paragraph that belongs to a licence.
+	licenceTalk = regexp.MustCompile(`(?i)copyright|permission|redistribution|warrant|liab|is\s+preserved`)
+	blankLines  = regexp.MustCompile(`\n(?:[ \t]*\n)+`)
+	notWord     = regexp.MustCompile(`[^\pL\pN]+`)
+)
+
+// words is s without its layout and punctuation, to compare texts.
+func words(s string) string {
+	return strings.TrimSpace(strings.ToLower(notWord.ReplaceAllString(s, " ")))
+}
+
+// headerLicences returns the licences written out in source's comments. A
+// comment can go on to other things, so each is cut to its paragraphs from
+// the first to the last that talk of a licence.
+func headerLicences(source string) []string {
+	if !licenceGrant.MatchString(commentMark.ReplaceAllString(source, "")) {
+		return nil
+	}
+	var out []string
+	for _, c := range comment.FindAllString(strings.ReplaceAll(source, "\r\n", "\n"), -1) {
+		text := commentRule.ReplaceAllString(commentMark.ReplaceAllString(c, ""), "\n")
+		if !licenceGrant.MatchString(text) {
+			continue
+		}
+		paras := blankLines.Split(strings.Trim(text, "\n"), -1)
+		first := slices.IndexFunc(paras, licenceTalk.MatchString)
+		last := first
+		for i, p := range paras {
+			if licenceTalk.MatchString(p) {
+				last = i
+			}
+		}
+		out = append(out, unindent(strings.Join(paras[first:last+1], "\n\n")))
+	}
+	return out
+}
+
+// unindent removes the spaces that start every line of s.
+func unindent(s string) string {
+	lines := strings.Split(s, "\n")
+	indent := -1
+	for _, l := range lines {
+		if n := len(l) - len(strings.TrimLeft(l, " \t")); l != "" && (indent < 0 || n < indent) {
+			indent = n
+		}
+	}
+	for i, l := range lines {
+		if l != "" {
+			lines[i] = l[indent:]
+		}
+	}
+	return strings.Join(lines, "\n")
 }
 
 // renderNotices returns the notices of pkgs, each text once, under the
@@ -295,11 +413,7 @@ func renderNotices(product string, pkgs []*shippedPackage, copies map[string]lic
 			return "", err
 		}
 		for _, n := range found {
-			label := p.label()
-			if n.below != "." {
-				label += ", " + n.below
-			}
-			add(n.text, label+source)
+			add(n.text, p.label()+n.where()+source)
 		}
 		if licensed {
 			continue
@@ -376,7 +490,7 @@ func goPackages(dir, cmd string, platforms []string) ([]*shippedPackage, error) 
 	}
 	for _, platform := range platforms {
 		goos, goarch, _ := strings.Cut(platform, "/")
-		list := exec.Command("go", "list", "-deps", "-json=ImportPath,Dir,Standard,Module", cmd)
+		list := exec.Command("go", "list", "-deps", "-json=ImportPath,Dir,Standard,Module,GoFiles,SFiles,HFiles", cmd)
 		list.Dir = dir
 		list.Env = append(os.Environ(), "GOOS="+goos, "GOARCH="+goarch, "CGO_ENABLED=0")
 		list.Stderr = os.Stderr
@@ -387,19 +501,23 @@ func goPackages(dir, cmd string, platforms []string) ([]*shippedPackage, error) 
 		dec := json.NewDecoder(bytes.NewReader(out))
 		for {
 			var p struct {
-				ImportPath, Dir string
-				Standard        bool
-				Module          *module
+				ImportPath, Dir         string
+				Standard                bool
+				Module                  *module
+				GoFiles, SFiles, HFiles []string
 			}
 			if err := dec.Decode(&p); errors.Is(err, io.EOF) {
 				break
 			} else if err != nil {
 				return nil, fmt.Errorf("go list for %s: %w", platform, err)
 			}
-			if p.Standard {
-				if p.Dir != "" {
-					std.addDir(p.Dir)
+			addFiles := func(to *shippedPackage) {
+				for _, f := range slices.Concat(p.GoFiles, p.SFiles, p.HFiles) {
+					to.addFile(filepath.Join(p.Dir, f))
 				}
+			}
+			if p.Standard {
+				addFiles(std)
 				continue
 			}
 			m := p.Module
@@ -418,7 +536,7 @@ func goPackages(dir, cmd string, platforms []string) ([]*shippedPackage, error) 
 				mods[m.Path] = s
 				pkgs = append(pkgs, s)
 			}
-			s.addDir(p.Dir)
+			addFiles(s)
 		}
 	}
 	return pkgs, nil
@@ -475,7 +593,7 @@ func npmPackages(console string) ([]*shippedPackage, error) {
 			byDir[dir] = p
 			pkgs = append(pkgs, p)
 		}
-		p.addDir(filepath.Dir(filepath.Join(console, filepath.FromSlash(f))))
+		p.addFile(filepath.Join(console, filepath.FromSlash(f)))
 	}
 	return pkgs, nil
 }
@@ -582,6 +700,28 @@ func addonPackages(dir string, marked map[string]addonOrigin) ([]*shippedPackage
 	if len(problems) > 0 {
 		slices.Sort(problems)
 		return nil, fmt.Errorf("%s/index.json, addons:\n  %s", licencesDir, strings.Join(problems, "\n  "))
+	}
+	return pkgs, nil
+}
+
+// copiedPackages returns the packages of copied, whose paths are below
+// root. It fails on one that is gone, so an entry goes with its code.
+func copiedPackages(root string, copied []copiedCode) ([]*shippedPackage, error) {
+	var problems []string
+	var pkgs []*shippedPackage
+	for _, c := range copied {
+		if c.Name == "" || c.Version == "" || c.Source == "" || len(c.Paths) == 0 || c.text == "" {
+			problems = append(problems, fmt.Sprintf("%q needs a name, a version, a source, paths and a licence text", c.Name))
+		}
+		for _, p := range c.Paths {
+			if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(p))); err != nil {
+				problems = append(problems, fmt.Sprintf("%s: %v", c.Name, err))
+			}
+		}
+		pkgs = append(pkgs, &shippedPackage{kind: "copied code", name: c.Name, version: c.Version, source: c.Source, text: c.text})
+	}
+	if len(problems) > 0 {
+		return nil, fmt.Errorf("%s/index.json, copied:\n  %s", licencesDir, strings.Join(problems, "\n  "))
 	}
 	return pkgs, nil
 }

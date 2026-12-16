@@ -104,7 +104,8 @@ ships has no licence text: add the text to `internal/devtool/licences/`, and to 
 `"standard": true` when upstream publishes none and you use the licence's standard text. The error
 names the entry's key. A new file
 in `services/gke/addons/` needs an entry under `addons` there: its name, version, source and licence
-text, or `"own": true`.
+text, or `"own": true`. Third-party code you copy into the sources, changed or not, needs an entry
+under `copied`, with its paths: no check can notice it for you.
 
 The recipes in the `justfile` need just 1.56.0 or later (brew, winget, scoop, or
 `cargo install just`), and only the tools each recipe calls (go, git, pnpm, docker, npm); `just

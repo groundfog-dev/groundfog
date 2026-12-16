@@ -27,5 +27,14 @@
       "file": "secrets-store-csi-driver.txt"
     },
     "secret-sync.yaml": { "own": true }
-  }
+  },
+  "copied": [
+    {
+      "name": "shadcn/ui",
+      "version": "new-york",
+      "source": "https://github.com/shadcn-ui/ui",
+      "paths": ["console/src/components/ui", "console/src/lib/utils.ts", "console/src/index.css"],
+      "file": "shadcn-ui.txt"
+    }
+  ]
 }

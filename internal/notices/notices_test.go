@@ -51,6 +51,8 @@ func TestGenerated(t *testing.T) {
 		"\nreact 1", "\nreact-remove-scroll-bar 2", "Anton Korzunov",
 		"\ntailwindcss ",         // its CSS ships, though no JavaScript does
 		"\nrolldown ", "\nvite ", // the helpers they add to the bundle
+		"Vita Nuova", // only in runtime/memmove_amd64.s
+		"shadcn/ui ",
 		"Gateway API CRDs v", "prometheus-engine", "Secrets Store CSI driver manifests v",
 	} {
 		if !strings.Contains(ThirdParty, want) {
