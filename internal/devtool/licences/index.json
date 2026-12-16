@@ -1,0 +1,31 @@
+{
+  "copies": {},
+  "addons": {
+    "gateway-api-v1.5.1-experimental.yaml.gz": {
+      "name": "Gateway API CRDs",
+      "version": "v1.5.1",
+      "source": "https://github.com/kubernetes-sigs/gateway-api/tree/v1.5.1",
+      "file": "gateway-api.txt"
+    },
+    "gateway-api-v1.5.1-standard.yaml.gz": {
+      "name": "Gateway API CRDs",
+      "version": "v1.5.1",
+      "source": "https://github.com/kubernetes-sigs/gateway-api/tree/v1.5.1",
+      "file": "gateway-api.txt"
+    },
+    "managed-otel.yaml": { "own": true },
+    "managed-prometheus-v0.17.2.yaml.gz": {
+      "name": "Managed Prometheus CRDs (prometheus-engine)",
+      "version": "v0.17.2",
+      "source": "https://github.com/GoogleCloudPlatform/prometheus-engine/tree/v0.17.2",
+      "file": "prometheus-engine.txt"
+    },
+    "secret-manager.yaml": {
+      "name": "Secrets Store CSI driver manifests",
+      "version": "v1.6.2",
+      "source": "https://github.com/kubernetes-sigs/secrets-store-csi-driver/tree/v1.6.2",
+      "file": "secrets-store-csi-driver.txt"
+    },
+    "secret-sync.yaml": { "own": true }
+  }
+}

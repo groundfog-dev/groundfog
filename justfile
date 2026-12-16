@@ -43,6 +43,13 @@ console:
     pnpm install --frozen-lockfile
     pnpm build
 
+# ADR 0105: the copyright and licence texts of the third-party code in a
+# release, which `groundfog licences` prints. internal/notices embeds the
+# file when it is there. The console's build lists what its bundle includes.
+[doc("Generate the Third-party notices that the next build embeds (needs pnpm)")]
+notices: console
+    go run ./internal/devtool notices groundfog
+
 # #1326: the docs site (site/), Astro Starlight. The build fails on a
 # broken internal link or #fragment (starlight-links-validator).
 [doc("Build the docs site into site/dist (needs pnpm)")]
@@ -183,8 +190,10 @@ image-check image:
 # copies them like the main image does:
 #
 #   docker buildx build --platform linux/amd64,linux/arm64 -f cmd/groundfog-echo/Dockerfile dist-echo
-[doc("Build the groundfog-echo linux binaries into dist-echo/")]
+# The image holds the Third-party notices too, as a file (ADR 0105).
+[doc("Build the groundfog-echo linux binaries and their Third-party notices into dist-echo/")]
 echo-dist: (echo-one "amd64") (echo-one "arm64")
+    go run ./internal/devtool notices groundfog-echo
 
 [private]
 [env("CGO_ENABLED", "0")]
@@ -192,7 +201,7 @@ echo-dist: (echo-one "amd64") (echo-one "arm64")
 echo-one $GOARCH:
     go build -trimpath -ldflags '-s -w' -o dist-echo/groundfog-echo-linux-{{ GOARCH }} ./cmd/groundfog-echo
 
-[doc("Check a built groundfog-echo image answers on PORT (just echo-image-check <ref>; never builds or pulls it)")]
+[doc("Check a built groundfog-echo image answers on PORT and has its Third-party notices (just echo-image-check <ref>; never builds or pulls it)")]
 echo-image-check image:
     @go run ./internal/devtool echo-image-check {{ image }}
 
@@ -267,12 +276,15 @@ conformance-record:
 
 # NFR-PORT-001: static builds for every supported OS/arch, with the real
 # Web console embedded. ADR 0060: console/embed.go embeds the bundle only
-# when it is there, so the check runs before cross does.
-[doc("Build the release binaries into dist/, with the Web console (just release vX.Y.Z)")]
-release version=`go run ./internal/devtool version`: console && (cross version)
+# when it is there, so the check runs before cross does. ADR 0105: the same
+# goes for the Third-party notices.
+[doc("Build the release binaries into dist/, with the Web console and the Third-party notices (just release vX.Y.Z)")]
+release version=`go run ./internal/devtool version`: console notices && (cross version)
     @{{ if path_exists("console/dist/bundle/index.html") == "true" { "" } else { error("release: the Web console bundle is not built (console/dist/bundle/index.html is missing)") } }}
+    @{{ if path_exists("internal/notices/dist/THIRD-PARTY-NOTICES.txt") == "true" { "" } else { error("release: the Third-party notices are not generated (internal/notices/dist/THIRD-PARTY-NOTICES.txt is missing)") } }}
 
-# The release builds with whatever console/dist/bundle holds (Node-free CI).
+# The release builds with whatever console/dist/bundle and
+# internal/notices/dist hold (Node-free CI).
 [doc("Build static binaries for every supported OS/arch into dist/")]
 cross version=`go run ./internal/devtool version`: (cross-one "linux" "amd64" version) (cross-one "linux" "arm64" version) (cross-one "darwin" "arm64" version) (cross-one "darwin" "amd64" version) (cross-one "windows" "amd64" version) (cross-one "windows" "arm64" version)
 

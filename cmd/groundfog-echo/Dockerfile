@@ -12,6 +12,8 @@ FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c86
 
 ARG TARGETARCH
 COPY --chmod=0755 groundfog-echo-linux-${TARGETARCH} /groundfog-echo
+# ADR 0105: the licences of what the binary links.
+COPY --chmod=0644 THIRD-PARTY-NOTICES.txt /THIRD-PARTY-NOTICES.txt
 
 EXPOSE 8080
 

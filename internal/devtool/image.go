@@ -117,7 +117,7 @@ func runImageCheck(args []string) error {
 }
 
 // runEchoImageCheck checks that a built groundfog-echo image answers on PORT
-// (#862).
+// (#862) and holds its Third-party notices (ADR 0105).
 func runEchoImageCheck(args []string) error {
 	if len(args) != 1 {
 		return errors.New("usage: echo-image-check <image>")
@@ -158,7 +158,15 @@ func runEchoImageCheck(args []string) error {
 			fmt.Fprintf(os.Stderr, "echo-image-check: want: %s\n", want)
 			return errReported
 		}
-		fmt.Printf("echo-image-check: %s answers on PORT\n", image)
+		// The image has no shell to read the file with; cp writes a tar.
+		notices, err := output("", "docker", "cp", cid+":/THIRD-PARTY-NOTICES.txt", "-")
+		if err != nil {
+			return fmt.Errorf("the image's Third-party notices: %v: %s", err, notices)
+		}
+		if !strings.Contains(notices, "Go standard library go") {
+			return errors.New("the image's /THIRD-PARTY-NOTICES.txt does not name the Go standard library")
+		}
+		fmt.Printf("echo-image-check: %s answers on PORT and has its Third-party notices\n", image)
 		return nil
 	})
 }

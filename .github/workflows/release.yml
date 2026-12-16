@@ -37,8 +37,8 @@ jobs:
       # a vulnerability the code calls stops the release before anything is
       # published.
       - run: just vulncheck
-      # FR-UI-001: `just release` embeds the Web console and fails if it
-      # is not built.
+      # FR-UI-001, ADR 0105: `just release` embeds the Web console and the
+      # Third-party notices, and fails without either.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: console/package.json
@@ -277,7 +277,9 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: echo-binaries
-          path: dist-echo/groundfog-echo-linux-*
+          path: |
+            dist-echo/groundfog-echo-linux-*
+            dist-echo/THIRD-PARTY-NOTICES.txt
           if-no-files-found: error
 
   # Each platform's image on its own runner, like image-check.

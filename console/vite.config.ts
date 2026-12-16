@@ -4,13 +4,15 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
+import { bundledFiles } from './scripts/bundled-files.ts'
+
 // `pnpm dev` serves the console at /console/ and sends every other path
 // (the admin API and the public APIs) to a running Instance's API gateway.
 const gateway = process.env.GROUNDFOG_GATEWAY ?? '127.0.0.1:4562'
 
 export default defineConfig({
   base: '/console/',
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), bundledFiles()],
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, 'src') },
   },

@@ -103,6 +103,7 @@ func New(factories map[string]instance.Factory) *cobra.Command {
 	root.AddCommand(o.dnsCmd())
 	root.AddCommand(o.adminCmd())
 	root.AddCommand(o.linkCmd())
+	root.AddCommand(licencesCmd())
 	return root
 }
 

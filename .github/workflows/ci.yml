@@ -373,6 +373,39 @@ jobs:
       - name: Bundle size (FR-UI-020)
         run: pnpm check:size
 
+  # ADR 0105: the Third-party notices generate, so a shipped package with no
+  # licence text fails here rather than on release day. On every code
+  # change, not only dependency ones: a PR can start to import a package
+  # that is already installed.
+  notices:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-go
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: 1.59.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: console/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: console/.nvmrc
+          cache: pnpm
+          cache-dependency-path: console/pnpm-lock.yaml
+      - run: just notices
+      - name: The notices cover each kind of shipped code
+        env:
+          GROUNDFOG_REQUIRE_NOTICES: "1"
+        run: go test -count=1 ./internal/notices
+      - name: Generating them changes no tracked file
+        run: git diff --exit-code
+
   # FR-UI-023: Playwright on Chromium, Firefox and WebKit against a binary
   # with the real console. The runner's Docker backs the GKE view's clusters.
   # #817: a healthy run takes 14-15 minutes, 12.5 of them in the suite, so 30
@@ -1065,7 +1098,7 @@ jobs:
   # its comment).
   ci-ok:
     if: always()
-    needs: [changes, adr, dco, renovate, vulncheck, licences, site, test, vm-relay, console, console-e2e, e2e, autopilot, compat, tofu, kube-conformance, conformance, action, action-artifacts, platforms]
+    needs: [changes, adr, dco, renovate, vulncheck, licences, site, test, vm-relay, console, notices, console-e2e, e2e, autopilot, compat, tofu, kube-conformance, conformance, action, action-artifacts, platforms]
     runs-on: ubuntu-26.04
     steps:
       - env:

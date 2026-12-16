@@ -7,6 +7,7 @@ overrides. This image runs it in a container.
 - Documentation: [groundfog.dev](https://groundfog.dev)
 - Source and issues: [github.com/groundfog-dev/groundfog](https://github.com/groundfog-dev/groundfog)
 - Licence: [Apache 2.0](https://github.com/groundfog-dev/groundfog/blob/main/LICENSE)
+- Third-party licences: `docker run --rm groundfog/groundfog:0 licences` (from v0.21.0)
 
 groundfog was called **gcpemu** up to v0.19.2. See "Formerly gcpemu" below.
 

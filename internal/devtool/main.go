@@ -30,6 +30,7 @@ var commands = map[string]func(args []string) error{
 	"image-scan":        runImageScan,
 	"licence-check":     runLicenceCheck,
 	"need-cgo":          runNeedCgo,
+	"notices":           runNotices,
 	"product-images":    runProductImages,
 	"provenance-bundle": runProvenanceBundle,
 	"vet":               runVet,
