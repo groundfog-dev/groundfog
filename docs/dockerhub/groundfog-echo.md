@@ -7,7 +7,7 @@ run that suite.
 
 - Source: [github.com/groundfog-dev/groundfog](https://github.com/groundfog-dev/groundfog) (`cmd/groundfog-echo`)
 - Licence: [Apache 2.0](https://github.com/groundfog-dev/groundfog/blob/main/LICENSE)
-- Third-party licences: `/THIRD-PARTY-NOTICES.txt` in the image (from v0.21.0)
+- Third-party notices: `/THIRD-PARTY-NOTICES.txt` in the image (from v0.21.0)
 
 ## Usage
 

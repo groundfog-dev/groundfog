@@ -2,28 +2,11 @@ package main
 
 import (
 	"encoding/json"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 )
-
-// writeTree writes files, by slash path, under a new directory.
-func writeTree(t *testing.T, files map[string]string) string {
-	t.Helper()
-	root := t.TempDir()
-	for name, content := range files {
-		p := filepath.Join(root, filepath.FromSlash(name))
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	return root
-}
 
 // npmNotices renders the notices of a console whose node_modules holds
 // files and whose bundle includes bundled, with the committed copies.
@@ -34,7 +17,7 @@ func npmNotices(t *testing.T, files map[string]string, bundled []string, copies 
 		t.Fatal(err)
 	}
 	files[bundledFilesName] = string(list)
-	pkgs, err := npmPackages(writeTree(t, files))
+	pkgs, err := npmPackages(writeFixture(t, files))
 	if err != nil {
 		return "", err
 	}
@@ -96,7 +79,7 @@ func TestNoticesGroupIdenticalTexts(t *testing.T) {
 // A NOTICE file and the licence of a directory that shipped code is in are
 // included; a licence of one it is not in isn't.
 func TestNoticesNestedLicencesAndNoticeFiles(t *testing.T) {
-	root := writeTree(t, map[string]string{
+	root := writeFixture(t, map[string]string{
 		"LICENSE":                   "root licence",
 		"NOTICE.txt":                "root notice",
 		"internal/third/LICENSE":    "nested licence",
@@ -151,6 +134,17 @@ func TestNoticesMissingText(t *testing.T) {
 	wantError(t, err, key, "source")
 }
 
+// A Go module declares no licence, so a copy holds for one version of it.
+func TestNoticesGoCopyNamesVersion(t *testing.T) {
+	p := &shippedPackage{kind: "Go module", name: "example.com/m", version: "v1.1.0", source: "https://example.com/m.zip", root: t.TempDir()}
+	c := licenceCopy{Licence: "MIT", Source: "https://example.com/LICENSE", text: "copied"}
+	if _, err := renderNotices("groundfog", []*shippedPackage{p}, map[string]licenceCopy{"go:example.com/m@v1.1.0": c}, true); err != nil {
+		t.Error(err)
+	}
+	_, err := renderNotices("groundfog", []*shippedPackage{p}, map[string]licenceCopy{"go:example.com/m@v1.0.0": c}, true)
+	wantError(t, err, "no licence text", "go:example.com/m@v1.1.0", "remove")
+}
+
 func TestNoticesUnusedCopy(t *testing.T) {
 	files := map[string]string{
 		"node_modules/own/package.json": `{"name":"own","version":"1.0.0","license":"MIT"}`,
@@ -164,7 +158,7 @@ func TestNoticesUnusedCopy(t *testing.T) {
 
 func TestReadLicenceIndex(t *testing.T) {
 	index := `{"copies": {"npm:a": {"licence": "MIT", "source": "https://example.com/LICENSE", "file": "a.txt"}}, "addons": {"x.yaml": {"own": true}}}`
-	ix, err := readLicenceIndex(writeTree(t, map[string]string{"index.json": index, "a.txt": "MIT text"}))
+	ix, err := readLicenceIndex(writeFixture(t, map[string]string{"index.json": index, "a.txt": "MIT text"}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +170,7 @@ func TestReadLicenceIndex(t *testing.T) {
 		"empty text":    {"index.json": index, "a.txt": "\n"},
 		"unknown field": {"index.json": `{"copies": {"npm:a": {"license": "MIT"}}}`},
 	} {
-		if _, err := readLicenceIndex(writeTree(t, files)); err == nil {
+		if _, err := readLicenceIndex(writeFixture(t, files)); err == nil {
 			t.Errorf("%s: no error", name)
 		}
 	}
@@ -211,7 +205,7 @@ func TestRepositoryURL(t *testing.T) {
 }
 
 func TestAddonPackages(t *testing.T) {
-	dir := writeTree(t, map[string]string{
+	dir := writeFixture(t, map[string]string{
 		"theirs.yaml":       "# upstream v1.2.3\n",
 		"theirs-v2.0.0.txt": "x",
 		"ours.yaml":         "x",

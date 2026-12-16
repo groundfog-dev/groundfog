@@ -8,9 +8,10 @@ import path from 'node:path'
 
 import type { Plugin } from 'vite'
 
-// The packages an `@import 'pkg'` or `@plugin 'pkg'` in a stylesheet names.
-// Tailwind inlines them itself, so the bundler never lists them.
-const cssPackage = /@(?:import|plugin)\s+(?:url\()?['"]((?:@[\w.-]+\/)?[\w-][\w.-]*)/g
+// What an `@import` or `@plugin` in a stylesheet names. Tailwind inlines
+// them itself, so the bundler never lists them.
+const cssImport = /@(?:import|plugin)\s+(?:url\()?['"]([^'"]+)['"]/g
+const packageName = /^(?:@[^/]+\/)?[^/]+/
 
 export function bundledFiles(): Plugin {
   let root = ''
@@ -28,6 +29,15 @@ export function bundledFiles(): Plugin {
     return id.startsWith('\0') ? id : id.replace(/\?.*$/, '')
   }
 
+  const addStylesheet = (file: string, files: Set<string>) => {
+    if (files.has(file)) return
+    files.add(file)
+    for (const [, spec = ''] of readFileSync(file, 'utf8').matchAll(cssImport)) {
+      if (!spec.startsWith('.')) files.add(inPackage(packageName.exec(spec)?.[0] ?? spec))
+      else if (spec.endsWith('.css')) addStylesheet(path.resolve(path.dirname(file), spec), files)
+    }
+  }
+
   return {
     name: 'groundfog:bundled-files',
     apply: 'build',
@@ -43,15 +53,10 @@ export function bundledFiles(): Plugin {
         }
         for (const [id, { renderedLength }] of Object.entries(output.modules)) {
           const file = onDisk(id)
-          const css = file.endsWith('.css')
           // A module with no code left was tree-shaken away, except for
           // CSS, whose code is in an asset.
-          if (renderedLength === 0 && !css) continue
-          files.add(file)
-          if (!css) continue
-          for (const [, name] of readFileSync(file, 'utf8').matchAll(cssPackage)) {
-            if (name) files.add(inPackage(name))
-          }
+          if (file.endsWith('.css')) addStylesheet(file, files)
+          else if (renderedLength > 0) files.add(file)
         }
       }
       // Everything else is groundfog's own source.

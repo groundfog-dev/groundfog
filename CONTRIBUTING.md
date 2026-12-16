@@ -101,7 +101,8 @@ Trivy version `.github/install-trivy.sh` pins, which that script installs on Lin
 (ADR 0105); they are never committed. CI runs it on every code change. It fails when a package that
 ships has no licence text: add the text to `internal/devtool/licences/`, and to `copies` in its
 `index.json` with the package's declared `licence` and the URL it came from as `source`, or
-`"standard": true` when upstream publishes none and you use the licence's standard text. A new file
+`"standard": true` when upstream publishes none and you use the licence's standard text. The error
+names the entry's key. A new file
 in `services/gke/addons/` needs an entry under `addons` there: its name, version, source and licence
 text, or `"own": true`.
 

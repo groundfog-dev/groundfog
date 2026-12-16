@@ -192,12 +192,14 @@ func (p *shippedPackage) addDir(dir string) {
 	p.dirs[dir] = true
 }
 
-// key names the package in licenceIndex.Copies, without its version.
+// key names the package in licenceIndex.Copies. A Go module declares no
+// licence that could show a change, so its key has the version, and a copy
+// is looked at again with each one.
 func (p *shippedPackage) key() string {
 	if p.kind == "npm" {
 		return "npm:" + p.name
 	}
-	return "go:" + p.name
+	return "go:" + p.name + "@" + p.version
 }
 
 func (p *shippedPackage) label() string {
@@ -544,7 +546,8 @@ func addonPackages(dir string, marked map[string]addonOrigin) ([]*shippedPackage
 		name := filepath.ToSlash(rel)
 		seen[name] = true
 		a, ok := marked[name]
-		third := addonOrigin{Name: a.Name, Version: a.Version, Source: a.Source, File: a.File, text: a.text}
+		third := a
+		third.Own = false
 		switch {
 		case !ok:
 			problems = append(problems, name+" is marked neither third-party nor groundfog's own")
