@@ -68,14 +68,15 @@ func readSitePage(t *testing.T, page string) string {
 }
 
 var (
-	jsonLD   = regexp.MustCompile(`(?s)<script type="application/ld\+json">(.*?)</script>`)
-	tags     = regexp.MustCompile(`(?s)<[^>]*>`)
-	scripts  = regexp.MustCompile(`(?is)<script\b.*?</script>|<style\b.*?</style>`)
-	heading  = regexp.MustCompile(`(?s)<h[23][^>]*>(.*?)</h[23]>`)
-	spaces   = regexp.MustCompile(`\s+`)
-	ogImage  = regexp.MustCompile(`<meta property="og:image" content="https://groundfog\.dev(/og/[^"]+\.png)"\s*/?>`)
-	metaDesc = regexp.MustCompile(`<meta name="description" content="([^"]*)"\s*/?>`)
-	twImage  = regexp.MustCompile(`<meta name="twitter:image" content="https://groundfog\.dev(/og/[^"]+\.png)"\s*/?>`)
+	jsonLD    = regexp.MustCompile(`(?s)<script type="application/ld\+json">(.*?)</script>`)
+	tags      = regexp.MustCompile(`(?s)<[^>]*>`)
+	scripts   = regexp.MustCompile(`(?is)<script\b.*?</script>|<style\b.*?</style>`)
+	heading   = regexp.MustCompile(`(?s)<h[23][^>]*>(.*?)</h[23]>`)
+	spaces    = regexp.MustCompile(`\s+`)
+	ogImage   = regexp.MustCompile(`<meta property="og:image" content="https://groundfog\.dev(/og/[^"]+\.png)"\s*/?>`)
+	pageTitle = regexp.MustCompile(`(?s)<title[^>]*>(.*?)</title>`)
+	metaDesc  = regexp.MustCompile(`<meta name="description" content="([^"]*)"\s*/?>`)
+	twImage   = regexp.MustCompile(`<meta name="twitter:image" content="https://groundfog\.dev(/og/[^"]+\.png)"\s*/?>`)
 )
 
 // visibleText is an HTML fragment's text as a reader sees it, with
@@ -262,6 +263,40 @@ func TestSiteMetaDescriptions(t *testing.T) {
 		desc := html.UnescapeString(string(m[1]))
 		if n := utf8.RuneCountInString(desc); n < 25 || n > 160 {
 			t.Errorf("%s: the meta description has %d characters, want 25 to 160: %q", path, n, desc)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pages == 0 {
+		t.Fatal("site/dist has no pages")
+	}
+}
+
+// TestSiteTitles: every built page has a <title> of at most 70 characters;
+// Bing reports longer ones. Starlight's " | groundfog" suffix counts. Only
+// the first <title> is the page's: an inline SVG may have its own.
+func TestSiteTitles(t *testing.T) {
+	readSitePage(t, "index.html")
+	var pages int
+	err := filepath.WalkDir("../../site/dist", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".html") {
+			return err
+		}
+		pages++
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		m := pageTitle.FindSubmatch(b)
+		if m == nil {
+			t.Errorf("%s: no title", path)
+			return nil
+		}
+		text := strings.TrimSpace(html.UnescapeString(string(m[1])))
+		if n := utf8.RuneCountInString(text); n == 0 || n > 70 {
+			t.Errorf("%s: the title has %d characters, want 1 to 70: %q", path, n, text)
 		}
 		return nil
 	})
