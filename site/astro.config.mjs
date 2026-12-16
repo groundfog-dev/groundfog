@@ -2,8 +2,10 @@
 // The groundfog.dev docs site (#1302, #1326): Astro Starlight, built by the
 // site workflow at each release tag and served by GitHub Pages.
 import { defineConfig, passthroughImageService } from 'astro/config'
+import sitemap from '@astrojs/sitemap'
 import starlight from '@astrojs/starlight'
 import starlightLinksValidator from 'starlight-links-validator'
+import { lastmod } from './src/plugins/lastmod.mjs'
 import { repoLinksIntegration } from './src/plugins/repo-links.mjs'
 
 // groundfog.dev is the Go module path (#1298): `go get groundfog.dev/<pkg>`
@@ -41,6 +43,10 @@ export default defineConfig({
   vite: { server: { fs: { allow: ['..'] } } },
   integrations: [
     repoLinksIntegration(),
+    // Starlight adds its own sitemap, without dates, unless there is one.
+    sitemap({
+      serialize: (item) => ({ ...item, lastmod: lastmod(new URL(item.url).pathname) }),
+    }),
     starlight({
       title: 'groundfog',
       description:
@@ -59,7 +65,8 @@ export default defineConfig({
       ],
       editLink: { baseUrl: 'https://github.com/groundfog-dev/groundfog/edit/main/site/' },
       customCss: ['./src/styles/brand.css'],
-      // Each page's Open Graph image (src/og.ts) and og:title.
+      // Each page's Open Graph tags (src/og.ts), and no canonical URL on
+      // the 404 page.
       routeMiddleware: './src/route-data.ts',
       components: { Footer: './src/components/Footer.astro' },
       plugins: [

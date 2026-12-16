@@ -1,6 +1,9 @@
 ---
 title: Windows
 description: Run groundfog natively on Windows with Docker Desktop or Podman machine, and load groundfog env in PowerShell.
+head:
+  - tag: title
+    content: Run a GCP emulator on Windows | groundfog
 sidebar:
   order: 10
 ---

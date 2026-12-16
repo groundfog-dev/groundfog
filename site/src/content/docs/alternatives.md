@@ -6,6 +6,8 @@ lastUpdated: 2026-12-12
 # Each question is a heading below and each answer a paragraph under it,
 # word for word: internal/devtool's TestSiteStructuredData checks both.
 head:
+  - tag: title
+    content: GCP emulators compared | groundfog
   - tag: script
     attrs:
       type: application/ld+json

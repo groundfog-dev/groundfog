@@ -1,6 +1,9 @@
 ---
 title: Deterministic Instances
 description: Reproducible IDs and timestamps, for golden-file tests.
+head:
+  - tag: title
+    content: Reproducible IDs and timestamps for golden-file tests | groundfog
 sidebar:
   order: 5
 ---

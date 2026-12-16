@@ -1,6 +1,9 @@
 ---
 title: Linked Instances
 description: Pair two Instances, share Projects from a long-lived office Instance, and delegate them from a laptop's.
+head:
+  - tag: title
+    content: Share GCP projects between linked emulators | groundfog
 sidebar:
   order: 2
 ---

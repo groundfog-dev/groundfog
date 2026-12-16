@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"encoding/xml"
 	"errors"
 	"html"
 	"image/png"
@@ -12,6 +13,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf8"
 )
 
@@ -76,6 +78,7 @@ var (
 	ogImage   = regexp.MustCompile(`<meta property="og:image" content="https://groundfog\.dev(/og/[^"]+\.png)"\s*/?>`)
 	pageTitle = regexp.MustCompile(`(?s)<title[^>]*>(.*?)</title>`)
 	metaDesc  = regexp.MustCompile(`<meta name="description" content="([^"]*)"\s*/?>`)
+	canonical = regexp.MustCompile(`<link rel="canonical" href="([^"]*)"\s*/?>`)
 	twImage   = regexp.MustCompile(`<meta name="twitter:image" content="https://groundfog\.dev(/og/[^"]+\.png)"\s*/?>`)
 )
 
@@ -154,6 +157,68 @@ func TestSiteStructuredData(t *testing.T) {
 	for _, other := range []string{"404.html", "guides/products/pubsub/index.html"} {
 		if got := structuredData(t, other); len(got) != 0 {
 			t.Errorf("%s: unexpected structured data %v", other, got)
+		}
+	}
+}
+
+// TestSiteCanonical: every page names its own address as canonical, except
+// the 404 page, which answers for every path without a file. The home
+// page's og:type is website, where Starlight says article.
+func TestSiteCanonical(t *testing.T) {
+	readSitePage(t, "index.html")
+	const dist = "../../site/dist"
+	err := filepath.WalkDir(dist, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".html") {
+			return err
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(dist, path)
+		if err != nil {
+			return err
+		}
+		rel = filepath.ToSlash(rel)
+		var want, got string
+		if rel != "404.html" {
+			want = "https://groundfog.dev/" + strings.TrimSuffix(rel, "index.html")
+		}
+		if m := canonical.FindSubmatch(b); m != nil {
+			got = string(m[1])
+		}
+		if got != want {
+			t.Errorf("%s: canonical URL %q, want %q", path, got, want)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(readSitePage(t, "index.html"), `<meta property="og:type" content="website"`) {
+		t.Error("index.html: og:type isn't website")
+	}
+}
+
+// TestSiteSitemapDates: every page in the sitemap has the date it last
+// changed (site/src/plugins/lastmod.mjs). The build leaves the dates out
+// in a shallow clone, so a job that builds the site needs the full history.
+func TestSiteSitemapDates(t *testing.T) {
+	var sitemap struct {
+		URLs []struct {
+			Loc     string `xml:"loc"`
+			LastMod string `xml:"lastmod"`
+		} `xml:"url"`
+	}
+	if err := xml.Unmarshal([]byte(readSitePage(t, "sitemap-0.xml")), &sitemap); err != nil {
+		t.Fatal(err)
+	}
+	if len(sitemap.URLs) == 0 {
+		t.Fatal("sitemap-0.xml has no pages")
+	}
+	for _, u := range sitemap.URLs {
+		if _, err := time.Parse(time.RFC3339, u.LastMod); err != nil {
+			t.Errorf("%s: no lastmod date (is this a shallow clone, or the page not committed?): %v", u.Loc, err)
 		}
 	}
 }
@@ -275,11 +340,12 @@ func TestSiteMetaDescriptions(t *testing.T) {
 }
 
 // TestSiteTitles: every built page has a <title> of at most 70 characters;
-// Bing reports longer ones. Starlight's " | groundfog" suffix counts. Only
+// Bing reports longer ones, and no two pages share one. Starlight's " | groundfog" suffix counts. Only
 // the first <title> is the page's: an inline SVG may have its own.
 func TestSiteTitles(t *testing.T) {
 	readSitePage(t, "index.html")
 	var pages int
+	titles := map[string]string{}
 	err := filepath.WalkDir("../../site/dist", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".html") {
 			return err
@@ -298,6 +364,10 @@ func TestSiteTitles(t *testing.T) {
 		if n := utf8.RuneCountInString(text); n == 0 || n > 70 {
 			t.Errorf("%s: the title has %d characters, want 1 to 70: %q", path, n, text)
 		}
+		if other, ok := titles[text]; ok {
+			t.Errorf("%s: the same title as %s: %q", path, other, text)
+		}
+		titles[text] = path
 		return nil
 	})
 	if err != nil {

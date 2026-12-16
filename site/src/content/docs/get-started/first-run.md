@@ -1,6 +1,9 @@
 ---
 title: First run
 description: Start an Instance, point clients at it, check it is ready and stop it.
+head:
+  - tag: title
+    content: 'Quick start: run a GCP emulator locally | groundfog'
 sidebar:
   order: 2
 ---
@@ -44,8 +47,9 @@ start the Instance to bring them back.
 
 ## Stopping
 
-`groundfog stop` succeeds only once the Instance's process has exited and `stop` has confirmed it, so
-nothing will write to its data directory again and a script can delete or reuse it. It waits for the
+`groundfog stop` succeeds only once the [Instance](/concepts/instances/)'s process has exited and
+`stop` has confirmed it, so nothing will write to its data directory again and a script can delete or
+reuse it. It waits for the
 process of the Instance it reached, not the one in `groundfog.pid`, which a crash can leave behind, and
 it never kills the process. A Containerized Instance, or any Instance in a container with its own PID
 namespace, has a process the host cannot watch: `stop` still asks it to shut down, then exits non-zero

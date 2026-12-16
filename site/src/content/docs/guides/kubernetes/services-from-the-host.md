@@ -1,6 +1,9 @@
 ---
 title: Kubernetes Services from the host
 description: Call a GKE cluster's Services by name from the host, through the emulator's DNS and Loopback aliases.
+head:
+  - tag: title
+    content: Call local GKE Services by name from the host | groundfog
 sidebar:
   order: 2
 ---
@@ -36,7 +39,8 @@ connect from another address. The node logs why, and `groundfog doctor` lists th
 ## Resolver routes
 
 Send the two domains to the emulator's DNS with `groundfog dns install`, which adds a Resolver route
-for each one. Add a `--suffix` for each emulated Cloud DNS zone the host should resolve too:
+for each one. Add a `--suffix` for each emulated
+[Cloud DNS](/guides/products/cloud-dns/) zone the host should resolve too:
 
 ```sh
 groundfog dns install                                # svc.cluster.local and gke.internal

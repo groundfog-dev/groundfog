@@ -1,6 +1,9 @@
 ---
 title: Web console
 description: The browser UI an Instance serves for inspecting and operating its Services, offline.
+head:
+  - tag: title
+    content: Web console for the local GCP emulator | groundfog
 sidebar:
   order: 6
 ---

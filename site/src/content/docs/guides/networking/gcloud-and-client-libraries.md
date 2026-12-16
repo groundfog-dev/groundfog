@@ -1,6 +1,9 @@
 ---
 title: gcloud and the client libraries
 description: Point gcloud, registry clients and the Go, Python, Node and Java client libraries at an Instance, and keep them from reaching Google.
+head:
+  - tag: title
+    content: Use gcloud and client libraries with a GCP emulator | groundfog
 sidebar:
   order: 4
 ---

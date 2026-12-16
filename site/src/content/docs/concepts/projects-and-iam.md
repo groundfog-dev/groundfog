@@ -1,6 +1,9 @@
 ---
 title: Projects and IAM
 description: How Projects come into being in an Instance, which Principal a request is attributed to, and the IAM enforcement levels.
+head:
+  - tag: title
+    content: Projects and IAM enforcement in the emulator | groundfog
 sidebar:
   order: 2
 ---

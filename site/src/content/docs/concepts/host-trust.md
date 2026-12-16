@@ -1,6 +1,9 @@
 ---
 title: The Instance CA and Host trust
 description: The certificate authority each Instance creates, where the host trusts it, and how pods, build steps and shells are given it.
+head:
+  - tag: title
+    content: The emulator's CA certificate and host trust | groundfog
 sidebar:
   order: 4
 ---

@@ -1,6 +1,9 @@
 ---
 title: 'Real hostnames: GKE pods and Host mode'
 description: Clients that call storage.googleapis.com and friends by their real names reach the emulator, from GKE pods automatically and from the host in Host mode.
+head:
+  - tag: title
+    content: Use real googleapis.com hostnames with a GCP emulator | groundfog
 sidebar:
   order: 3
 ---
