@@ -104,7 +104,7 @@ runtime; give the subnetwork a range that doesn't overlap, and everything else k
 
 | Runtime | VLAN (8021q) support |
 | --- | --- |
-| Docker Desktop | supported (4.100.1) |
+| Docker Desktop | supported (4.102.0) |
 | Colima | supported (0.10.3) |
 | OrbStack | supported (2.2.5) |
 | Podman machine | supported (6.1.4) |
