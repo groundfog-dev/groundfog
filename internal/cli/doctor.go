@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"os/exec"
@@ -91,6 +92,7 @@ func (o *rootOpts) doctorCmd() *cobra.Command {
 				}
 				found, err := findAbandoned(cmd.Context(), cl)
 				checkAbandoned(out, found, err)
+				checkOldOverflowNetworks(cmd.Context(), out, cl)
 				checkEviction(cmd.Context(), out, cl, cfg)
 			}
 
@@ -1626,7 +1628,63 @@ func checkAbandoned(out io.Writer, found []instance.Abandoned, err error) {
 		fmt.Fprintf(out, "[WARN] abandoned Instance ID %s: %d container(s), %d network(s), %d volume(s)%s\n",
 			a.ID, len(a.Containers), len(a.Networks), len(a.Volumes), abandonedNote(a))
 	}
-	fmt.Fprintln(out, "       fix: `groundfog prune` lists and removes them; their networks can push new instances onto fallback ranges")
+	fmt.Fprintln(out, "       fix: `groundfog prune` lists and removes them; their networks can push new instances onto the Overflow range and VPCs onto Fallback ranges")
+}
+
+// oldOverflowRange is where the Overflow range was until ADR 0106.
+var oldOverflowRange = netip.MustParsePrefix("100.64.0.0/10")
+
+// checkOldOverflowNetworks reports the groundfog networks still in
+// oldOverflowRange that the host may not reach.
+func checkOldOverflowNetworks(ctx context.Context, out io.Writer, cl *emuruntime.Client) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	nets, err := cl.ListNetworks(ctx, nil)
+	if err != nil {
+		fmt.Fprintf(out, "[--  ] networks in %s: cannot list the runtime's networks: %v\n", oldOverflowRange, err)
+		return
+	}
+	addrs, err := emuruntime.HostAddrs()
+	if err != nil {
+		fmt.Fprintf(out, "[--  ] networks in %s: cannot read the host's interfaces: %v\n", oldOverflowRange, err)
+		return
+	}
+	reportOldOverflowNetworks(out, nets, addrs)
+}
+
+// reportOldOverflowNetworks flags each groundfog network among nets (all of
+// the runtime's) in oldOverflowRange when the host has an address of its
+// own there. That is most likely Tailscale, which drops the range's
+// traffic from any other interface. A Persistent Instance's networks
+// outlive an upgrade, and its stored VPC and Cloud SQL state can refer to
+// their subnets, so nothing is recreated here.
+func reportOldOverflowNetworks(out io.Writer, nets []emuruntime.Network, addrs []emuruntime.HostAddr) {
+	var subnets []netip.Prefix
+	var old []emuruntime.Network
+	for _, n := range nets {
+		p, err := netip.ParsePrefix(n.Subnet)
+		if err != nil {
+			continue
+		}
+		subnets = append(subnets, p.Masked())
+		if n.Labels[emuruntime.LabelInstance] != "" && oldOverflowRange.Contains(p.Addr()) {
+			old = append(old, n)
+		}
+	}
+	var own []string
+	for _, a := range emuruntime.OutsideNetworks(addrs, subnets) {
+		if oldOverflowRange.Contains(a.Prefix.Addr()) {
+			own = append(own, a.String())
+		}
+	}
+	if len(old) == 0 || len(own) == 0 {
+		return
+	}
+	for _, n := range old {
+		fmt.Fprintf(out, "[WARN] network %s is on %s, in the same range (%s) as this host's %s: the host may be unable to reach it until it is recreated\n",
+			n.Name, n.Subnet, oldOverflowRange, strings.Join(own, ", "))
+	}
+	fmt.Fprintln(out, "       fix: `groundfog prune` removes the networks of abandoned Instance IDs; for an Instance still in use, start again with a new data dir, as its stored resources can refer to the old subnet")
 }
 
 // findAbandoned is FindAbandoned with doctor's time limit.

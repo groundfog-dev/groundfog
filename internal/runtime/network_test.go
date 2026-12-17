@@ -13,12 +13,12 @@ import (
 	"testing"
 )
 
-// TestNetworkPoolFallback: when the runtime's default address pools are
-// used up, a network without a subnet is created on a free /24 of
-// 100.64.0.0/10 that overlaps no existing network (FR-CORE-033).
-func TestNetworkPoolFallback(t *testing.T) {
+// TestOverflowRange: when the runtime's default address pools are used up,
+// a network without a subnet is created on a free /24 of the Overflow
+// range, 198.18.0.0/15, that overlaps no existing network (FR-CORE-033).
+func TestOverflowRange(t *testing.T) {
 	var mu sync.Mutex
-	existing := []string{"172.17.0.0/16", "100.64.0.0/11"} // the lower half of the fallback range is taken
+	existing := []string{"172.17.0.0/16", "198.18.0.0/16"} // the lower half of the Overflow range is taken
 	var created []map[string]string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
@@ -60,18 +60,19 @@ func TestNetworkPoolFallback(t *testing.T) {
 	}))
 	defer srv.Close()
 	c := &Client{http: srv.Client(), base: srv.URL + "/" + apiVersion, Endpoint: srv.URL}
+	c.hostAddrs = func() ([]HostAddr, error) { return nil, nil }
 	ctx := context.Background()
 	for range 3 {
 		if _, err := c.CreateNetwork(ctx, NetworkSpec{Name: "groundfog-x-ext"}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	fallback := netip.MustParsePrefix("100.64.0.0/10")
+	overflow := netip.MustParsePrefix("198.18.0.0/15")
 	seen := map[string]bool{}
 	for _, cfg := range created {
 		p := netip.MustParsePrefix(cfg["Subnet"])
 		gw := netip.MustParseAddr(cfg["Gateway"])
-		if p.Bits() != 24 || !fallback.Contains(p.Addr()) || netip.MustParsePrefix("100.64.0.0/11").Overlaps(p) || seen[p.String()] ||
+		if p.Bits() != 24 || !overflow.Contains(p.Addr()) || netip.MustParsePrefix("198.18.0.0/16").Overlaps(p) || seen[p.String()] ||
 			!p.Contains(gw) || gw.As4()[3] != 1 {
 			t.Errorf("created %v", cfg)
 		}
@@ -211,11 +212,11 @@ func TestPinnedNetworkProbeName(t *testing.T) {
 	}
 }
 
-// TestPinnedNetworkFallbackProbe: with the default pools used up, the
-// probe of a pinned create comes from the fallback range too, and the
+// TestPinnedNetworkOverflowProbe: with the default pools used up, the
+// probe of a pinned create comes from the Overflow range too, and the
 // emulator's container must not join it, or the runtime refuses to delete
 // it ("has active endpoints"). The emulator joins the real network once.
-func TestPinnedNetworkFallbackProbe(t *testing.T) {
+func TestPinnedNetworkOverflowProbe(t *testing.T) {
 	var mu sync.Mutex
 	subnets := map[string]string{} // network ID and name -> subnet
 	var connects []string

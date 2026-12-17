@@ -426,11 +426,12 @@ func (s *Service) createBridge(ctx context.Context, rt *runtime.Manager, name, r
 	return rt.InspectNetwork(ctx, name)
 }
 
-// pickFreeRange finds a free range: first one the runtime chooses from its
-// default pools, then same-sized ranges in 10.0.0.0/8 above 10.240.0.0.
+// pickFreeRange finds a Fallback range: first one the runtime chooses from
+// its default pools, then same-sized ranges in 10.240.0.0/12. It never uses
+// the Overflow range (ADR 0106).
 func (s *Service) pickFreeRange(ctx context.Context, rt *runtime.Manager, name string, want cidr, labels map[string]string, try func(subnet, gw string) error) (string, error) {
 	probe := name + "-probe"
-	if _, err := rt.CreateNetwork(ctx, runtime.NetworkSpec{Name: probe, Labels: labels}); err == nil {
+	if _, err := rt.CreateNetwork(ctx, runtime.NetworkSpec{Name: probe, Labels: labels, NoOverflow: true}); err == nil {
 		n, ierr := rt.InspectNetwork(ctx, probe)
 		_ = rt.RemoveNetwork(ctx, probe)
 		if ierr == nil && n.Subnet != "" {
