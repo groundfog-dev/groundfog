@@ -204,6 +204,8 @@ type shippedPackage struct {
 	// in their directories, and those directories' parents, apply.
 	root  string
 	files map[string]bool
+	// licencePath is its licence file, when that is outside root.
+	licencePath string
 	// text is its licence, for a package that is not on disk (root is "").
 	text string
 }
@@ -265,7 +267,8 @@ func (n notice) where() string {
 
 // notices returns the licence and notice files in the directories of p's
 // shipped files and their parents, up to p's root, the licences that only
-// those files' headers have, and whether the root has a licence.
+// those files' headers have, and whether the root has a licence or
+// licencePath names one.
 func (p *shippedPackage) notices() ([]notice, bool, error) {
 	dirs := map[string]bool{".": true}
 	for file := range p.files {
@@ -299,6 +302,16 @@ func (p *shippedPackage) notices() ([]notice, bool, error) {
 			}
 			licensed = licensed || isLicence && rel == "."
 			out = append(out, notice{below: filepath.ToSlash(rel), text: string(b)})
+		}
+	}
+	if p.licencePath != "" {
+		b, err := os.ReadFile(p.licencePath)
+		if err != nil {
+			return nil, false, err
+		}
+		if len(bytes.TrimSpace(b)) > 0 {
+			licensed = true
+			out = append(out, notice{below: ".", text: string(b)})
 		}
 	}
 	var said strings.Builder // what the files above say, to not repeat it
@@ -480,7 +493,8 @@ func goPackages(dir, cmd string, platforms []string) ([]*shippedPackage, error) 
 	goroot, version, _ := strings.Cut(env, "\n")
 	// GOVERSION can go on to name experiments.
 	version, _, _ = strings.Cut(strings.TrimSpace(version), " ")
-	std := &shippedPackage{name: "Go standard library", version: version, source: "https://github.com/golang/go/tree/" + version, root: strings.TrimSpace(goroot)}
+	goroot = strings.TrimSpace(goroot)
+	std := &shippedPackage{name: "Go standard library", version: version, source: "https://github.com/golang/go/tree/" + version, root: goroot, licencePath: homebrewGoLicence(goroot)}
 	pkgs := []*shippedPackage{std}
 	mods := map[string]*shippedPackage{}
 	type module struct {
@@ -540,6 +554,23 @@ func goPackages(dir, cmd string, platforms []string) ([]*shippedPackage, error) 
 		}
 	}
 	return pkgs, nil
+}
+
+// homebrewGoLicence returns the path of Go's licence when goroot is
+// Homebrew's, which is the libexec directory of its package and has the
+// LICENSE moved out next to it, or "" when goroot has its own.
+func homebrewGoLicence(goroot string) string {
+	if filepath.Base(goroot) != "libexec" {
+		return ""
+	}
+	if _, err := os.Stat(filepath.Join(goroot, "LICENSE")); err == nil {
+		return ""
+	}
+	path := filepath.Join(filepath.Dir(goroot), "LICENSE")
+	if _, err := os.Stat(path); err != nil {
+		return ""
+	}
+	return path
 }
 
 // moduleSource is the URL of the source that the go command builds, which
