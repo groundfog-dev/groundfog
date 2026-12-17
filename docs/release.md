@@ -9,6 +9,8 @@ Before tagging `vX.Y.Z`, run the Pre-release host checks below on macOS and on W
 Run `just vulncheck` on the commit to be tagged, right before tagging. The release job runs it
 first, and a Go or module fix published since the last CI run can stop the release.
 
+Check that Docker Hub tag immutability is off (see "Docker Hub tag immutability" below).
+
 A pushed tag is permanent: proxy.golang.org caches a module version within minutes, and the Go
 checksum database records it. Never move or reuse a pushed tag. If its release fails, fix the cause
 and release under the next patch tag.
@@ -85,6 +87,24 @@ If one leaks, delete it in Docker Hub first, then replace the secret.
 
 Organisation access tokens and OIDC connections would avoid that, but Docker offers them only to
 organisations on a paid plan or in its Sponsored Open Source programme.
+
+## Docker Hub tag immutability
+
+Keep tag immutability off on `groundfog/groundfog` and `groundfog/groundfog-echo` (each repository's
+settings on Docker Hub). Every release moves the `X`, `X.Y` and `latest` tags, and re-running a
+failed image job can replace `X.Y.Z` with a new digest, so even a rule for full versions only can
+block a re-run. With immutability on for all tags, v0.21.0's image jobs pushed `0.21.0` and `0.21`,
+then failed on `0` before signing.
+
+Before tagging, check that both print `false`:
+
+```sh
+curl -s https://hub.docker.com/v2/repositories/groundfog/groundfog/ | jq .immutable_tags_settings.enabled
+curl -s https://hub.docker.com/v2/repositories/groundfog/groundfog-echo/ | jq .immutable_tags_settings.enabled
+```
+
+If an image job fails with "cannot be updated due to immutability settings", turn it off on both and
+re-run the failed jobs.
 
 ## Docker Hub overviews
 
