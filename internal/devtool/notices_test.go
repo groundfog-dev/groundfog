@@ -377,6 +377,39 @@ func TestGoPackages(t *testing.T) {
 	}
 }
 
+// Homebrew moves Go's LICENSE out of GOROOT, to the directory above it.
+func TestHomebrewGoLicence(t *testing.T) {
+	const src = "libexec/src/fmt/print.go"
+	for name, tt := range map[string]struct {
+		files map[string]string
+		root  string
+		want  string // the licence text, or "" for none
+	}{
+		"homebrew":     {map[string]string{src: "x", "LICENSE": "package licence"}, "libexec", "package licence"},
+		"own licence":  {map[string]string{src: "x", "LICENSE": "package licence", "libexec/LICENSE": "own"}, "libexec", "own"},
+		"not homebrew": {map[string]string{"go/src/fmt/print.go": "x", "LICENSE": "package licence"}, "go", ""},
+		"no licence":   {map[string]string{src: "x"}, "libexec", ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := filepath.Join(writeFixture(t, tt.files), tt.root)
+			std := &shippedPackage{name: "Go standard library", version: "go1.2.3", source: "https://example.com/go", root: root, licencePath: homebrewGoLicence(root)}
+			std.addFile(filepath.Join(root, "src", "fmt", "print.go"))
+			got, err := renderNotices("groundfog", []*shippedPackage{std}, nil, true)
+			if tt.want == "" {
+				wantError(t, err, "Go standard library go1.2.3 has no licence text")
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			wantAll(t, got, "Go standard library go1.2.3\n    https://example.com/go\n", "\n"+tt.want+"\n")
+			if tt.want == "own" && strings.Contains(got, "package licence") {
+				t.Errorf("the licence above GOROOT is used although GOROOT has its own:\n%s", got)
+			}
+		})
+	}
+}
+
 // releasePlatforms and echoPlatforms are what the justfile builds.
 func TestNoticesPlatforms(t *testing.T) {
 	just := readRepoFile(t, "justfile")
