@@ -18,9 +18,9 @@ head:
       {"@type": "Question", "name": "Is there a LocalStack for GCP?",
       "acceptedAnswer": {"@type": "Answer", "text": "Not yet from LocalStack. As of 2026-12-17, its site lists LocalStack for GCP as coming soon, with a waitlist and a private preview planned for early 2027. Open-source emulators that cover several Google Cloud Products are available now: groundfog, floci-gcp, cloudemu and minisky."}},
       {"@type": "Question", "name": "Does Google ship a Cloud Storage emulator?",
-      "acceptedAnswer": {"@type": "Answer", "text": "No. Google's emulators cover Pub/Sub, Firestore, Datastore, Spanner and Bigtable, and the Go client library's documentation says there is no official emulator for Cloud Storage. groundfog and fake-gcs-server are open-source Cloud Storage emulators."}},
+      "acceptedAnswer": {"@type": "Answer", "text": "No. Google's emulators cover Pub/Sub, Firestore, Datastore, Spanner and Bigtable, and the Go client library's documentation says there is no official emulator for Cloud Storage. fake-gcs-server, groundfog and floci-gcp are among the open-source emulators that cover it."}},
       {"@type": "Question", "name": "Is there a BigQuery emulator?",
-      "acceptedAnswer": {"@type": "Answer", "text": "Not from Google. The community goccy/bigquery-emulator implements part of the BigQuery API, and groundfog can forward BigQuery requests to it, with the limits listed on groundfog's BigQuery page."}},
+      "acceptedAnswer": {"@type": "Answer", "text": "Not from Google. The community goccy/bigquery-emulator implements part of the BigQuery API, and groundfog can forward BigQuery requests to it, with the limits listed on groundfog's BigQuery page. floci-gcp has a BigQuery emulator of its own, which runs queries on DuckDB."}},
       {"@type": "Question", "name": "Does groundfog replace testing in a real GCP project?",
       "acceptedAnswer": {"@type": "Answer", "text": "No. groundfog emulates a subset of Google Cloud, and the coverage matrix says how faithfully. Run fast, frequent tests against groundfog, and keep a smaller set of tests against a real project for what an emulator can't show, such as quotas, performance and Google's own behaviour changes."}},
       {"@type": "Question", "name": "Is groundfog free?",
@@ -31,9 +31,10 @@ sidebar:
 ---
 
 This page compares groundfog with the other ways to run code that targets Google Cloud without a
-Google Cloud project, and with using a real project. It was checked on **2026-12-12** against the
-sources it links, and the emulators that cover several Products were run on **2026-12-17**; versions and features change, so follow the links for the current state. If
-something here is out of date or unfair, please
+Google Cloud project, and with using a real project. It was checked against the
+sources it links on **2026-12-12**, and the sections on LocalStack and on emulators that cover
+several Products on **2026-12-17**. Versions and features change, so follow the links for the
+current state. If something here is out of date or unfair, please
 [open an issue](https://github.com/groundfog-dev/groundfog/issues).
 
 ## At a glance
@@ -42,7 +43,7 @@ something here is out of date or unfair, please
 | --- | --- | --- |
 | groundfog | Several Products in one process, with IAM: Cloud Storage, Pub/Sub, Cloud SQL for PostgreSQL, GKE, load balancing and more ([coverage matrix](/reference/coverage/)); Firestore, Datastore, Spanner and Bigtable through Google's emulators | Apache-2.0 |
 | floci-gcp | Many Products, including BigQuery, Cloud Run, Cloud SQL and GKE | MIT |
-| cloudemu | APIs of AWS, Azure and Google Cloud, mostly in memory | MIT |
+| cloudemu | APIs of AWS, Azure, Google Cloud and (opt-in) OCI, in memory by default | MIT |
 | minisky | Many Products, including Compute Engine, BigQuery and Vertex AI | MIT |
 | Google's emulators (`gcloud emulators`) | One emulator each for Pub/Sub, Firestore, Datastore, Spanner and Bigtable | Free, from Google |
 | Firebase Local Emulator Suite | Firebase's Products, including Cloud Firestore, Cloud Storage for Firebase, Authentication, Cloud Functions and Pub/Sub | Free, from Google |
@@ -53,10 +54,11 @@ something here is out of date or unfair, please
 
 ## Emulators that cover several Products
 
-Three other open-source projects emulate several Google Cloud Products together. We ran the same
-tasks on each one and on groundfog on 2026-12-17, on Linux (amd64), with Google's client libraries
-and version 8.12.0 of the `google` provider. The commands and their output are on
-[issue #1470](https://github.com/groundfog-dev/groundfog/issues/1470).
+Three other open-source projects emulate several Google Cloud Products together. Each one
+and groundfog ran the same tasks on 2026-12-17, on Linux (amd64), with Google's client libraries and
+version 8.12.0 of the `google` provider. The commands and results are on
+[issue #1470](https://github.com/groundfog-dev/groundfog/issues/1470). What each project covers beyond
+these tasks comes from its own documentation, not from a test.
 
 | Task | floci-gcp 0.16.0 | cloudemu 2.15.1 | minisky 1.5.0 | groundfog 0.21.0 |
 | --- | --- | --- | --- | --- |
@@ -67,11 +69,12 @@ and version 8.12.0 of the `google` provider. The commands and their output are o
 | GKE cluster used with `kubectl` | Real k3s, with one node even when two are asked for | Simulated: pods report `Running`, but no container runs | No cluster by default (see below) | Real k3s, with a container for each node |
 | Service account that may only read one bucket tries to write to it | Refused, with enforcement on | Allowed | Allowed | Refused, with enforcement on |
 | The same account calls Pub/Sub and Secret Manager | Refused, with enforcement on | Allowed | Allowed | Refused, with enforcement on |
-| The same account calls Cloud SQL, GKE, Compute Engine networking and Cloud DNS | Allowed | Allowed | Allowed | Refused, with enforcement on |
+| The same account calls Cloud SQL, GKE, VPC networks and Cloud DNS | Allowed | Allowed | Allowed | Refused, with enforcement on |
 
-Neither floci-gcp nor groundfog refuses calls by default. floci-gcp needs
+minisky issued no token for the service account, so its calls used a made-up one. Neither floci-gcp
+nor groundfog refuses calls by default. floci-gcp needs
 `FLOCI_GCP_SERVICES_IAM_AUTHORIZATION_MODE=enforce`, and groundfog needs `--iam-mode enforce`: its
-default, `audit`, logs a denial and allows the call ([IAM](/guides/products/iam/)).
+default IAM enforcement level, `audit`, logs a denial and allows the call ([IAM](/guides/products/iam/)).
 
 ### floci-gcp
 
@@ -81,12 +84,15 @@ container image, that serves every API on one port. It passed the same client li
 
 - **It covers more:** its
   [service list](https://github.com/floci-io/floci-gcp/blob/0.16.0/docs/services/index.md) has
-  BigQuery, Cloud Run, Compute Engine VMs, Cloud KMS, Managed Kafka, Eventarc, Cloud Tasks, Cloud
-  Scheduler, Cloud Logging, Cloud SQL for MySQL and Firebase Auth, none of which groundfog emulates.
-  It also has its own Firestore and Datastore, where groundfog runs Google's emulators.
+  BigQuery, Cloud Run, Cloud KMS, Managed Kafka, Eventarc, Cloud Tasks, Cloud Scheduler, Cloud
+  Logging, Cloud SQL for MySQL, Firebase Auth, the Cloud Functions API (without running the
+  functions) and Compute Engine VMs (as containers, if you
+  [turn that on](https://github.com/floci-io/floci-gcp/blob/0.16.0/docs/services/compute.md#instance-containers)).
+  groundfog emulates none of these. floci-gcp also has its own Firestore and Datastore, where
+  groundfog runs Google's emulators.
 - **groundfog goes further on:** IAM, which floci-gcp
   [doesn't enforce](https://github.com/floci-io/floci-gcp/blob/0.16.0/docs/services/iam.md#opt-in-enforcement)
-  for Cloud SQL, GKE, Compute Engine or Cloud DNS, nor inside a cluster, where
+  for Cloud SQL, GKE, VPC networks or Cloud DNS, nor inside a cluster, where
   [any token is `cluster-admin`](https://github.com/floci-io/floci-gcp/blob/0.16.0/docs/services/gke.md#kubectl-access);
   load balancers, which floci-gcp stores
   [without routing requests](https://github.com/floci-io/floci-gcp/blob/0.16.0/docs/services/compute.md#global-external-application-load-balancer);
@@ -97,21 +103,25 @@ container image, that serves every API on one port. It passed the same client li
 
 ### cloudemu
 
-[cloudemu](https://github.com/stackshy/cloudemu) (MIT) emulates AWS, Azure and Google Cloud
-from one binary or container, mostly in memory and without Docker.
+[cloudemu](https://github.com/stackshy/cloudemu) (MIT) emulates AWS, Azure, Google Cloud
+and, if you turn it on, OCI from one binary or container. By default it runs in memory, without Docker.
 
-- **It covers more:** two other clouds, and
+- **It covers more:** three other clouds, and
   [55 Google Cloud services](https://github.com/stackshy/cloudemu/blob/v2.15.1/README.md)
   by its own count, most of which groundfog doesn't have.
-- **It simulates more:** by default a Cloud SQL instance is a record with no database behind it. Its
-  `engines` image can run PostgreSQL, but as published
+- **It simulates more:** by default a Cloud SQL instance is a record with no database behind it, and
+  a GKE cluster answers `kubectl` with synthetic `logs` and `exec` output. Opt-in
+  [real engines](https://github.com/stackshy/cloudemu/blob/v2.15.1/README.md#real-engines-opt-in) run
+  databases, function code, VM boot scripts and Cloud Run containers; of these, only PostgreSQL was
+  tested. In the `engines` image as published,
   [that fails](https://github.com/stackshy/cloudemu/issues/1819). Run as a non-root user it started,
   and the `postgres` user could query it, but the database and user created through the API weren't
-  in it. A GKE cluster answers `kubectl`, with synthetic `logs` and `exec` output. Its
+  in it.
+- **It doesn't check IAM on Google Cloud:** its
   [`--enforce-auth`](https://github.com/stackshy/cloudemu/blob/v2.15.1/contrib/server/README.md#iam-authorization-under---enforce-auth)
   option checks IAM on AWS calls, not on Google Cloud ones.
 - **Choose it when** your code targets more than one cloud, or you test provisioning code against
-  many APIs and don't need the resources to run anything.
+  many APIs and can do without real databases and clusters behind them.
 
 ### minisky
 
@@ -121,26 +131,29 @@ Google's emulators and fake-gcs-server in containers, next to its own implementa
 - **It covers more:** its
   [README](https://github.com/qamarudeenm/minisky/blob/v1.5.0/README.md#-what-happens-when-you-create-a-resource)
   lists Compute Engine VMs that run as containers, Cloud Run and Cloud Functions, BigQuery queries on
-  DuckDB, and Vertex AI calls answered by a local model. groundfog emulates none of these.
+  DuckDB (on Linux, once you set
+  [`MINISKY_BQ_BACKEND=duckdb`](https://github.com/qamarudeenm/minisky/blob/v1.5.0/pkg/shims/bigquery/duckdb_integration_cgo.go)),
+  and Vertex AI calls answered by a local model. groundfog emulates none of these.
 - **It checks less:** by its own
   [changelog](https://github.com/qamarudeenm/minisky/blob/v1.5.0/CHANGELOG.md), IAM is "analysed, not
   enforced", though `minisky iam explain` says whether a policy grants a permission. GKE clusters are
-  records unless you install kind and set
-  [`MINISKY_GKE_BACKEND=kind`](https://github.com/qamarudeenm/minisky/blob/v1.5.0/pkg/shims/gke/kind_integration.go),
-  which we didn't test.
-- **Choose it when** you want local VMs, BigQuery SQL on Linux or Vertex AI calls without a key,
-  and a dashboard to look at them in.
+  records unless you install kind and turn its
+  [kind backend](https://github.com/qamarudeenm/minisky/blob/v1.5.0/pkg/shims/gke/kind_integration.go)
+  on, which wasn't tested here.
+- **Choose it when** you want local VMs, BigQuery SQL or Vertex AI calls without a key, and a
+  dashboard to look at them in.
 
 ### groundfog
 
 groundfog covers fewer Products than any of the three. Choose it when how closely they behave
-matters more than how many there are: clusters and databases that really run, IAM that is checked the
-same way across its Services and inside clusters, and a [coverage matrix](/reference/coverage/) that
-says what is real, what is reimplemented and what is only recorded.
+matters more than how many there are: IAM that, once you turn enforcement on, is checked across its
+Services and inside clusters; GKE clusters with a container for each node; load balancers that route
+requests; and a [coverage matrix](/reference/coverage/) that says what is real, what is reimplemented
+and what is only recorded. Like floci-gcp, it runs real PostgreSQL and k3s.
 
 ## Google's emulators
 
-Google ships emulators for five Products through the gcloud CLI. As of this page's date,
+Google ships emulators for five Products through the gcloud CLI. As of 2026-12-12,
 [`gcloud emulators`](https://docs.cloud.google.com/sdk/gcloud/reference/emulators) lists Firestore
 and Spanner, and
 [`gcloud beta emulators`](https://docs.cloud.google.com/sdk/gcloud/reference/beta/emulators) lists
@@ -183,10 +196,11 @@ written against the Google Cloud APIs and client libraries.
 
 ## Cloud SQL and GKE
 
-Google has no emulator for Cloud SQL or GKE. Without groundfog, local development usually runs
+Google has no emulator for Cloud SQL or GKE. Without an emulator that has them, such as groundfog or
+[floci-gcp](#floci-gcp), local development usually runs
 the software underneath: a PostgreSQL container instead of Cloud SQL, and a local Kubernetes
 cluster such as [kind](https://kind.sigs.k8s.io/), [minikube](https://minikube.sigs.k8s.io/) or
-[k3d](https://k3d.io/) instead of GKE. That works for application code, but nothing answers the
+[k3d](https://k3d.io/) instead of GKE. That works for application code, but nothing then answers the
 Cloud SQL Admin API or the GKE API, so gcloud commands, OpenTofu modules and the
 [Cloud SQL Auth Proxy](https://docs.cloud.google.com/sql/docs/mysql/sql-proxy), which connects
 to Cloud SQL instances, have nothing to talk to. groundfog runs the same real software (PostgreSQL
@@ -218,11 +232,11 @@ default ports stay clear of LocalStack's, so the two can run side by side
 
 ### Does Google ship a Cloud Storage emulator?
 
-No. Google's emulators cover Pub/Sub, Firestore, Datastore, Spanner and Bigtable, and the Go client library's documentation says there is no official emulator for Cloud Storage. groundfog and fake-gcs-server are open-source Cloud Storage emulators.
+No. Google's emulators cover Pub/Sub, Firestore, Datastore, Spanner and Bigtable, and the Go client library's documentation says there is no official emulator for Cloud Storage. fake-gcs-server, groundfog and floci-gcp are among the open-source emulators that cover it.
 
 ### Is there a BigQuery emulator?
 
-Not from Google. The community goccy/bigquery-emulator implements part of the BigQuery API, and groundfog can forward BigQuery requests to it, with the limits listed on groundfog's BigQuery page.
+Not from Google. The community goccy/bigquery-emulator implements part of the BigQuery API, and groundfog can forward BigQuery requests to it, with the limits listed on groundfog's BigQuery page. floci-gcp has a BigQuery emulator of its own, which runs queries on DuckDB.
 
 ### Does groundfog replace testing in a real GCP project?
 
