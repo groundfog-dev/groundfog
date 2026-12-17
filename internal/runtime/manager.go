@@ -61,10 +61,10 @@ func (m *Manager) AgentBinary(ctx context.Context) (string, error) {
 // CreateNetwork creates a network like Client.CreateNetwork, and logs a
 // warning when it is on the Overflow range.
 func (m *Manager) CreateNetwork(ctx context.Context, s NetworkSpec) (string, error) {
-	id, overflow, err := m.createAttached(ctx, s)
-	if overflow != "" && m.Log != nil {
+	id, overflowSubnet, err := m.createAttached(ctx, s)
+	if overflowSubnet != "" && m.Log != nil {
 		m.Log.Warn("the container runtime's address pools are used up; the network is on the Overflow range. `groundfog prune` likely fixes it, by removing the networks of abandoned Instance IDs",
-			"network", s.Name, "subnet", overflow)
+			"network", s.Name, "subnet", overflowSubnet)
 	}
 	return id, err
 }

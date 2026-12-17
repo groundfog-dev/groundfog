@@ -17,7 +17,7 @@ The host's route to the container was correct in both failing cases, so skipping
 - **A /24 that overlaps another network of the runtime, or the subnet of a host interface address, is skipped.** The interface check is best effort: if the interfaces can't be read, groundfog carries on without it. In a container or on a VM runtime, groundfog doesn't see the runtime host's interfaces, and we accept that.
 - **When no /24 is left, creating the network fails.** The error names the range, any interface in the way and `groundfog prune`. An overlapping /24 is never taken anyway.
 - **Each network on the Overflow range logs a warning**, since the usual cause is networks that `groundfog prune` would remove.
-- **A VPC container network never uses it.** With the pools used up, it goes straight to its Fallback range in `10.240.0.0/12`.
+- **A VPC container network never uses it.** When its Declared range overlaps another network and the pools are used up, it goes straight to a Fallback range in `10.240.0.0/12`.
 
 ## Considered options
 

@@ -410,23 +410,23 @@ func (c *Client) CreateNetwork(ctx context.Context, s NetworkSpec) (string, erro
 
 // createAttached is CreateNetwork that also returns the network's subnet
 // when it is on the Overflow range, and "" when not.
-func (c *Client) createAttached(ctx context.Context, s NetworkSpec) (id, overflow string, err error) {
-	id, overflow, err = c.createNetwork(ctx, s)
+func (c *Client) createAttached(ctx context.Context, s NetworkSpec) (id, overflowSubnet string, err error) {
+	id, overflowSubnet, err = c.createNetwork(ctx, s)
 	if err != nil {
 		return "", "", err
 	}
 	if err := c.AttachSelf(ctx, s.Name); err != nil {
-		return id, overflow, fmt.Errorf("connect the emulator to network %s: %w", s.Name, err)
+		return id, overflowSubnet, fmt.Errorf("connect the emulator to network %s: %w", s.Name, err)
 	}
 	if err := c.AttachMember(ctx, s.Name, false); err != nil {
-		return id, overflow, fmt.Errorf("connect the VM relay to network %s: %w", s.Name, err)
+		return id, overflowSubnet, fmt.Errorf("connect the VM relay to network %s: %w", s.Name, err)
 	}
-	return id, overflow, nil
+	return id, overflowSubnet, nil
 }
 
 // createNetwork creates s without attaching anything to it. Its results
 // are createAttached's.
-func (c *Client) createNetwork(ctx context.Context, s NetworkSpec) (id, overflow string, err error) {
+func (c *Client) createNetwork(ctx context.Context, s NetworkSpec) (id, overflowSubnet string, err error) {
 	if s.Pin && s.Subnet == "" {
 		return c.createPinned(ctx, s)
 	}
@@ -476,14 +476,14 @@ var pinMu sync.Mutex
 // that s's name is created once (#588), and s's labels, so that Instance
 // cleanup removes a probe a crash left behind. If other processes keep
 // taking the subnet in between, the network is left unpinned.
-func (c *Client) createPinned(ctx context.Context, s NetworkSpec) (id, overflow string, err error) {
+func (c *Client) createPinned(ctx context.Context, s NetworkSpec) (id, overflowSubnet string, err error) {
 	pinMu.Lock()
 	defer pinMu.Unlock()
 	s.Pin = false
 	for attempt := 0; attempt < 10; attempt++ {
 		probe := s
 		probe.Name = probeName(s.Name)
-		id, overflow, err := c.createNetwork(ctx, probe)
+		id, overflowSubnet, err := c.createNetwork(ctx, probe)
 		if err != nil {
 			return "", "", err
 		}
@@ -501,8 +501,8 @@ func (c *Client) createPinned(ctx context.Context, s NetworkSpec) (id, overflow 
 		p := s
 		p.Subnet, p.Gateway = n.Subnet, n.Gateway
 		id, _, err = c.createNetwork(ctx, p)
-		if err == nil || !strings.Contains(strings.ToLower(err.Error()), "overlap") {
-			return id, overflow, err
+		if err == nil || !IsSubnetTaken(err) {
+			return id, overflowSubnet, err
 		}
 		// Another process took the subnet in between: pick again.
 		select {
@@ -542,6 +542,15 @@ func poolsExhausted(err error) bool {
 		strings.Contains(m, "no available network")
 }
 
+// IsSubnetTaken reports a network creation the runtime refused because
+// something else holds the subnet (Docker: "Pool overlaps with other one on
+// this address space"; Podman: "subnet ... is already used on the host or
+// by another config").
+func IsSubnetTaken(err error) bool {
+	m := strings.ToLower(err.Error())
+	return strings.Contains(m, "overlap") || strings.Contains(m, "already used") || strings.Contains(m, "in use")
+}
+
 // overflowRange is the Overflow range, whose /24s are used when the
 // runtime's default pools are used up: many instances side by side
 // (FR-CORE-033) each need several networks, more than Docker's ~31 default
@@ -554,7 +563,7 @@ var overflowRange = netip.MustParsePrefix("198.18.0.0/15")
 // overlaps no existing network and no host interface's subnet, starting at
 // a random /24 so that concurrent instances rarely race for the same one.
 // Its results are createAttached's.
-func (c *Client) createInOverflowRange(ctx context.Context, s NetworkSpec, cause error) (id, overflow string, err error) {
+func (c *Client) createInOverflowRange(ctx context.Context, s NetworkSpec, cause error) (id, overflowSubnet string, err error) {
 	var nets []struct {
 		IPAM struct {
 			Config []struct{ Subnet string }
@@ -606,7 +615,7 @@ func (c *Client) createInOverflowRange(ctx context.Context, s NetworkSpec, cause
 		if err == nil {
 			return id, t.Subnet, nil
 		}
-		if !strings.Contains(strings.ToLower(err.Error()), "overlap") {
+		if !IsSubnetTaken(err) {
 			return "", "", err
 		}
 		used = append(used, p) // taken concurrently; try the next one

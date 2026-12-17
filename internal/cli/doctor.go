@@ -1628,7 +1628,7 @@ func checkAbandoned(out io.Writer, found []instance.Abandoned, err error) {
 		fmt.Fprintf(out, "[WARN] abandoned Instance ID %s: %d container(s), %d network(s), %d volume(s)%s\n",
 			a.ID, len(a.Containers), len(a.Networks), len(a.Volumes), abandonedNote(a))
 	}
-	fmt.Fprintln(out, "       fix: `groundfog prune` lists and removes them; their networks can push new instances onto the Overflow range and VPCs onto Fallback ranges")
+	fmt.Fprintln(out, "       fix: `groundfog prune` lists and removes them; their networks can push new instances onto the Overflow range and VPC container networks onto Fallback ranges")
 }
 
 // oldOverflowRange is where the Overflow range was until ADR 0106.

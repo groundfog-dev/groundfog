@@ -403,7 +403,7 @@ func (s *Service) createBridge(ctx context.Context, rt *runtime.Manager, name, r
 	opts := bridgeOptions
 	try := func(subnet, gw string) error {
 		_, err := rt.CreateNetwork(ctx, runtime.NetworkSpec{Name: name, Subnet: subnet, Gateway: gw, Labels: labels, Options: opts})
-		if err != nil && opts != nil && !isOverlap(err) && !isExists(err) {
+		if err != nil && opts != nil && !runtime.IsSubnetTaken(err) && !isExists(err) {
 			// Runtimes that do not know the Docker bridge options (Podman).
 			s.env.Log.Warn("compute: runtime rejected bridge options; NAT isolation relies on the NAT egress proxy route only", "network", name, "err", err)
 			opts = nil
@@ -412,7 +412,7 @@ func (s *Service) createBridge(ctx context.Context, rt *runtime.Manager, name, r
 		return err
 	}
 	err = try(c.String(), ipString(c.gateway()))
-	if err != nil && isOverlap(err) {
+	if err != nil && runtime.IsSubnetTaken(err) {
 		var picked string
 		picked, err = s.pickFreeRange(ctx, rt, name, c, labels, try)
 		if err == nil {
@@ -459,7 +459,7 @@ func (s *Service) pickFreeRange(ctx context.Context, rt *runtime.Manager, name s
 		if err == nil {
 			return c.String(), nil
 		}
-		if !isOverlap(err) {
+		if !runtime.IsSubnetTaken(err) {
 			return "", err
 		}
 	}
@@ -508,11 +508,6 @@ func overlapHolder(nets []runtime.Network, want cidr, self string, status func(i
 		return s + " of Instance ID " + id
 	}
 	return "no runtime network holds " + want.String() + "; a host route or VPN may"
-}
-
-func isOverlap(err error) bool {
-	m := strings.ToLower(err.Error())
-	return strings.Contains(m, "overlap") || strings.Contains(m, "already used") || strings.Contains(m, "in use")
 }
 
 func isExists(err error) bool {

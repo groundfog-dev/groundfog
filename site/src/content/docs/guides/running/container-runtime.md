@@ -38,11 +38,12 @@ dir.
 
 ## When the address pools run out
 
-Every network takes a subnet from the runtime's address pools, and Docker's default pools hold about
-30. Once they are used up, the emulator puts its networks on a free /24 of `198.18.0.0/15` and logs a
-warning for each one. It skips any /24 that overlaps another network of the runtime or an address of
-a host interface, and if none is left, creating the network fails. `groundfog prune` usually frees the
-pools, by removing the networks of abandoned Instance IDs.
+Apart from a subnetwork's container network, which has a range of its own, the emulator's networks
+take their subnets from the runtime's address pools, and Docker's default pools hold about 30. Once
+they are used up, the emulator puts those networks on a free /24 of `198.18.0.0/15`, the Overflow
+range, and logs a warning for each one. It skips any /24 that overlaps another network of the runtime
+or the subnet of a host interface, and if none is left, creating the network fails. `groundfog prune`
+usually frees the pools, by removing the networks of abandoned Instance IDs.
 
 Up to v0.21.0 the emulator used `100.64.0.0/10` here, whose traffic Tailscale drops on Linux. A
 `--data-dir` Instance keeps the networks it has, so `groundfog doctor` warns when one is still in that

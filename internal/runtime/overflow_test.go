@@ -20,6 +20,9 @@ import (
 type usedUpRuntime struct {
 	mu   sync.Mutex
 	nets map[string]string // name -> subnet
+	// refusals are the messages that the next creates with a subnet are
+	// refused with; "" lets one through.
+	refusals []string
 }
 
 func newUsedUpRuntime(t *testing.T, subnets ...string) (*Client, *usedUpRuntime) {
@@ -60,6 +63,14 @@ func (u *usedUpRuntime) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if body.IPAM == nil {
 			refuse(400, "all predefined address pools have been fully subnetted")
 			return
+		}
+		if len(u.refusals) > 0 {
+			msg := u.refusals[0]
+			u.refusals = u.refusals[1:]
+			if msg != "" {
+				refuse(500, msg)
+				return
+			}
 		}
 		subnet := body.IPAM.Config[0].Subnet
 		for _, s := range u.nets {
@@ -183,6 +194,24 @@ func TestOverflowRangeWarning(t *testing.T) {
 		if l.Level != "WARN" || l.Network != name || l.Subnet != u.nets[name] ||
 			!strings.Contains(l.Msg, "address pools are used up") || !strings.Contains(l.Msg, "`groundfog prune`") {
 			t.Errorf("warning %d = %+v; want it to give %s, its subnet %s, the reason and the fix", i, l, name, u.nets[name])
+		}
+	}
+}
+
+// TestOverflowRangeTaken: when the runtime refuses a /24 that something
+// groundfog can't see holds, in Docker's words or Podman's, the next one
+// is tried, for a pinned network too.
+func TestOverflowRangeTaken(t *testing.T) {
+	for _, msg := range []string{
+		"Pool overlaps with other one on this address space",
+		"subnet 198.18.0.0/24 is already used on the host or by another config",
+	} {
+		for _, pin := range []bool{false, true} {
+			cl, u := newUsedUpRuntime(t)
+			u.refusals = []string{msg, "", msg} // a pinned network's probe is created in between
+			if _, err := cl.CreateNetwork(context.Background(), NetworkSpec{Name: "a", Pin: pin}); err != nil || u.nets["a"] == "" {
+				t.Errorf("%q, pin %v: networks %v, error %v; want a created", msg, pin, u.nets, err)
+			}
 		}
 	}
 }
