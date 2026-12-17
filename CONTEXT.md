@@ -759,6 +759,10 @@ _Avoid_: actual range, real range
 **Translated network**:
 A VPC container network on a Fallback range whose Managed containers still hold, and report, addresses from the Declared range, aliased onto their VPC interfaces (ADR 0004). A network that cannot be translated reports Fallback-range addresses.
 
+**Overflow range**:
+The addresses an Instance's container networks come from once the container runtime's own address pools are used up. A VPC container network never uses it; it has its Fallback range instead.
+_Avoid_: fallback range (that is a VPC container network's), CGNAT range
+
 **Build**:
 One execution of a Cloud Build config: its Build steps run in order or by their declared dependencies, and its images are pushed when they finish.
 _Avoid_: job, pipeline, run (as a noun)

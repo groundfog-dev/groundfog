@@ -36,6 +36,20 @@ test's data dir, which it locks while it runs): `doctor` labels it "(ended test)
 stops its `groundfog` process if one is left, removes its objects even while they run, and deletes the
 dir.
 
+## When the address pools run out
+
+Apart from a subnetwork's container network, which has a range of its own, the emulator's networks
+take their subnets from the runtime's address pools, and Docker's default pools hold about 30. Once
+they are used up, the emulator puts those networks on a free /24 of `198.18.0.0/15`, the Overflow
+range, and logs a warning for each one. It skips any /24 that overlaps another network of the runtime
+or the subnet of a host interface, and if none is left, creating the network fails. `groundfog prune`
+usually frees the pools, by removing the networks of abandoned Instance IDs.
+
+Up to v0.21.0 the emulator used `100.64.0.0/10` here, whose traffic Tailscale drops on Linux. A
+`--data-dir` Instance keeps the networks it has, so `groundfog doctor` warns when one is still in that
+range and the host has an address there too, as it does with Tailscale up. To move such an Instance,
+start again with a new data dir.
+
 ## cpuset for GKE
 
 GKE nodes run k3s, which needs the cpuset cgroup controller. A rootless Podman machine (the

@@ -88,6 +88,8 @@ type Client struct {
 	// starts records the containers the client started (Disrupted).
 	startsMu sync.Mutex
 	starts   map[string]start // by container ID
+	// hostAddrs replaces HostAddrs in tests.
+	hostAddrs func() ([]HostAddr, error)
 	// noLibpod: the runtime has no libpod API, so is not Podman
 	// (InspectNetwork).
 	noLibpod atomic.Bool
@@ -381,6 +383,9 @@ type NetworkSpec struct {
 	// picks, but as a configured one: before Docker 29, containers can ask
 	// for a fixed address only on networks created with a subnet.
 	Pin bool
+	// NoOverflow, without a Subnet, fails the creation when the runtime's
+	// address pools are used up, instead of using the Overflow range.
+	NoOverflow bool
 }
 
 // Network is an inspected network.
@@ -399,20 +404,29 @@ type Network struct {
 // container the emulator joins it (AttachSelf), and so does the member
 // container (SetMember).
 func (c *Client) CreateNetwork(ctx context.Context, s NetworkSpec) (string, error) {
-	id, err := c.createNetwork(ctx, s)
-	if err != nil {
-		return "", err
-	}
-	if err := c.AttachSelf(ctx, s.Name); err != nil {
-		return id, fmt.Errorf("connect the emulator to network %s: %w", s.Name, err)
-	}
-	if err := c.AttachMember(ctx, s.Name, false); err != nil {
-		return id, fmt.Errorf("connect the VM relay to network %s: %w", s.Name, err)
-	}
-	return id, nil
+	id, _, err := c.createAttached(ctx, s)
+	return id, err
 }
 
-func (c *Client) createNetwork(ctx context.Context, s NetworkSpec) (string, error) {
+// createAttached is CreateNetwork that also returns the network's subnet
+// when it is on the Overflow range, and "" when not.
+func (c *Client) createAttached(ctx context.Context, s NetworkSpec) (id, overflowSubnet string, err error) {
+	id, overflowSubnet, err = c.createNetwork(ctx, s)
+	if err != nil {
+		return "", "", err
+	}
+	if err := c.AttachSelf(ctx, s.Name); err != nil {
+		return id, overflowSubnet, fmt.Errorf("connect the emulator to network %s: %w", s.Name, err)
+	}
+	if err := c.AttachMember(ctx, s.Name, false); err != nil {
+		return id, overflowSubnet, fmt.Errorf("connect the VM relay to network %s: %w", s.Name, err)
+	}
+	return id, overflowSubnet, nil
+}
+
+// createNetwork creates s without attaching anything to it. Its results
+// are createAttached's.
+func (c *Client) createNetwork(ctx context.Context, s NetworkSpec) (id, overflowSubnet string, err error) {
 	if s.Pin && s.Subnet == "" {
 		return c.createPinned(ctx, s)
 	}
@@ -441,14 +455,14 @@ func (c *Client) createNetwork(ctx context.Context, s NetworkSpec) (string, erro
 	var out struct {
 		ID string `json:"Id"`
 	}
-	err := c.do(ctx, http.MethodPost, "/networks/create", nil, body, &out)
-	if err != nil && s.Subnet == "" && poolsExhausted(err) {
-		return c.createInFallbackRange(ctx, s, err)
+	err = c.do(ctx, http.MethodPost, "/networks/create", nil, body, &out)
+	if err != nil && s.Subnet == "" && !s.NoOverflow && poolsExhausted(err) {
+		return c.createInOverflowRange(ctx, s, err)
 	}
 	if err != nil {
-		return "", fmt.Errorf("create network %s: %w", s.Name, err)
+		return "", "", fmt.Errorf("create network %s: %w", s.Name, err)
 	}
-	return out.ID, nil
+	return out.ID, "", nil
 }
 
 // pinMu serializes createPinned within the process: between deleting the
@@ -462,16 +476,16 @@ var pinMu sync.Mutex
 // that s's name is created once (#588), and s's labels, so that Instance
 // cleanup removes a probe a crash left behind. If other processes keep
 // taking the subnet in between, the network is left unpinned.
-func (c *Client) createPinned(ctx context.Context, s NetworkSpec) (string, error) {
+func (c *Client) createPinned(ctx context.Context, s NetworkSpec) (id, overflowSubnet string, err error) {
 	pinMu.Lock()
 	defer pinMu.Unlock()
 	s.Pin = false
 	for attempt := 0; attempt < 10; attempt++ {
 		probe := s
 		probe.Name = probeName(s.Name)
-		id, err := c.createNetwork(ctx, probe)
+		id, overflowSubnet, err := c.createNetwork(ctx, probe)
 		if err != nil {
-			return "", err
+			return "", "", err
 		}
 		n, err := c.InspectNetwork(ctx, id)
 		if err == nil {
@@ -479,21 +493,21 @@ func (c *Client) createPinned(ctx context.Context, s NetworkSpec) (string, error
 		}
 		if err != nil {
 			c.removeProbe(id)
-			return "", fmt.Errorf("create network %s: %w", s.Name, err)
+			return "", "", fmt.Errorf("create network %s: %w", s.Name, err)
 		}
 		if n.Subnet == "" {
 			return c.createNetwork(ctx, s)
 		}
 		p := s
 		p.Subnet, p.Gateway = n.Subnet, n.Gateway
-		id, err = c.createNetwork(ctx, p)
-		if err == nil || !strings.Contains(strings.ToLower(err.Error()), "overlap") {
-			return id, err
+		id, _, err = c.createNetwork(ctx, p)
+		if err == nil || !IsSubnetTaken(err) {
+			return id, overflowSubnet, err
 		}
 		// Another process took the subnet in between: pick again.
 		select {
 		case <-ctx.Done():
-			return "", ctx.Err()
+			return "", "", ctx.Err()
 		case <-time.After(time.Duration(rand.IntN(100)) * time.Millisecond):
 		}
 	}
@@ -528,24 +542,35 @@ func poolsExhausted(err error) bool {
 		strings.Contains(m, "no available network")
 }
 
-// fallbackRange holds the /24s used when the runtime's default pools are
-// used up: many instances side by side (FR-CORE-033) each need several
-// networks, more than Docker's ~31 default ones. It is carrier-grade NAT
-// space, which neither the runtimes' pools nor the emulator's VPC fallback
-// (10.240.0.0/12) use.
-var fallbackRange = netip.MustParsePrefix("100.64.0.0/10")
+// IsSubnetTaken reports a network creation the runtime refused because
+// something else holds the subnet (Docker: "Pool overlaps with other one on
+// this address space"; Podman: "subnet ... is already used on the host or
+// by another config").
+func IsSubnetTaken(err error) bool {
+	m := strings.ToLower(err.Error())
+	return strings.Contains(m, "overlap") || strings.Contains(m, "already used") || strings.Contains(m, "in use")
+}
 
-// createInFallbackRange creates s on a /24 of fallbackRange that overlaps
-// no existing network, starting at a random /24 so that concurrent
-// instances rarely race for the same one.
-func (c *Client) createInFallbackRange(ctx context.Context, s NetworkSpec, cause error) (string, error) {
+// overflowRange is the Overflow range, whose /24s are used when the
+// runtime's default pools are used up: many instances side by side
+// (FR-CORE-033) each need several networks, more than Docker's ~31 default
+// ones. It is benchmarking space (RFC 2544), which neither the runtimes'
+// pools nor VPC Fallback ranges (10.240.0.0/12) use. Carrier-grade NAT
+// space is not an option: Tailscale drops its traffic (ADR 0106).
+var overflowRange = netip.MustParsePrefix("198.18.0.0/15")
+
+// createInOverflowRange creates s on a /24 of the Overflow range that
+// overlaps no existing network and no host interface's subnet, starting at
+// a random /24 so that concurrent instances rarely race for the same one.
+// Its results are createAttached's.
+func (c *Client) createInOverflowRange(ctx context.Context, s NetworkSpec, cause error) (id, overflowSubnet string, err error) {
 	var nets []struct {
 		IPAM struct {
 			Config []struct{ Subnet string }
 		}
 	}
 	if err := c.do(ctx, http.MethodGet, "/networks", nil, nil, &nets); err != nil {
-		return "", fmt.Errorf("create network %s: %w", s.Name, cause)
+		return "", "", fmt.Errorf("create network %s: %w", s.Name, cause)
 	}
 	var used []netip.Prefix
 	for _, n := range nets {
@@ -555,8 +580,21 @@ func (c *Client) createInFallbackRange(ctx context.Context, s NetworkSpec, cause
 			}
 		}
 	}
-	const blocks = 1 << (24 - 10)
-	base := fallbackRange.Addr().As4()
+	// Best effort: without the interfaces, only networks are avoided.
+	hostAddrs := c.hostAddrs
+	if hostAddrs == nil {
+		hostAddrs = HostAddrs
+	}
+	addrs, _ := hostAddrs()
+	var inTheWay []string
+	for _, a := range OutsideNetworks(addrs, used) {
+		if overflowRange.Overlaps(a.Prefix) {
+			used = append(used, a.Prefix.Masked())
+			inTheWay = append(inTheWay, a.String())
+		}
+	}
+	blocks := 1 << (24 - overflowRange.Bits())
+	base := overflowRange.Addr().As4()
 	off := rand.IntN(blocks)
 	for i := range blocks {
 		k := (off + i) % blocks
@@ -573,16 +611,21 @@ func (c *Client) createInFallbackRange(ctx context.Context, s NetworkSpec, cause
 		t.Gateway = netip.AddrFrom4(a).String()
 		// Not CreateNetwork: its caller attaches, and a probe of
 		// createPinned must stay unattached so it can be deleted.
-		id, err := c.createNetwork(ctx, t)
+		id, _, err := c.createNetwork(ctx, t)
 		if err == nil {
-			return id, nil
+			return id, t.Subnet, nil
 		}
-		if !strings.Contains(strings.ToLower(err.Error()), "overlap") {
-			return "", err
+		if !IsSubnetTaken(err) {
+			return "", "", err
 		}
 		used = append(used, p) // taken concurrently; try the next one
 	}
-	return "", fmt.Errorf("create network %s: %w (and no free /24 in %s)", s.Name, cause, fallbackRange)
+	holders := ""
+	if len(inTheWay) > 0 {
+		holders = "; the host has " + strings.Join(inTheWay, ", ") + " there"
+	}
+	return "", "", fmt.Errorf("create network %s: the runtime's address pools are used up and the Overflow range %s has no free /24%s; `groundfog prune` removes the networks of abandoned Instance IDs: %w",
+		s.Name, overflowRange, holders, cause)
 }
 
 func overlapsAny(p netip.Prefix, used []netip.Prefix) bool {
