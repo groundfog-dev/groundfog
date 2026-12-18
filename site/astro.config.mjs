@@ -99,6 +99,7 @@ export default defineConfig({
             'alternatives',
             'project/design-records',
             'project/acceptance-suites',
+            'project/how-its-built',
           ],
         },
       ],

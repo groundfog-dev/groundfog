@@ -4,7 +4,7 @@ Closes #
 
 ## What changed
 
-<!-- What this does, and why. If it changes behaviour an ADR covers, a line on why is enough: the maintainer updates the ADR. -->
+<!-- What this does, and why. If it changes behaviour an ADR covers, a line on why is enough: the maintainer decides and records it in the ADR. -->
 
 ## How it was tested
 
