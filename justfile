@@ -82,6 +82,12 @@ console-e2e: build
     go build -trimpath -o ../bin/groundfog-testdir{{ exe }} ../cmd/groundfog-testdir
     pnpm exec playwright test
 
+# #1472: runs docs/demo/session.sh for real, on an Ephemeral Instance of its
+# own, and draws docs/demo/session.svg and the console screenshots from it.
+[doc("Re-record the README's demo (Linux; needs a container runtime, tofu, kubectl and pnpm)")]
+demo: build
+    go run ./internal/devtool demo
+
 # #396: tests that run GKE clusters share GROUNDFOG_TEST_CLUSTERS slots (2)
 # across packages, so services/gke outlasts go test's default 10m.
 [doc("Run the Go tests")]

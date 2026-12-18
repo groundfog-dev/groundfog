@@ -18,7 +18,20 @@
   <a href="https://groundfog.dev"><img src="https://img.shields.io/badge/docs-groundfog.dev-0f766e" alt="Docs: groundfog.dev"></a>
 </p>
 
-<!-- Demo slot: a screenshot or recording of `groundfog start` → `tofu apply` → the Web console goes here. -->
+<p align="center">
+  <img src="docs/demo/session.svg" width="872" alt="Terminal recording: groundfog start brings up a local Instance, tofu apply creates a bucket, a Cloud SQL instance and a GKE cluster, then kubectl get nodes lists the cluster's two Ready nodes and psql queries the PostgreSQL database.">
+</p>
+
+The same resources in the Web console:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/demo/console-dark.png">
+    <img src="docs/demo/console-light.png" width="872" alt="Web console: the Cloud Storage page lists the bucket demo-assets, the Cloud SQL page the PostgreSQL 18 instance demo-db as RUNNABLE, and the Google Kubernetes Engine page the two-node cluster demo-apps as RUNNING.">
+  </picture>
+</p>
+
+<p align="center"><sub>A real session against <a href="docs/demo/main.tf">this module</a>, recorded by <code>just demo</code>. Waits over 2 s are shortened, and marked where they are.</sub></p>
 
 ## Why groundfog?
 

@@ -91,6 +91,7 @@ just cross-host    # only this host's binary, dist/groundfog-<os>-<arch>[.exe]
 just vulncheck     # govulncheck: vulnerabilities the Go code calls
 just licence-check # dependency licences against SRS 2.4.2 (Trivy)
 just image-scan groundfog:check  # fixable HIGH/CRITICAL in a built image (Trivy)
+just demo          # re-records the README's demo (Linux, with a container runtime, tofu and kubectl)
 ```
 
 The scans (ADR 0090) let a finding pass only through a scan exception in `.govulncheck-allow.json`,
