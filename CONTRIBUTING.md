@@ -42,7 +42,8 @@ just doctor   # checks the tools, and names the recipes each missing one blocks
 just build    # builds bin/groundfog
 ```
 
-The recipes run on macOS, Linux and Windows, from any shell. [Development](#development) has
+The recipes run on macOS, Linux and Windows, from any shell, except `just demo`, which needs Linux.
+[Development](#development) has
 more on each one.
 
 [CONTEXT.md](CONTEXT.md) is the project's glossary. You don't need to read it first, but look up a
@@ -91,6 +92,7 @@ just cross-host    # only this host's binary, dist/groundfog-<os>-<arch>[.exe]
 just vulncheck     # govulncheck: vulnerabilities the Go code calls
 just licence-check # dependency licences against SRS 2.4.2 (Trivy)
 just image-scan groundfog:check  # fixable HIGH/CRITICAL in a built image (Trivy)
+just demo          # re-records the README's demo (Linux, with a container runtime, tofu and kubectl)
 ```
 
 The scans (ADR 0090) let a finding pass only through a scan exception in `.govulncheck-allow.json`,

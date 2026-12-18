@@ -1,0 +1,294 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 872 600" width="872" height="600">
+<!-- Recorded and drawn by `just demo` (docs/demo); don't edit. -->
+<style>text{font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace;fill:#e6edf3;white-space:pre}.b{font-weight:700}.u{text-decoration:underline}.c31{fill:#ff7b72}.c32{fill:#56d364}.c33{fill:#e3b341}.c34{fill:#79c0ff}.c35{fill:#d2a8ff}.c36{fill:#56d4dd}.c37{fill:#e6edf3}.c90{fill:#9198a1}.a{animation:37.06s step-end infinite}.tape{animation-name:tape}@keyframes tape{0.000%{transform:translateY(0px)}30.661%{transform:translateY(-57px)}40.317%{transform:translateY(-4750px)}40.894%{transform:translateY(-4807px)}41.030%{transform:translateY(-4826px)}45.078%{transform:translateY(-4902px)}45.796%{transform:translateY(-4940px)}49.843%{transform:translateY(-4959px)}53.891%{transform:translateY(-4978px)}54.002%{transform:translateY(-5073px)}59.974%{transform:translateY(-5092px)}66.483%{transform:translateY(-5168px)}82.251%{transform:translateY(-5244px)}83.809%{transform:translateY(-5282px)}}.t0{animation-name:t0}@keyframes t0{0%{visibility:hidden}0.028%{visibility:visible}}.t1{animation-name:t1}@keyframes t1{0%{visibility:hidden}2.185%{visibility:visible}}.t2{animation-name:t2}@keyframes t2{0%{visibility:hidden}2.301%{visibility:visible}}.t3{animation-name:t3}@keyframes t3{0%{visibility:hidden}2.417%{visibility:visible}}.t4{animation-name:t4}@keyframes t4{0%{visibility:hidden}2.537%{visibility:visible}}.t5{animation-name:t5}@keyframes t5{0%{visibility:hidden}2.653%{visibility:visible}}.t6{animation-name:t6}@keyframes t6{0%{visibility:hidden}2.768%{visibility:visible}}.t7{animation-name:t7}@keyframes t7{0%{visibility:hidden}2.885%{visibility:visible}}.t8{animation-name:t8}@keyframes t8{0%{visibility:hidden}3.002%{visibility:visible}}.t9{animation-name:t9}@keyframes t9{0%{visibility:hidden}3.117%{visibility:visible}}.t10{animation-name:t10}@keyframes t10{0%{visibility:hidden}3.370%{visibility:visible}}.t11{animation-name:t11}@keyframes t11{0%{visibility:hidden}3.485%{visibility:visible}}.t12{animation-name:t12}@keyframes t12{0%{visibility:hidden}3.601%{visibility:visible}}.t13{animation-name:t13}@keyframes t13{0%{visibility:hidden}3.718%{visibility:visible}}.t14{animation-name:t14}@keyframes t14{0%{visibility:hidden}3.835%{visibility:visible}}.t15{animation-name:t15}@keyframes t15{0%{visibility:hidden}4.070%{visibility:visible}}.t16{animation-name:t16}@keyframes t16{0%{visibility:hidden}4.185%{visibility:visible}}.t17{animation-name:t17}@keyframes t17{0%{visibility:hidden}4.301%{visibility:visible}}.t18{animation-name:t18}@keyframes t18{0%{visibility:hidden}4.418%{visibility:visible}}.t19{animation-name:t19}@keyframes t19{0%{visibility:hidden}4.534%{visibility:visible}}.t20{animation-name:t20}@keyframes t20{0%{visibility:hidden}4.650%{visibility:visible}}.t21{animation-name:t21}@keyframes t21{0%{visibility:hidden}4.771%{visibility:visible}}.t22{animation-name:t22}@keyframes t22{0%{visibility:hidden}4.886%{visibility:visible}}.t23{animation-name:t23}@keyframes t23{0%{visibility:hidden}5.118%{visibility:visible}}.t24{animation-name:t24}@keyframes t24{0%{visibility:hidden}5.236%{visibility:visible}}.t25{animation-name:t25}@keyframes t25{0%{visibility:hidden}5.357%{visibility:visible}}.t26{animation-name:t26}@keyframes t26{0%{visibility:hidden}5.475%{visibility:visible}}.t27{animation-name:t27}@keyframes t27{0%{visibility:hidden}5.592%{visibility:visible}}.t28{animation-name:t28}@keyframes t28{0%{visibility:hidden}5.708%{visibility:visible}}.t29{animation-name:t29}@keyframes t29{0%{visibility:hidden}5.825%{visibility:visible}}.t30{animation-name:t30}@keyframes t30{0%{visibility:hidden}5.940%{visibility:visible}}.t31{animation-name:t31}@keyframes t31{0%{visibility:hidden}6.056%{visibility:visible}}.t32{animation-name:t32}@keyframes t32{0%{visibility:hidden}6.171%{visibility:visible}}.t33{animation-name:t33}@keyframes t33{0%{visibility:hidden}6.403%{visibility:visible}}.t34{animation-name:t34}@keyframes t34{0%{visibility:hidden}6.519%{visibility:visible}}.t35{animation-name:t35}@keyframes t35{0%{visibility:hidden}6.638%{visibility:visible}}.t36{animation-name:t36}@keyframes t36{0%{visibility:hidden}6.754%{visibility:visible}}.t37{animation-name:t37}@keyframes t37{0%{visibility:hidden}6.870%{visibility:visible}}.t38{animation-name:t38}@keyframes t38{0%{visibility:hidden}6.987%{visibility:visible}}.t39{animation-name:t39}@keyframes t39{0%{visibility:hidden}7.104%{visibility:visible}}.t40{animation-name:t40}@keyframes t40{0%{visibility:hidden}7.221%{visibility:visible}}.t41{animation-name:t41}@keyframes t41{0%{visibility:hidden}7.337%{visibility:visible}}.t42{animation-name:t42}@keyframes t42{0%{visibility:hidden}7.454%{visibility:visible}}.t43{animation-name:t43}@keyframes t43{0%{visibility:hidden}7.570%{visibility:visible}}.t44{animation-name:t44}@keyframes t44{0%{visibility:hidden}9.154%{visibility:visible}}.t45{animation-name:t45}@keyframes t45{0%{visibility:hidden}11.327%{visibility:visible}}.t46{animation-name:t46}@keyframes t46{0%{visibility:hidden}11.443%{visibility:visible}}.t47{animation-name:t47}@keyframes t47{0%{visibility:hidden}11.559%{visibility:visible}}.t48{animation-name:t48}@keyframes t48{0%{visibility:hidden}11.677%{visibility:visible}}.t49{animation-name:t49}@keyframes t49{0%{visibility:hidden}11.793%{visibility:visible}}.t50{animation-name:t50}@keyframes t50{0%{visibility:hidden}11.909%{visibility:visible}}.t51{animation-name:t51}@keyframes t51{0%{visibility:hidden}12.025%{visibility:visible}}.t52{animation-name:t52}@keyframes t52{0%{visibility:hidden}12.141%{visibility:visible}}.t53{animation-name:t53}@keyframes t53{0%{visibility:hidden}12.259%{visibility:visible}}.t54{animation-name:t54}@keyframes t54{0%{visibility:hidden}12.493%{visibility:visible}}.t55{animation-name:t55}@keyframes t55{0%{visibility:hidden}12.608%{visibility:visible}}.t56{animation-name:t56}@keyframes t56{0%{visibility:hidden}12.724%{visibility:visible}}.t57{animation-name:t57}@keyframes t57{0%{visibility:hidden}12.843%{visibility:visible}}.t58{animation-name:t58}@keyframes t58{0%{visibility:hidden}12.959%{visibility:visible}}.t59{animation-name:t59}@keyframes t59{0%{visibility:hidden}13.075%{visibility:visible}}.t60{animation-name:t60}@keyframes t60{0%{visibility:hidden}13.191%{visibility:visible}}.t61{animation-name:t61}@keyframes t61{0%{visibility:hidden}13.307%{visibility:visible}}.t62{animation-name:t62}@keyframes t62{0%{visibility:hidden}13.423%{visibility:visible}}.t63{animation-name:t63}@keyframes t63{0%{visibility:hidden}13.540%{visibility:visible}}.t64{animation-name:t64}@keyframes t64{0%{visibility:hidden}13.656%{visibility:visible}}.t65{animation-name:t65}@keyframes t65{0%{visibility:hidden}13.771%{visibility:visible}}.t66{animation-name:t66}@keyframes t66{0%{visibility:hidden}13.887%{visibility:visible}}.t67{animation-name:t67}@keyframes t67{0%{visibility:hidden}14.121%{visibility:visible}}.t68{animation-name:t68}@keyframes t68{0%{visibility:hidden}14.237%{visibility:visible}}.t69{animation-name:t69}@keyframes t69{0%{visibility:hidden}14.353%{visibility:visible}}.t70{animation-name:t70}@keyframes t70{0%{visibility:hidden}14.469%{visibility:visible}}.t71{animation-name:t71}@keyframes t71{0%{visibility:hidden}14.585%{visibility:visible}}.t72{animation-name:t72}@keyframes t72{0%{visibility:hidden}14.701%{visibility:visible}}.t73{animation-name:t73}@keyframes t73{0%{visibility:hidden}14.818%{visibility:visible}}.t74{animation-name:t74}@keyframes t74{0%{visibility:hidden}14.933%{visibility:visible}}.t75{animation-name:t75}@keyframes t75{0%{visibility:hidden}15.049%{visibility:visible}}.t76{animation-name:t76}@keyframes t76{0%{visibility:hidden}15.280%{visibility:visible}}.t77{animation-name:t77}@keyframes t77{0%{visibility:hidden}15.396%{visibility:visible}}.t78{animation-name:t78}@keyframes t78{0%{visibility:hidden}15.513%{visibility:visible}}.t79{animation-name:t79}@keyframes t79{0%{visibility:hidden}15.629%{visibility:visible}}.t80{animation-name:t80}@keyframes t80{0%{visibility:hidden}15.745%{visibility:visible}}.t81{animation-name:t81}@keyframes t81{0%{visibility:hidden}15.862%{visibility:visible}}.t82{animation-name:t82}@keyframes t82{0%{visibility:hidden}15.977%{visibility:visible}}.t83{animation-name:t83}@keyframes t83{0%{visibility:hidden}16.094%{visibility:visible}}.t84{animation-name:t84}@keyframes t84{0%{visibility:hidden}16.212%{visibility:visible}}.t85{animation-name:t85}@keyframes t85{0%{visibility:hidden}16.328%{visibility:visible}}.t86{animation-name:t86}@keyframes t86{0%{visibility:hidden}16.444%{visibility:visible}}.t87{animation-name:t87}@keyframes t87{0%{visibility:hidden}16.560%{visibility:visible}}.t88{animation-name:t88}@keyframes t88{0%{visibility:hidden}16.794%{visibility:visible}}.t89{animation-name:t89}@keyframes t89{0%{visibility:hidden}17.026%{visibility:visible}}.t90{animation-name:t90}@keyframes t90{0%{visibility:hidden}17.142%{visibility:visible}}.t91{animation-name:t91}@keyframes t91{0%{visibility:hidden}17.259%{visibility:visible}}.t92{animation-name:t92}@keyframes t92{0%{visibility:hidden}17.376%{visibility:visible}}.t93{animation-name:t93}@keyframes t93{0%{visibility:hidden}17.492%{visibility:visible}}.t94{animation-name:t94}@keyframes t94{0%{visibility:hidden}17.608%{visibility:visible}}.t95{animation-name:t95}@keyframes t95{0%{visibility:hidden}17.724%{visibility:visible}}.t96{animation-name:t96}@keyframes t96{0%{visibility:hidden}17.840%{visibility:visible}}.t97{animation-name:t97}@keyframes t97{0%{visibility:hidden}17.955%{visibility:visible}}.t98{animation-name:t98}@keyframes t98{0%{visibility:hidden}18.071%{visibility:visible}}.t99{animation-name:t99}@keyframes t99{0%{visibility:hidden}18.189%{visibility:visible}}.t100{animation-name:t100}@keyframes t100{0%{visibility:hidden}18.305%{visibility:visible}}.t101{animation-name:t101}@keyframes t101{0%{visibility:hidden}18.421%{visibility:visible}}.t102{animation-name:t102}@keyframes t102{0%{visibility:hidden}18.537%{visibility:visible}}.t103{animation-name:t103}@keyframes t103{0%{visibility:hidden}18.659%{visibility:visible}}.t104{animation-name:t104}@keyframes t104{0%{visibility:hidden}18.775%{visibility:visible}}.t105{animation-name:t105}@keyframes t105{0%{visibility:hidden}18.892%{visibility:visible}}.t106{animation-name:t106}@keyframes t106{0%{visibility:hidden}19.008%{visibility:visible}}.t107{animation-name:t107}@keyframes t107{0%{visibility:hidden}19.124%{visibility:visible}}.t108{animation-name:t108}@keyframes t108{0%{visibility:hidden}19.241%{visibility:visible}}.t109{animation-name:t109}@keyframes t109{0%{visibility:hidden}20.176%{visibility:visible}}.t110{animation-name:t110}@keyframes t110{0%{visibility:hidden}22.435%{visibility:visible}}.t111{animation-name:t111}@keyframes t111{0%{visibility:hidden}22.551%{visibility:visible}}.t112{animation-name:t112}@keyframes t112{0%{visibility:hidden}22.668%{visibility:visible}}.t113{animation-name:t113}@keyframes t113{0%{visibility:hidden}22.784%{visibility:visible}}.t114{animation-name:t114}@keyframes t114{0%{visibility:hidden}23.015%{visibility:visible}}.t115{animation-name:t115}@keyframes t115{0%{visibility:hidden}23.138%{visibility:visible}}.t116{animation-name:t116}@keyframes t116{0%{visibility:hidden}23.255%{visibility:visible}}.t117{animation-name:t117}@keyframes t117{0%{visibility:hidden}23.371%{visibility:visible}}.t118{animation-name:t118}@keyframes t118{0%{visibility:hidden}24.305%{visibility:visible}}.t119{animation-name:t119}@keyframes t119{0%{visibility:hidden}26.613%{visibility:visible}}.t120{animation-name:t120}@keyframes t120{0%{visibility:hidden}30.661%{visibility:visible}}.t121{animation-name:t121}@keyframes t121{0%{visibility:hidden}32.839%{visibility:visible}}.t122{animation-name:t122}@keyframes t122{0%{visibility:hidden}32.955%{visibility:visible}}.t123{animation-name:t123}@keyframes t123{0%{visibility:hidden}33.071%{visibility:visible}}.t124{animation-name:t124}@keyframes t124{0%{visibility:hidden}33.187%{visibility:visible}}.t125{animation-name:t125}@keyframes t125{0%{visibility:hidden}33.419%{visibility:visible}}.t126{animation-name:t126}@keyframes t126{0%{visibility:hidden}33.535%{visibility:visible}}.t127{animation-name:t127}@keyframes t127{0%{visibility:hidden}33.653%{visibility:visible}}.t128{animation-name:t128}@keyframes t128{0%{visibility:hidden}33.769%{visibility:visible}}.t129{animation-name:t129}@keyframes t129{0%{visibility:hidden}33.889%{visibility:visible}}.t130{animation-name:t130}@keyframes t130{0%{visibility:hidden}34.133%{visibility:visible}}.t131{animation-name:t131}@keyframes t131{0%{visibility:hidden}34.253%{visibility:visible}}.t132{animation-name:t132}@keyframes t132{0%{visibility:hidden}34.371%{visibility:visible}}.t133{animation-name:t133}@keyframes t133{0%{visibility:hidden}34.489%{visibility:visible}}.t134{animation-name:t134}@keyframes t134{0%{visibility:hidden}34.607%{visibility:visible}}.t135{animation-name:t135}@keyframes t135{0%{visibility:hidden}34.729%{visibility:visible}}.t136{animation-name:t136}@keyframes t136{0%{visibility:hidden}34.845%{visibility:visible}}.t137{animation-name:t137}@keyframes t137{0%{visibility:hidden}34.963%{visibility:visible}}.t138{animation-name:t138}@keyframes t138{0%{visibility:hidden}35.080%{visibility:visible}}.t139{animation-name:t139}@keyframes t139{0%{visibility:hidden}35.197%{visibility:visible}}.t140{animation-name:t140}@keyframes t140{0%{visibility:hidden}35.314%{visibility:visible}}.t141{animation-name:t141}@keyframes t141{0%{visibility:hidden}35.433%{visibility:visible}}.t142{animation-name:t142}@keyframes t142{0%{visibility:hidden}35.549%{visibility:visible}}.t143{animation-name:t143}@keyframes t143{0%{visibility:hidden}40.317%{visibility:visible}}.t144{animation-name:t144}@keyframes t144{0%{visibility:hidden}40.894%{visibility:visible}}.t145{animation-name:t145}@keyframes t145{0%{visibility:hidden}41.030%{visibility:visible}}.t146{animation-name:t146}@keyframes t146{0%{visibility:hidden}45.078%{visibility:visible}}.t147{animation-name:t147}@keyframes t147{0%{visibility:hidden}45.796%{visibility:visible}}.t148{animation-name:t148}@keyframes t148{0%{visibility:hidden}49.843%{visibility:visible}}.t149{animation-name:t149}@keyframes t149{0%{visibility:hidden}53.891%{visibility:visible}}.t150{animation-name:t150}@keyframes t150{0%{visibility:hidden}54.002%{visibility:visible}}.t151{animation-name:t151}@keyframes t151{0%{visibility:hidden}56.213%{visibility:visible}}.t152{animation-name:t152}@keyframes t152{0%{visibility:hidden}56.330%{visibility:visible}}.t153{animation-name:t153}@keyframes t153{0%{visibility:hidden}56.446%{visibility:visible}}.t154{animation-name:t154}@keyframes t154{0%{visibility:hidden}56.562%{visibility:visible}}.t155{animation-name:t155}@keyframes t155{0%{visibility:hidden}56.794%{visibility:visible}}.t156{animation-name:t156}@keyframes t156{0%{visibility:hidden}56.911%{visibility:visible}}.t157{animation-name:t157}@keyframes t157{0%{visibility:hidden}57.027%{visibility:visible}}.t158{animation-name:t158}@keyframes t158{0%{visibility:hidden}57.144%{visibility:visible}}.t159{animation-name:t159}@keyframes t159{0%{visibility:hidden}57.260%{visibility:visible}}.t160{animation-name:t160}@keyframes t160{0%{visibility:hidden}57.376%{visibility:visible}}.t161{animation-name:t161}@keyframes t161{0%{visibility:hidden}57.493%{visibility:visible}}.t162{animation-name:t162}@keyframes t162{0%{visibility:hidden}57.609%{visibility:visible}}.t163{animation-name:t163}@keyframes t163{0%{visibility:hidden}57.726%{visibility:visible}}.t164{animation-name:t164}@keyframes t164{0%{visibility:hidden}57.841%{visibility:visible}}.t165{animation-name:t165}@keyframes t165{0%{visibility:hidden}57.958%{visibility:visible}}.t166{animation-name:t166}@keyframes t166{0%{visibility:hidden}58.074%{visibility:visible}}.t167{animation-name:t167}@keyframes t167{0%{visibility:hidden}58.308%{visibility:visible}}.t168{animation-name:t168}@keyframes t168{0%{visibility:hidden}58.423%{visibility:visible}}.t169{animation-name:t169}@keyframes t169{0%{visibility:hidden}58.539%{visibility:visible}}.t170{animation-name:t170}@keyframes t170{0%{visibility:hidden}58.655%{visibility:visible}}.t171{animation-name:t171}@keyframes t171{0%{visibility:hidden}58.771%{visibility:visible}}.t172{animation-name:t172}@keyframes t172{0%{visibility:hidden}59.974%{visibility:visible}}.t173{animation-name:t173}@keyframes t173{0%{visibility:hidden}62.141%{visibility:visible}}.t174{animation-name:t174}@keyframes t174{0%{visibility:hidden}62.257%{visibility:visible}}.t175{animation-name:t175}@keyframes t175{0%{visibility:hidden}62.374%{visibility:visible}}.t176{animation-name:t176}@keyframes t176{0%{visibility:hidden}62.492%{visibility:visible}}.t177{animation-name:t177}@keyframes t177{0%{visibility:hidden}62.611%{visibility:visible}}.t178{animation-name:t178}@keyframes t178{0%{visibility:hidden}62.732%{visibility:visible}}.t179{animation-name:t179}@keyframes t179{0%{visibility:hidden}62.850%{visibility:visible}}.t180{animation-name:t180}@keyframes t180{0%{visibility:hidden}63.089%{visibility:visible}}.t181{animation-name:t181}@keyframes t181{0%{visibility:hidden}63.205%{visibility:visible}}.t182{animation-name:t182}@keyframes t182{0%{visibility:hidden}63.324%{visibility:visible}}.t183{animation-name:t183}@keyframes t183{0%{visibility:hidden}63.559%{visibility:visible}}.t184{animation-name:t184}@keyframes t184{0%{visibility:hidden}63.675%{visibility:visible}}.t185{animation-name:t185}@keyframes t185{0%{visibility:hidden}63.792%{visibility:visible}}.t186{animation-name:t186}@keyframes t186{0%{visibility:hidden}63.908%{visibility:visible}}.t187{animation-name:t187}@keyframes t187{0%{visibility:hidden}64.025%{visibility:visible}}.t188{animation-name:t188}@keyframes t188{0%{visibility:hidden}66.483%{visibility:visible}}.t189{animation-name:t189}@keyframes t189{0%{visibility:hidden}68.662%{visibility:visible}}.t190{animation-name:t190}@keyframes t190{0%{visibility:hidden}68.780%{visibility:visible}}.t191{animation-name:t191}@keyframes t191{0%{visibility:hidden}68.897%{visibility:visible}}.t192{animation-name:t192}@keyframes t192{0%{visibility:hidden}69.015%{visibility:visible}}.t193{animation-name:t193}@keyframes t193{0%{visibility:hidden}69.248%{visibility:visible}}.t194{animation-name:t194}@keyframes t194{0%{visibility:hidden}69.365%{visibility:visible}}.t195{animation-name:t195}@keyframes t195{0%{visibility:hidden}69.482%{visibility:visible}}.t196{animation-name:t196}@keyframes t196{0%{visibility:hidden}69.598%{visibility:visible}}.t197{animation-name:t197}@keyframes t197{0%{visibility:hidden}69.715%{visibility:visible}}.t198{animation-name:t198}@keyframes t198{0%{visibility:hidden}69.832%{visibility:visible}}.t199{animation-name:t199}@keyframes t199{0%{visibility:hidden}69.948%{visibility:visible}}.t200{animation-name:t200}@keyframes t200{0%{visibility:hidden}70.066%{visibility:visible}}.t201{animation-name:t201}@keyframes t201{0%{visibility:hidden}70.182%{visibility:visible}}.t202{animation-name:t202}@keyframes t202{0%{visibility:hidden}70.299%{visibility:visible}}.t203{animation-name:t203}@keyframes t203{0%{visibility:hidden}70.415%{visibility:visible}}.t204{animation-name:t204}@keyframes t204{0%{visibility:hidden}70.531%{visibility:visible}}.t205{animation-name:t205}@keyframes t205{0%{visibility:hidden}70.649%{visibility:visible}}.t206{animation-name:t206}@keyframes t206{0%{visibility:hidden}70.765%{visibility:visible}}.t207{animation-name:t207}@keyframes t207{0%{visibility:hidden}70.881%{visibility:visible}}.t208{animation-name:t208}@keyframes t208{0%{visibility:hidden}70.997%{visibility:visible}}.t209{animation-name:t209}@keyframes t209{0%{visibility:hidden}71.116%{visibility:visible}}.t210{animation-name:t210}@keyframes t210{0%{visibility:hidden}71.233%{visibility:visible}}.t211{animation-name:t211}@keyframes t211{0%{visibility:hidden}71.352%{visibility:visible}}.t212{animation-name:t212}@keyframes t212{0%{visibility:hidden}71.470%{visibility:visible}}.t213{animation-name:t213}@keyframes t213{0%{visibility:hidden}71.586%{visibility:visible}}.t214{animation-name:t214}@keyframes t214{0%{visibility:hidden}71.706%{visibility:visible}}.t215{animation-name:t215}@keyframes t215{0%{visibility:hidden}71.823%{visibility:visible}}.t216{animation-name:t216}@keyframes t216{0%{visibility:hidden}71.941%{visibility:visible}}.t217{animation-name:t217}@keyframes t217{0%{visibility:hidden}72.058%{visibility:visible}}.t218{animation-name:t218}@keyframes t218{0%{visibility:hidden}72.174%{visibility:visible}}.t219{animation-name:t219}@keyframes t219{0%{visibility:hidden}72.290%{visibility:visible}}.t220{animation-name:t220}@keyframes t220{0%{visibility:hidden}72.406%{visibility:visible}}.t221{animation-name:t221}@keyframes t221{0%{visibility:hidden}72.522%{visibility:visible}}.t222{animation-name:t222}@keyframes t222{0%{visibility:hidden}72.639%{visibility:visible}}.t223{animation-name:t223}@keyframes t223{0%{visibility:hidden}72.755%{visibility:visible}}.t224{animation-name:t224}@keyframes t224{0%{visibility:hidden}72.872%{visibility:visible}}.t225{animation-name:t225}@keyframes t225{0%{visibility:hidden}72.989%{visibility:visible}}.t226{animation-name:t226}@keyframes t226{0%{visibility:hidden}73.105%{visibility:visible}}.t227{animation-name:t227}@keyframes t227{0%{visibility:hidden}73.221%{visibility:visible}}.t228{animation-name:t228}@keyframes t228{0%{visibility:hidden}73.337%{visibility:visible}}.t229{animation-name:t229}@keyframes t229{0%{visibility:hidden}73.454%{visibility:visible}}.t230{animation-name:t230}@keyframes t230{0%{visibility:hidden}73.571%{visibility:visible}}.t231{animation-name:t231}@keyframes t231{0%{visibility:hidden}73.687%{visibility:visible}}.t232{animation-name:t232}@keyframes t232{0%{visibility:hidden}73.803%{visibility:visible}}.t233{animation-name:t233}@keyframes t233{0%{visibility:hidden}73.919%{visibility:visible}}.t234{animation-name:t234}@keyframes t234{0%{visibility:hidden}74.035%{visibility:visible}}.t235{animation-name:t235}@keyframes t235{0%{visibility:hidden}74.151%{visibility:visible}}.t236{animation-name:t236}@keyframes t236{0%{visibility:hidden}74.267%{visibility:visible}}.t237{animation-name:t237}@keyframes t237{0%{visibility:hidden}74.384%{visibility:visible}}.t238{animation-name:t238}@keyframes t238{0%{visibility:hidden}74.499%{visibility:visible}}.t239{animation-name:t239}@keyframes t239{0%{visibility:hidden}74.616%{visibility:visible}}.t240{animation-name:t240}@keyframes t240{0%{visibility:hidden}74.731%{visibility:visible}}.t241{animation-name:t241}@keyframes t241{0%{visibility:hidden}74.847%{visibility:visible}}.t242{animation-name:t242}@keyframes t242{0%{visibility:hidden}74.963%{visibility:visible}}.t243{animation-name:t243}@keyframes t243{0%{visibility:hidden}75.080%{visibility:visible}}.t244{animation-name:t244}@keyframes t244{0%{visibility:hidden}75.196%{visibility:visible}}.t245{animation-name:t245}@keyframes t245{0%{visibility:hidden}75.312%{visibility:visible}}.t246{animation-name:t246}@keyframes t246{0%{visibility:hidden}75.428%{visibility:visible}}.t247{animation-name:t247}@keyframes t247{0%{visibility:hidden}75.546%{visibility:visible}}.t248{animation-name:t248}@keyframes t248{0%{visibility:hidden}75.662%{visibility:visible}}.t249{animation-name:t249}@keyframes t249{0%{visibility:hidden}75.778%{visibility:visible}}.t250{animation-name:t250}@keyframes t250{0%{visibility:hidden}75.896%{visibility:visible}}.t251{animation-name:t251}@keyframes t251{0%{visibility:hidden}76.012%{visibility:visible}}.t252{animation-name:t252}@keyframes t252{0%{visibility:hidden}76.129%{visibility:visible}}.t253{animation-name:t253}@keyframes t253{0%{visibility:hidden}76.246%{visibility:visible}}.t254{animation-name:t254}@keyframes t254{0%{visibility:hidden}76.364%{visibility:visible}}.t255{animation-name:t255}@keyframes t255{0%{visibility:hidden}76.480%{visibility:visible}}.t256{animation-name:t256}@keyframes t256{0%{visibility:hidden}76.597%{visibility:visible}}.t257{animation-name:t257}@keyframes t257{0%{visibility:hidden}76.714%{visibility:visible}}.t258{animation-name:t258}@keyframes t258{0%{visibility:hidden}76.952%{visibility:visible}}.t259{animation-name:t259}@keyframes t259{0%{visibility:hidden}77.068%{visibility:visible}}.t260{animation-name:t260}@keyframes t260{0%{visibility:hidden}77.300%{visibility:visible}}.t261{animation-name:t261}@keyframes t261{0%{visibility:hidden}77.417%{visibility:visible}}.t262{animation-name:t262}@keyframes t262{0%{visibility:hidden}77.533%{visibility:visible}}.t263{animation-name:t263}@keyframes t263{0%{visibility:hidden}77.650%{visibility:visible}}.t264{animation-name:t264}@keyframes t264{0%{visibility:hidden}77.765%{visibility:visible}}.t265{animation-name:t265}@keyframes t265{0%{visibility:hidden}77.998%{visibility:visible}}.t266{animation-name:t266}@keyframes t266{0%{visibility:hidden}78.114%{visibility:visible}}.t267{animation-name:t267}@keyframes t267{0%{visibility:hidden}78.231%{visibility:visible}}.t268{animation-name:t268}@keyframes t268{0%{visibility:hidden}78.347%{visibility:visible}}.t269{animation-name:t269}@keyframes t269{0%{visibility:hidden}78.464%{visibility:visible}}.t270{animation-name:t270}@keyframes t270{0%{visibility:hidden}78.580%{visibility:visible}}.t271{animation-name:t271}@keyframes t271{0%{visibility:hidden}78.696%{visibility:visible}}.t272{animation-name:t272}@keyframes t272{0%{visibility:hidden}78.811%{visibility:visible}}.t273{animation-name:t273}@keyframes t273{0%{visibility:hidden}78.928%{visibility:visible}}.t274{animation-name:t274}@keyframes t274{0%{visibility:hidden}79.046%{visibility:visible}}.t275{animation-name:t275}@keyframes t275{0%{visibility:hidden}79.164%{visibility:visible}}.t276{animation-name:t276}@keyframes t276{0%{visibility:hidden}79.281%{visibility:visible}}.t277{animation-name:t277}@keyframes t277{0%{visibility:hidden}79.398%{visibility:visible}}.t278{animation-name:t278}@keyframes t278{0%{visibility:hidden}79.515%{visibility:visible}}.t279{animation-name:t279}@keyframes t279{0%{visibility:hidden}79.632%{visibility:visible}}.t280{animation-name:t280}@keyframes t280{0%{visibility:hidden}82.251%{visibility:visible}}.t281{animation-name:t281}@keyframes t281{0%{visibility:hidden}83.809%{visibility:visible}}.w0{animation-name:w0}@keyframes w0{0%{visibility:hidden}26.613%{visibility:visible}29.986%{visibility:hidden}}.w1{animation-name:w1}@keyframes w1{0%{visibility:hidden}41.030%{visibility:visible}44.403%{visibility:hidden}}.w2{animation-name:w2}@keyframes w2{0%{visibility:hidden}45.796%{visibility:visible}49.169%{visibility:hidden}}.w3{animation-name:w3}@keyframes w3{0%{visibility:hidden}49.843%{visibility:visible}53.216%{visibility:hidden}}@media (prefers-reduced-motion:reduce){.a{animation:none}}</style>
+<rect x="0.5" y="0.5" width="871" height="599" rx="10" fill="#0d1117" stroke="#59636e"/>
+<circle cx="20" cy="18" r="6" fill="#ff7b72"/><circle cx="40" cy="18" r="6" fill="#e3b341"/><circle cx="60" cy="18" r="6" fill="#56d364"/>
+<g class="a w0" visibility="hidden"><text class="c33 b" x="856" y="23" text-anchor="end">2 s wait shortened to 1.5 s</text></g>
+<g class="a w1" visibility="hidden"><text class="c33 b" x="856" y="23" text-anchor="end">10 s wait shortened to 1.5 s</text></g>
+<g class="a w2" visibility="hidden"><text class="c33 b" x="856" y="23" text-anchor="end">10 s wait shortened to 1.5 s</text></g>
+<g class="a w3" visibility="hidden"><text class="c33 b" x="856" y="23" text-anchor="end">10 s wait shortened to 1.5 s</text></g>
+<svg x="16" y="44" width="840" height="540"><g class="a tape" transform="translate(0 -5282)">
+<g class="a t0"><text class="c32 b" x="0.0" y="14" textLength="8.4">$</text></g>
+<g class="a t1"><text x="16.8" y="14" textLength="8.4">g</text></g>
+<g class="a t2"><text x="25.2" y="14" textLength="8.4">r</text></g>
+<g class="a t3"><text x="33.6" y="14" textLength="8.4">o</text></g>
+<g class="a t4"><text x="42.0" y="14" textLength="8.4">u</text></g>
+<g class="a t5"><text x="50.4" y="14" textLength="8.4">n</text></g>
+<g class="a t6"><text x="58.8" y="14" textLength="8.4">d</text></g>
+<g class="a t7"><text x="67.2" y="14" textLength="8.4">f</text></g>
+<g class="a t8"><text x="75.6" y="14" textLength="8.4">o</text></g>
+<g class="a t9"><text x="84.0" y="14" textLength="8.4">g</text></g>
+<g class="a t10"><text x="100.8" y="14" textLength="8.4">s</text></g>
+<g class="a t11"><text x="109.2" y="14" textLength="8.4">t</text></g>
+<g class="a t12"><text x="117.6" y="14" textLength="8.4">a</text></g>
+<g class="a t13"><text x="126.0" y="14" textLength="8.4">r</text></g>
+<g class="a t14"><text x="134.4" y="14" textLength="8.4">t</text></g>
+<g class="a t15"><text x="151.2" y="14" textLength="8.4">-</text></g>
+<g class="a t16"><text x="159.6" y="14" textLength="8.4">-</text></g>
+<g class="a t17"><text x="168.0" y="14" textLength="8.4">d</text></g>
+<g class="a t18"><text x="176.4" y="14" textLength="8.4">e</text></g>
+<g class="a t19"><text x="184.8" y="14" textLength="8.4">t</text></g>
+<g class="a t20"><text x="193.2" y="14" textLength="8.4">a</text></g>
+<g class="a t21"><text x="201.6" y="14" textLength="8.4">c</text></g>
+<g class="a t22"><text x="210.0" y="14" textLength="8.4">h</text></g>
+<g class="a t23"><text x="226.8" y="14" textLength="8.4">-</text></g>
+<g class="a t24"><text x="235.2" y="14" textLength="8.4">-</text></g>
+<g class="a t25"><text x="243.6" y="14" textLength="8.4">s</text></g>
+<g class="a t26"><text x="252.0" y="14" textLength="8.4">e</text></g>
+<g class="a t27"><text x="260.4" y="14" textLength="8.4">r</text></g>
+<g class="a t28"><text x="268.8" y="14" textLength="8.4">v</text></g>
+<g class="a t29"><text x="277.2" y="14" textLength="8.4">i</text></g>
+<g class="a t30"><text x="285.6" y="14" textLength="8.4">c</text></g>
+<g class="a t31"><text x="294.0" y="14" textLength="8.4">e</text></g>
+<g class="a t32"><text x="302.4" y="14" textLength="8.4">s</text></g>
+<g class="a t33"><text x="319.2" y="14" textLength="8.4">g</text></g>
+<g class="a t34"><text x="327.6" y="14" textLength="8.4">c</text></g>
+<g class="a t35"><text x="336.0" y="14" textLength="8.4">s</text></g>
+<g class="a t36"><text x="344.4" y="14" textLength="8.4">,</text></g>
+<g class="a t37"><text x="352.8" y="14" textLength="8.4">s</text></g>
+<g class="a t38"><text x="361.2" y="14" textLength="8.4">q</text></g>
+<g class="a t39"><text x="369.6" y="14" textLength="8.4">l</text></g>
+<g class="a t40"><text x="378.0" y="14" textLength="8.4">,</text></g>
+<g class="a t41"><text x="386.4" y="14" textLength="8.4">g</text></g>
+<g class="a t42"><text x="394.8" y="14" textLength="8.4">k</text></g>
+<g class="a t43"><text x="403.2" y="14" textLength="8.4">e</text></g>
+<g class="a t44"><text x="0.0" y="33" textLength="705.6">groundfog instance &#34;default&#34; ready (pid 1305919, API gateway http://127.0.0.1:44125)</text><text class="c32 b" x="0.0" y="52" textLength="8.4">$</text></g>
+<g class="a t45"><text x="16.8" y="52" textLength="8.4">g</text></g>
+<g class="a t46"><text x="25.2" y="52" textLength="8.4">r</text></g>
+<g class="a t47"><text x="33.6" y="52" textLength="8.4">o</text></g>
+<g class="a t48"><text x="42.0" y="52" textLength="8.4">u</text></g>
+<g class="a t49"><text x="50.4" y="52" textLength="8.4">n</text></g>
+<g class="a t50"><text x="58.8" y="52" textLength="8.4">d</text></g>
+<g class="a t51"><text x="67.2" y="52" textLength="8.4">f</text></g>
+<g class="a t52"><text x="75.6" y="52" textLength="8.4">o</text></g>
+<g class="a t53"><text x="84.0" y="52" textLength="8.4">g</text></g>
+<g class="a t54"><text x="100.8" y="52" textLength="8.4">t</text></g>
+<g class="a t55"><text x="109.2" y="52" textLength="8.4">o</text></g>
+<g class="a t56"><text x="117.6" y="52" textLength="8.4">f</text></g>
+<g class="a t57"><text x="126.0" y="52" textLength="8.4">u</text></g>
+<g class="a t58"><text x="134.4" y="52" textLength="8.4">-</text></g>
+<g class="a t59"><text x="142.8" y="52" textLength="8.4">p</text></g>
+<g class="a t60"><text x="151.2" y="52" textLength="8.4">r</text></g>
+<g class="a t61"><text x="159.6" y="52" textLength="8.4">o</text></g>
+<g class="a t62"><text x="168.0" y="52" textLength="8.4">v</text></g>
+<g class="a t63"><text x="176.4" y="52" textLength="8.4">i</text></g>
+<g class="a t64"><text x="184.8" y="52" textLength="8.4">d</text></g>
+<g class="a t65"><text x="193.2" y="52" textLength="8.4">e</text></g>
+<g class="a t66"><text x="201.6" y="52" textLength="8.4">r</text></g>
+<g class="a t67"><text x="218.4" y="52" textLength="8.4">-</text></g>
+<g class="a t68"><text x="226.8" y="52" textLength="8.4">-</text></g>
+<g class="a t69"><text x="235.2" y="52" textLength="8.4">p</text></g>
+<g class="a t70"><text x="243.6" y="52" textLength="8.4">r</text></g>
+<g class="a t71"><text x="252.0" y="52" textLength="8.4">o</text></g>
+<g class="a t72"><text x="260.4" y="52" textLength="8.4">j</text></g>
+<g class="a t73"><text x="268.8" y="52" textLength="8.4">e</text></g>
+<g class="a t74"><text x="277.2" y="52" textLength="8.4">c</text></g>
+<g class="a t75"><text x="285.6" y="52" textLength="8.4">t</text></g>
+<g class="a t76"><text x="302.4" y="52" textLength="8.4">d</text></g>
+<g class="a t77"><text x="310.8" y="52" textLength="8.4">e</text></g>
+<g class="a t78"><text x="319.2" y="52" textLength="8.4">m</text></g>
+<g class="a t79"><text x="327.6" y="52" textLength="8.4">o</text></g>
+<g class="a t80"><text x="336.0" y="52" textLength="8.4">-</text></g>
+<g class="a t81"><text x="344.4" y="52" textLength="8.4">p</text></g>
+<g class="a t82"><text x="352.8" y="52" textLength="8.4">r</text></g>
+<g class="a t83"><text x="361.2" y="52" textLength="8.4">o</text></g>
+<g class="a t84"><text x="369.6" y="52" textLength="8.4">j</text></g>
+<g class="a t85"><text x="378.0" y="52" textLength="8.4">e</text></g>
+<g class="a t86"><text x="386.4" y="52" textLength="8.4">c</text></g>
+<g class="a t87"><text x="394.8" y="52" textLength="8.4">t</text></g>
+<g class="a t88"><text x="411.6" y="52" textLength="8.4">&gt;</text></g>
+<g class="a t89"><text x="428.4" y="52" textLength="8.4">p</text></g>
+<g class="a t90"><text x="436.8" y="52" textLength="8.4">r</text></g>
+<g class="a t91"><text x="445.2" y="52" textLength="8.4">o</text></g>
+<g class="a t92"><text x="453.6" y="52" textLength="8.4">v</text></g>
+<g class="a t93"><text x="462.0" y="52" textLength="8.4">i</text></g>
+<g class="a t94"><text x="470.4" y="52" textLength="8.4">d</text></g>
+<g class="a t95"><text x="478.8" y="52" textLength="8.4">e</text></g>
+<g class="a t96"><text x="487.2" y="52" textLength="8.4">r</text></g>
+<g class="a t97"><text x="495.6" y="52" textLength="8.4">_</text></g>
+<g class="a t98"><text x="504.0" y="52" textLength="8.4">o</text></g>
+<g class="a t99"><text x="512.4" y="52" textLength="8.4">v</text></g>
+<g class="a t100"><text x="520.8" y="52" textLength="8.4">e</text></g>
+<g class="a t101"><text x="529.2" y="52" textLength="8.4">r</text></g>
+<g class="a t102"><text x="537.6" y="52" textLength="8.4">r</text></g>
+<g class="a t103"><text x="546.0" y="52" textLength="8.4">i</text></g>
+<g class="a t104"><text x="554.4" y="52" textLength="8.4">d</text></g>
+<g class="a t105"><text x="562.8" y="52" textLength="8.4">e</text></g>
+<g class="a t106"><text x="571.2" y="52" textLength="8.4">.</text></g>
+<g class="a t107"><text x="579.6" y="52" textLength="8.4">t</text></g>
+<g class="a t108"><text x="588.0" y="52" textLength="8.4">f</text></g>
+<g class="a t109"><text class="c32 b" x="0.0" y="71" textLength="8.4">$</text></g>
+<g class="a t110"><text x="16.8" y="71" textLength="8.4">t</text></g>
+<g class="a t111"><text x="25.2" y="71" textLength="8.4">o</text></g>
+<g class="a t112"><text x="33.6" y="71" textLength="8.4">f</text></g>
+<g class="a t113"><text x="42.0" y="71" textLength="8.4">u</text></g>
+<g class="a t114"><text x="58.8" y="71" textLength="8.4">i</text></g>
+<g class="a t115"><text x="67.2" y="71" textLength="8.4">n</text></g>
+<g class="a t116"><text x="75.6" y="71" textLength="8.4">i</text></g>
+<g class="a t117"><text x="84.0" y="71" textLength="8.4">t</text></g>
+<g class="a t118"><text class="b" x="0.0" y="109" textLength="226.8">Initializing the backend...</text><text class="b" x="0.0" y="147" textLength="268.8">Initializing provider plugins...</text><text x="0.0" y="166" textLength="470.4">- Finding hashicorp/google versions matching &#34;~&gt; 8.0&#34;...</text></g>
+<g class="a t119"><text x="0.0" y="185" textLength="336.0">- Installing hashicorp/google v8.12.0...</text></g>
+<g class="a t120"><text x="0.0" y="204" textLength="436.8">- Installed hashicorp/google v8.12.0 (signed, key ID</text><text class="b" x="445.2" y="204" textLength="134.4">0C0AF313E5FD9F80</text><text x="579.6" y="204" textLength="8.4">)</text><text x="0.0" y="242" textLength="344.4">Providers are signed by their developers.</text><text x="0.0" y="261" textLength="655.2">If you&#39;d like to know more about provider signing, you can read about it here:</text><text x="0.0" y="280" textLength="386.4">https://opentofu.org/docs/cli/plugins/signing/</text><text x="0.0" y="318" textLength="268.8">OpenTofu has created a lock file</text><text class="b" x="277.2" y="318" textLength="159.6">.terraform.lock.hcl</text><text x="445.2" y="318" textLength="184.8">to record the provider</text><text x="0.0" y="337" textLength="655.2">selections it made above. Include this file in your version control repository</text><text x="0.0" y="356" textLength="621.6">so that OpenTofu can guarantee to make the same selections by default when</text><text x="0.0" y="375" textLength="285.6">you run &#34;tofu init&#34; in the future.</text><text class="c32 b" x="0.0" y="413" textLength="361.2">OpenTofu has been successfully initialized!</text><text class="c32" x="0.0" y="451" textLength="596.4">You may now begin working with OpenTofu. Try running &#34;tofu plan&#34; to see</text><text class="c32" x="0.0" y="470" textLength="638.4">any changes that are required for your infrastructure. All OpenTofu commands</text><text class="c32" x="0.0" y="489" textLength="134.4">should now work.</text><text class="c32" x="0.0" y="527" textLength="604.8">If you ever set or change modules or backend configuration for OpenTofu,</text><text class="c32" x="0.0" y="546" textLength="663.6">rerun this command to reinitialize your working directory. If you forget, other</text><text class="c32" x="0.0" y="565" textLength="512.4">commands will detect it and remind you to do so if necessary.</text><text class="c32 b" x="0.0" y="584" textLength="8.4">$</text></g>
+<g class="a t121"><text x="16.8" y="584" textLength="8.4">t</text></g>
+<g class="a t122"><text x="25.2" y="584" textLength="8.4">o</text></g>
+<g class="a t123"><text x="33.6" y="584" textLength="8.4">f</text></g>
+<g class="a t124"><text x="42.0" y="584" textLength="8.4">u</text></g>
+<g class="a t125"><text x="58.8" y="584" textLength="8.4">a</text></g>
+<g class="a t126"><text x="67.2" y="584" textLength="8.4">p</text></g>
+<g class="a t127"><text x="75.6" y="584" textLength="8.4">p</text></g>
+<g class="a t128"><text x="84.0" y="584" textLength="8.4">l</text></g>
+<g class="a t129"><text x="92.4" y="584" textLength="8.4">y</text></g>
+<g class="a t130"><text x="109.2" y="584" textLength="8.4">-</text></g>
+<g class="a t131"><text x="117.6" y="584" textLength="8.4">a</text></g>
+<g class="a t132"><text x="126.0" y="584" textLength="8.4">u</text></g>
+<g class="a t133"><text x="134.4" y="584" textLength="8.4">t</text></g>
+<g class="a t134"><text x="142.8" y="584" textLength="8.4">o</text></g>
+<g class="a t135"><text x="151.2" y="584" textLength="8.4">-</text></g>
+<g class="a t136"><text x="159.6" y="584" textLength="8.4">a</text></g>
+<g class="a t137"><text x="168.0" y="584" textLength="8.4">p</text></g>
+<g class="a t138"><text x="176.4" y="584" textLength="8.4">p</text></g>
+<g class="a t139"><text x="184.8" y="584" textLength="8.4">r</text></g>
+<g class="a t140"><text x="193.2" y="584" textLength="8.4">o</text></g>
+<g class="a t141"><text x="201.6" y="584" textLength="8.4">v</text></g>
+<g class="a t142"><text x="210.0" y="584" textLength="8.4">e</text></g>
+<g class="a t143"><text class="c32" x="84.0" y="4764" textLength="8.4">+</text><text x="100.8" y="4764" textLength="310.8">&#34;goog-terraform-provisioned&#34; = &#34;true&#34;</text><text x="67.2" y="4783" textLength="8.4">}</text><text class="c32" x="50.4" y="4802" textLength="8.4">+</text><text x="67.2" y="4802" textLength="294.0">force_destroy               = false</text><text class="c32" x="50.4" y="4821" textLength="8.4">+</text><text x="67.2" y="4821" textLength="411.6">id                          = (known after apply)</text><text class="c32" x="50.4" y="4840" textLength="8.4">+</text><text x="67.2" y="4840" textLength="285.6">location                    = &#34;US&#34;</text><text class="c32" x="50.4" y="4859" textLength="8.4">+</text><text x="67.2" y="4859" textLength="361.2">name                        = &#34;demo-assets&#34;</text><text class="c32" x="50.4" y="4878" textLength="8.4">+</text><text x="67.2" y="4878" textLength="411.6">project                     = (known after apply)</text><text class="c32" x="50.4" y="4897" textLength="8.4">+</text><text x="67.2" y="4897" textLength="411.6">project_number              = (known after apply)</text><text class="c32" x="50.4" y="4916" textLength="8.4">+</text><text x="67.2" y="4916" textLength="411.6">public_access_prevention    = (known after apply)</text><text class="c32" x="50.4" y="4935" textLength="8.4">+</text><text x="67.2" y="4935" textLength="411.6">rpo                         = (known after apply)</text><text class="c32" x="50.4" y="4954" textLength="8.4">+</text><text x="67.2" y="4954" textLength="411.6">self_link                   = (known after apply)</text><text class="c32" x="50.4" y="4973" textLength="8.4">+</text><text x="67.2" y="4973" textLength="336.0">storage_class               = &#34;STANDARD&#34;</text><text class="c32" x="50.4" y="4992" textLength="8.4">+</text><text x="67.2" y="4992" textLength="260.4">terraform_labels            = {</text><text class="c32" x="84.0" y="5011" textLength="8.4">+</text><text x="100.8" y="5011" textLength="310.8">&#34;goog-terraform-provisioned&#34; = &#34;true&#34;</text><text x="67.2" y="5030" textLength="8.4">}</text><text class="c32" x="50.4" y="5049" textLength="8.4">+</text><text x="67.2" y="5049" textLength="411.6">time_created                = (known after apply)</text><text class="c32" x="50.4" y="5068" textLength="8.4">+</text><text x="67.2" y="5068" textLength="411.6">uniform_bucket_level_access = (known after apply)</text><text class="c32" x="50.4" y="5087" textLength="8.4">+</text><text x="67.2" y="5087" textLength="411.6">updated                     = (known after apply)</text><text class="c32" x="50.4" y="5106" textLength="8.4">+</text><text x="67.2" y="5106" textLength="411.6">url                         = (known after apply)</text><text class="c32" x="50.4" y="5144" textLength="8.4">+</text><text x="67.2" y="5144" textLength="319.2">soft_delete_policy (known after apply)</text><text class="c32" x="50.4" y="5182" textLength="8.4">+</text><text x="67.2" y="5182" textLength="252.0">versioning (known after apply)</text><text class="c32" x="50.4" y="5220" textLength="8.4">+</text><text x="67.2" y="5220" textLength="226.8">website (known after apply)</text><text x="33.6" y="5239" textLength="8.4">}</text><text class="b" x="0.0" y="5277" textLength="42.0">Plan:</text><text x="50.4" y="5277" textLength="302.4">4 to add, 0 to change, 0 to destroy.</text></g>
+<g class="a t144"><text class="b" x="0.0" y="5296" textLength="344.4">google_storage_bucket.assets: Creating...</text><text class="b" x="0.0" y="5315" textLength="369.6">google_sql_database_instance.db: Creating...</text><text class="b" x="0.0" y="5334" textLength="613.2">google_storage_bucket.assets: Creation complete after 0s [id=demo-assets]</text></g>
+<g class="a t145"><text class="b" x="0.0" y="5353" textLength="352.8">google_container_cluster.apps: Creating...</text></g>
+<g class="a t146"><text class="b" x="0.0" y="5372" textLength="537.6">google_sql_database_instance.db: Still creating... [10s elapsed]</text><text class="b" x="0.0" y="5391" textLength="613.2">google_sql_database_instance.db: Creation complete after 10s [id=demo-db]</text><text class="b" x="0.0" y="5410" textLength="310.8">google_sql_database.shop: Creating...</text><text class="b" x="0.0" y="5429" textLength="520.8">google_container_cluster.apps: Still creating... [10s elapsed]</text></g>
+<g class="a t147"><text class="b" x="0.0" y="5448" textLength="840.0">google_sql_database.shop: Creation complete after 0s [id=projects/demo-project/instances/demo-db/dat</text><text class="b" x="0.0" y="5467" textLength="100.8">abases/shop]</text></g>
+<g class="a t148"><text class="b" x="0.0" y="5486" textLength="520.8">google_container_cluster.apps: Still creating... [20s elapsed]</text></g>
+<g class="a t149"><text class="b" x="0.0" y="5505" textLength="520.8">google_container_cluster.apps: Still creating... [30s elapsed]</text></g>
+<g class="a t150"><text class="b" x="0.0" y="5524" textLength="840.0">google_container_cluster.apps: Creation complete after 30s [id=projects/demo-project/locations/us-ce</text><text class="b" x="0.0" y="5543" textLength="235.2">ntral1-a/clusters/demo-apps]</text><text class="c32 b" x="0.0" y="5581" textLength="495.6">Apply complete! Resources: 4 added, 0 changed, 0 destroyed.</text><text class="c32 b" x="0.0" y="5600" textLength="8.4">$</text></g>
+<g class="a t151"><text x="16.8" y="5600" textLength="8.4">e</text></g>
+<g class="a t152"><text x="25.2" y="5600" textLength="8.4">v</text></g>
+<g class="a t153"><text x="33.6" y="5600" textLength="8.4">a</text></g>
+<g class="a t154"><text x="42.0" y="5600" textLength="8.4">l</text></g>
+<g class="a t155"><text x="58.8" y="5600" textLength="8.4">&#34;</text></g>
+<g class="a t156"><text x="67.2" y="5600" textLength="8.4">$</text></g>
+<g class="a t157"><text x="75.6" y="5600" textLength="8.4">(</text></g>
+<g class="a t158"><text x="84.0" y="5600" textLength="8.4">g</text></g>
+<g class="a t159"><text x="92.4" y="5600" textLength="8.4">r</text></g>
+<g class="a t160"><text x="100.8" y="5600" textLength="8.4">o</text></g>
+<g class="a t161"><text x="109.2" y="5600" textLength="8.4">u</text></g>
+<g class="a t162"><text x="117.6" y="5600" textLength="8.4">n</text></g>
+<g class="a t163"><text x="126.0" y="5600" textLength="8.4">d</text></g>
+<g class="a t164"><text x="134.4" y="5600" textLength="8.4">f</text></g>
+<g class="a t165"><text x="142.8" y="5600" textLength="8.4">o</text></g>
+<g class="a t166"><text x="151.2" y="5600" textLength="8.4">g</text></g>
+<g class="a t167"><text x="168.0" y="5600" textLength="8.4">e</text></g>
+<g class="a t168"><text x="176.4" y="5600" textLength="8.4">n</text></g>
+<g class="a t169"><text x="184.8" y="5600" textLength="8.4">v</text></g>
+<g class="a t170"><text x="193.2" y="5600" textLength="8.4">)</text></g>
+<g class="a t171"><text x="201.6" y="5600" textLength="8.4">&#34;</text></g>
+<g class="a t172"><text class="c32 b" x="0.0" y="5619" textLength="8.4">$</text></g>
+<g class="a t173"><text x="16.8" y="5619" textLength="8.4">k</text></g>
+<g class="a t174"><text x="25.2" y="5619" textLength="8.4">u</text></g>
+<g class="a t175"><text x="33.6" y="5619" textLength="8.4">b</text></g>
+<g class="a t176"><text x="42.0" y="5619" textLength="8.4">e</text></g>
+<g class="a t177"><text x="50.4" y="5619" textLength="8.4">c</text></g>
+<g class="a t178"><text x="58.8" y="5619" textLength="8.4">t</text></g>
+<g class="a t179"><text x="67.2" y="5619" textLength="8.4">l</text></g>
+<g class="a t180"><text x="84.0" y="5619" textLength="8.4">g</text></g>
+<g class="a t181"><text x="92.4" y="5619" textLength="8.4">e</text></g>
+<g class="a t182"><text x="100.8" y="5619" textLength="8.4">t</text></g>
+<g class="a t183"><text x="117.6" y="5619" textLength="8.4">n</text></g>
+<g class="a t184"><text x="126.0" y="5619" textLength="8.4">o</text></g>
+<g class="a t185"><text x="134.4" y="5619" textLength="8.4">d</text></g>
+<g class="a t186"><text x="142.8" y="5619" textLength="8.4">e</text></g>
+<g class="a t187"><text x="151.2" y="5619" textLength="8.4">s</text></g>
+<g class="a t188"><text x="0.0" y="5638" textLength="621.6">NAME                                       STATUS   ROLES    AGE   VERSION</text><text x="0.0" y="5657" textLength="663.6">gke-demo-apps-default-pool-d5dac815-229a   Ready    &lt;none&gt;   14s   v1.36.4+k3s1</text><text x="0.0" y="5676" textLength="663.6">gke-demo-apps-default-pool-d5dac815-8be2   Ready    &lt;none&gt;   15s   v1.36.4+k3s1</text><text class="c32 b" x="0.0" y="5695" textLength="8.4">$</text></g>
+<g class="a t189"><text x="16.8" y="5695" textLength="8.4">p</text></g>
+<g class="a t190"><text x="25.2" y="5695" textLength="8.4">s</text></g>
+<g class="a t191"><text x="33.6" y="5695" textLength="8.4">q</text></g>
+<g class="a t192"><text x="42.0" y="5695" textLength="8.4">l</text></g>
+<g class="a t193"><text x="58.8" y="5695" textLength="8.4">&#34;</text></g>
+<g class="a t194"><text x="67.2" y="5695" textLength="8.4">p</text></g>
+<g class="a t195"><text x="75.6" y="5695" textLength="8.4">o</text></g>
+<g class="a t196"><text x="84.0" y="5695" textLength="8.4">s</text></g>
+<g class="a t197"><text x="92.4" y="5695" textLength="8.4">t</text></g>
+<g class="a t198"><text x="100.8" y="5695" textLength="8.4">g</text></g>
+<g class="a t199"><text x="109.2" y="5695" textLength="8.4">r</text></g>
+<g class="a t200"><text x="117.6" y="5695" textLength="8.4">e</text></g>
+<g class="a t201"><text x="126.0" y="5695" textLength="8.4">s</text></g>
+<g class="a t202"><text x="134.4" y="5695" textLength="8.4">q</text></g>
+<g class="a t203"><text x="142.8" y="5695" textLength="8.4">l</text></g>
+<g class="a t204"><text x="151.2" y="5695" textLength="8.4">:</text></g>
+<g class="a t205"><text x="159.6" y="5695" textLength="8.4">/</text></g>
+<g class="a t206"><text x="168.0" y="5695" textLength="8.4">/</text></g>
+<g class="a t207"><text x="176.4" y="5695" textLength="8.4">p</text></g>
+<g class="a t208"><text x="184.8" y="5695" textLength="8.4">o</text></g>
+<g class="a t209"><text x="193.2" y="5695" textLength="8.4">s</text></g>
+<g class="a t210"><text x="201.6" y="5695" textLength="8.4">t</text></g>
+<g class="a t211"><text x="210.0" y="5695" textLength="8.4">g</text></g>
+<g class="a t212"><text x="218.4" y="5695" textLength="8.4">r</text></g>
+<g class="a t213"><text x="226.8" y="5695" textLength="8.4">e</text></g>
+<g class="a t214"><text x="235.2" y="5695" textLength="8.4">s</text></g>
+<g class="a t215"><text x="243.6" y="5695" textLength="8.4">:</text></g>
+<g class="a t216"><text x="252.0" y="5695" textLength="8.4">d</text></g>
+<g class="a t217"><text x="260.4" y="5695" textLength="8.4">e</text></g>
+<g class="a t218"><text x="268.8" y="5695" textLength="8.4">m</text></g>
+<g class="a t219"><text x="277.2" y="5695" textLength="8.4">o</text></g>
+<g class="a t220"><text x="285.6" y="5695" textLength="8.4">-</text></g>
+<g class="a t221"><text x="294.0" y="5695" textLength="8.4">p</text></g>
+<g class="a t222"><text x="302.4" y="5695" textLength="8.4">a</text></g>
+<g class="a t223"><text x="310.8" y="5695" textLength="8.4">s</text></g>
+<g class="a t224"><text x="319.2" y="5695" textLength="8.4">s</text></g>
+<g class="a t225"><text x="327.6" y="5695" textLength="8.4">w</text></g>
+<g class="a t226"><text x="336.0" y="5695" textLength="8.4">o</text></g>
+<g class="a t227"><text x="344.4" y="5695" textLength="8.4">r</text></g>
+<g class="a t228"><text x="352.8" y="5695" textLength="8.4">d</text></g>
+<g class="a t229"><text x="361.2" y="5695" textLength="8.4">@</text></g>
+<g class="a t230"><text x="369.6" y="5695" textLength="8.4">$</text></g>
+<g class="a t231"><text x="378.0" y="5695" textLength="8.4">G</text></g>
+<g class="a t232"><text x="386.4" y="5695" textLength="8.4">R</text></g>
+<g class="a t233"><text x="394.8" y="5695" textLength="8.4">O</text></g>
+<g class="a t234"><text x="403.2" y="5695" textLength="8.4">U</text></g>
+<g class="a t235"><text x="411.6" y="5695" textLength="8.4">N</text></g>
+<g class="a t236"><text x="420.0" y="5695" textLength="8.4">D</text></g>
+<g class="a t237"><text x="428.4" y="5695" textLength="8.4">F</text></g>
+<g class="a t238"><text x="436.8" y="5695" textLength="8.4">O</text></g>
+<g class="a t239"><text x="445.2" y="5695" textLength="8.4">G</text></g>
+<g class="a t240"><text x="453.6" y="5695" textLength="8.4">_</text></g>
+<g class="a t241"><text x="462.0" y="5695" textLength="8.4">S</text></g>
+<g class="a t242"><text x="470.4" y="5695" textLength="8.4">Q</text></g>
+<g class="a t243"><text x="478.8" y="5695" textLength="8.4">L</text></g>
+<g class="a t244"><text x="487.2" y="5695" textLength="8.4">_</text></g>
+<g class="a t245"><text x="495.6" y="5695" textLength="8.4">D</text></g>
+<g class="a t246"><text x="504.0" y="5695" textLength="8.4">E</text></g>
+<g class="a t247"><text x="512.4" y="5695" textLength="8.4">M</text></g>
+<g class="a t248"><text x="520.8" y="5695" textLength="8.4">O</text></g>
+<g class="a t249"><text x="529.2" y="5695" textLength="8.4">_</text></g>
+<g class="a t250"><text x="537.6" y="5695" textLength="8.4">D</text></g>
+<g class="a t251"><text x="546.0" y="5695" textLength="8.4">B</text></g>
+<g class="a t252"><text x="554.4" y="5695" textLength="8.4">/</text></g>
+<g class="a t253"><text x="562.8" y="5695" textLength="8.4">s</text></g>
+<g class="a t254"><text x="571.2" y="5695" textLength="8.4">h</text></g>
+<g class="a t255"><text x="579.6" y="5695" textLength="8.4">o</text></g>
+<g class="a t256"><text x="588.0" y="5695" textLength="8.4">p</text></g>
+<g class="a t257"><text x="596.4" y="5695" textLength="8.4">&#34;</text></g>
+<g class="a t258"><text x="613.2" y="5695" textLength="8.4">-</text></g>
+<g class="a t259"><text x="621.6" y="5695" textLength="8.4">c</text></g>
+<g class="a t260"><text x="638.4" y="5695" textLength="8.4">&#34;</text></g>
+<g class="a t261"><text x="646.8" y="5695" textLength="8.4">s</text></g>
+<g class="a t262"><text x="655.2" y="5695" textLength="8.4">h</text></g>
+<g class="a t263"><text x="663.6" y="5695" textLength="8.4">o</text></g>
+<g class="a t264"><text x="672.0" y="5695" textLength="8.4">w</text></g>
+<g class="a t265"><text x="688.8" y="5695" textLength="8.4">s</text></g>
+<g class="a t266"><text x="697.2" y="5695" textLength="8.4">e</text></g>
+<g class="a t267"><text x="705.6" y="5695" textLength="8.4">r</text></g>
+<g class="a t268"><text x="714.0" y="5695" textLength="8.4">v</text></g>
+<g class="a t269"><text x="722.4" y="5695" textLength="8.4">e</text></g>
+<g class="a t270"><text x="730.8" y="5695" textLength="8.4">r</text></g>
+<g class="a t271"><text x="739.2" y="5695" textLength="8.4">_</text></g>
+<g class="a t272"><text x="747.6" y="5695" textLength="8.4">v</text></g>
+<g class="a t273"><text x="756.0" y="5695" textLength="8.4">e</text></g>
+<g class="a t274"><text x="764.4" y="5695" textLength="8.4">r</text></g>
+<g class="a t275"><text x="772.8" y="5695" textLength="8.4">s</text></g>
+<g class="a t276"><text x="781.2" y="5695" textLength="8.4">i</text></g>
+<g class="a t277"><text x="789.6" y="5695" textLength="8.4">o</text></g>
+<g class="a t278"><text x="798.0" y="5695" textLength="8.4">n</text></g>
+<g class="a t279"><text x="806.4" y="5695" textLength="8.4">&#34;</text></g>
+<g class="a t280"><text x="8.4" y="5714" textLength="117.6">server_version</text><text x="0.0" y="5733" textLength="134.4">----------------</text><text x="8.4" y="5752" textLength="33.6">18.6</text><text x="0.0" y="5771" textLength="58.8">(1 row)</text></g>
+<g class="a t281"><text class="c32 b" x="0.0" y="5809" textLength="8.4">$</text></g>
+</g></svg>
+</svg>

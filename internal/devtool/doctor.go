@@ -62,7 +62,7 @@ func runDoctor([]string) error {
 	if err != nil {
 		return err
 	}
-	const consoleRecipes = "(just console, console-e2e, notices, release, site, site-dev)"
+	const consoleRecipes = "(just console, console-e2e, demo, notices, release, site, site-dev)"
 	if have, err := output("", "node", "--version"); err != nil {
 		warn("node: not found, need >= " + needNode + " " + consoleRecipes + "; install: https://nodejs.org")
 	} else if versionAtLeast(strings.TrimPrefix(have, "v"), needNode) {
@@ -79,7 +79,7 @@ func runDoctor([]string) error {
 		warn("pnpm " + have + ": console pins " + pnpmPin + " " + consoleRecipes + "; run: corepack enable")
 	}
 
-	const dockerRecipes = "(just agent, e2e, compat, tofu)"
+	const dockerRecipes = "(just agent, demo, e2e, compat, tofu)"
 	if _, err := exec.LookPath("docker"); err != nil {
 		warn("docker: not found " + dockerRecipes + "; install Docker, Colima or Podman")
 	} else if have, err := output("", "docker", "version", "--format", "{{.Server.Version}}"); err == nil && have != "" {
@@ -99,7 +99,7 @@ func runDoctor([]string) error {
 	}
 
 	if _, err := exec.LookPath("tofu"); err != nil {
-		warn("tofu: not found (just tofu, e2e); install: https://opentofu.org/docs/intro/install/")
+		warn("tofu: not found (just tofu, demo, e2e); install: https://opentofu.org/docs/intro/install/")
 	} else {
 		ok("tofu")
 	}
@@ -115,7 +115,7 @@ func runDoctor([]string) error {
 	if len(missing) == 0 {
 		ok("gcloud, kubectl, dig, aws")
 	} else {
-		warn("just compat: missing " + strings.Join(missing, ", ") + "; install: https://cloud.google.com/sdk/docs/install (gcloud components install kubectl), dig from BIND (dnsutils, bind-utils, brew install bind), the aws CLI v2 from https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html")
+		warn("missing " + strings.Join(missing, ", ") + " (just compat; kubectl: just demo too); install: https://cloud.google.com/sdk/docs/install (gcloud components install kubectl), dig from BIND (dnsutils, bind-utils, brew install bind), the aws CLI v2 from https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html")
 	}
 
 	fmt.Println()
