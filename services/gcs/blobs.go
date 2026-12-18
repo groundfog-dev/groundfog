@@ -93,16 +93,19 @@ func (b *blobStore) remove(id string) {
 
 // link creates a new blob sharing src's content (hard link, or copy when
 // links are unsupported) and returns its ID.
-func (b *blobStore) link(src string) (string, error) {
+func (b *blobStore) link(src string) (string, error) { return b.linkFile(b.path(src)) }
+
+// linkFile is link for the file at path.
+func (b *blobStore) linkFile(path string) (string, error) {
 	id := newBlobID()
 	dst := b.path(id)
 	if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
 		return "", err
 	}
-	if err := os.Link(b.path(src), dst); err == nil {
+	if err := os.Link(path, dst); err == nil {
 		return id, nil
 	}
-	in, err := b.open(src)
+	in, err := os.Open(path)
 	if err != nil {
 		return "", err
 	}
@@ -208,8 +211,10 @@ func (w *blobWriter) abort() {
 	_ = os.Remove(w.f.Name())
 }
 
-// adoptFile moves an already-written file (a finished resumable upload) into
-// the blob directory, hashing it unless sums are supplied.
+// adoptFile makes a blob of an already-written file (a finished resumable
+// upload), hashing it unless sums are supplied. The file stays, sharing the
+// blob's data: the caller removes it once the blob's object is committed,
+// and must not write to it before then.
 func (b *blobStore) adoptFile(path string, sums *blobInfo) (*blobInfo, error) {
 	f, err := os.OpenFile(path, os.O_RDWR, 0)
 	if err != nil {
@@ -237,12 +242,8 @@ func (b *blobStore) adoptFile(path string, sums *blobInfo) (*blobInfo, error) {
 		return nil, err
 	}
 	f.Close()
-	id := newBlobID()
-	dst := b.path(id)
-	if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
-		return nil, err
-	}
-	if err := os.Rename(path, dst); err != nil {
+	id, err := b.linkFile(path)
+	if err != nil {
 		return nil, fmt.Errorf("adopt upload: %w", err)
 	}
 	out := *info

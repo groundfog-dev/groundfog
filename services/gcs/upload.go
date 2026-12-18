@@ -60,6 +60,25 @@ type session struct {
 	valid bool
 }
 
+// uploadStep is a point in a resumable upload's requests at which a test
+// can act.
+type uploadStep int
+
+const (
+	// uploadLocking: a request found its session and is about to lock it.
+	uploadLocking uploadStep = iota
+	// uploadAdopted: the data is in the blob store, the object not committed.
+	uploadAdopted
+	// uploadCommitted: the object is committed, the upload not cleaned up.
+	uploadCommitted
+)
+
+func (s *Service) uploadStep(step uploadStep) {
+	if s.atUploadStep != nil {
+		s.atUploadStep(step)
+	}
+}
+
 func (s *Service) session(id string, fresh bool) *session {
 	s.sessMu.Lock()
 	defer s.sessMu.Unlock()
@@ -426,6 +445,7 @@ func (s *Service) loadUpload(id string) (*uploadRec, error) {
 // a status query ("bytes */*") or the final request.
 func (s *Service) uploadChunk(w http.ResponseWriter, r *http.Request, id string) {
 	sess := s.session(id, false)
+	s.uploadStep(uploadLocking)
 	sess.mu.Lock()
 	defer sess.mu.Unlock()
 	rec, err := s.loadUpload(id)
@@ -539,7 +559,13 @@ func resumeIncomplete(w http.ResponseWriter, r *http.Request, size int64) {
 	w.WriteHeader(http.StatusPermanentRedirect)
 }
 
-// finishUpload commits a completed resumable upload.
+// finishUpload commits a completed resumable upload. The caller holds
+// sess.mu. Until the object and the session's result are committed
+// together, the session keeps its data file, so a State snapshot or a
+// SIGKILL at any point leaves an upload that can be finished or one that
+// is (NFR-REL-001). The session stays in s.sessions as long, so that a
+// concurrent request waits instead of appending to the file, which shares
+// the object's data by then.
 func (s *Service) finishUpload(w http.ResponseWriter, r *http.Request, rec *uploadRec, sess *session, size int64) {
 	var sums *blobInfo
 	if sess.valid && sess.n == size {
@@ -550,25 +576,40 @@ func (s *Service) finishUpload(w http.ResponseWriter, r *http.Request, rec *uplo
 		apierr.Write(w, err)
 		return
 	}
-	s.sessMu.Lock()
-	delete(s.sessions, rec.ID)
-	s.sessMu.Unlock()
 	if err := validateHashes(rec.Meta, r.Header.Get("X-Goog-Hash"), info); err != nil {
 		s.blobs.remove(info.ID)
-		_ = s.env.Store.Update(func(tx store.Tx) error { return tx.Delete(nsUploads, rec.ID) })
+		s.discardUpload(rec.ID)
 		apierr.Write(w, err)
 		return
 	}
 	meta := *rec.Meta
-	obj, bkt, err := s.commitObject(r.Context(), &writeReq{bucket: rec.Bucket, meta: &meta, blob: info, conds: rec.Conds, base: rec.Base, predefinedACL: rec.PredefinedACL, overwriteAuthorized: true})
+	s.uploadStep(uploadAdopted)
+	obj, bkt, err := s.commitObject(r.Context(), &writeReq{
+		bucket: rec.Bucket, meta: &meta, blob: info, conds: rec.Conds, base: rec.Base, predefinedACL: rec.PredefinedACL, overwriteAuthorized: true,
+		committing: func(tx store.Tx, obj *objectRec) error {
+			done := *rec
+			done.Result = obj.Object
+			return store.PutJSON(tx, nsUploads, rec.ID, &done)
+		},
+	})
 	if err != nil {
-		_ = s.env.Store.Update(func(tx store.Tx) error { return tx.Delete(nsUploads, rec.ID) })
+		s.discardUpload(rec.ID)
 		apierr.Write(w, err)
 		return
 	}
-	rec.Result = obj.Object
-	_ = s.env.Store.Update(func(tx store.Tx) error { return store.PutJSON(tx, nsUploads, rec.ID, rec) })
+	s.uploadStep(uploadCommitted)
+	s.dropSession(rec.ID)
 	writeJSON(w, http.StatusOK, renderObject(obj, bkt, baseURL(r), fullProjection(r, len(meta.Acl) > 0)))
+}
+
+// discardUpload deletes an upload that failed to finish: its record first,
+// so that no record is left without its data file.
+func (s *Service) discardUpload(id string) {
+	if err := s.env.Store.Update(func(tx store.Tx) error { return tx.Delete(nsUploads, id) }); err != nil {
+		s.log.Warn("resumable upload not deleted", "upload", id, "err", err)
+		return
+	}
+	s.dropSession(id)
 }
 
 // cancelUpload deletes a resumable session; GCS answers 499.

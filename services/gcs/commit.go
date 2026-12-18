@@ -103,6 +103,9 @@ type writeReq struct {
 	base string
 	// extra lets compose delete its sources in the same transaction.
 	extra func(tx store.Tx, bkt *bucketRec, now time.Time) ([]event, []string, error)
+	// committing, when set, is called with the new object at the end of the
+	// commit transaction, to store what must change with it.
+	committing func(tx store.Tx, rec *objectRec) error
 	// overwriteAuthorized says storage.objects.delete was already checked
 	// for any overwrite: a resumable upload checks it when its session
 	// starts, and its final chunk may carry no credential.
@@ -243,7 +246,13 @@ func (s *Service) commitObjectKeepBlob(ctx context.Context, wr *writeReq) (*obje
 		}
 		events = append(events, fin)
 		out = rec
-		return store.PutJSON(tx, nsObjects, objKey(wr.bucket, obj.Name), rec)
+		if err := store.PutJSON(tx, nsObjects, objKey(wr.bucket, obj.Name), rec); err != nil {
+			return err
+		}
+		if wr.committing != nil {
+			return wr.committing(tx, rec)
+		}
+		return nil
 	}
 	err := s.env.Store.Update(commit)
 	if errors.Is(err, errCheckOverwrite) {

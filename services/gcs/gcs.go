@@ -49,6 +49,9 @@ type Service struct {
 	// afterOverwriteLookup, when set by a test, runs between commitObject's
 	// overwrite lookup and its write transaction.
 	afterOverwriteLookup func()
+	// atUploadStep, when set by a test, runs at each uploadStep of a
+	// resumable upload's requests.
+	atUploadStep func(uploadStep)
 }
 
 // New returns the service.
