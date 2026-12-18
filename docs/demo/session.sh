@@ -2,7 +2,7 @@
 # The session in the README's recording. `just demo` runs it in a terminal
 # that util-linux script records (internal/devtool/demo.go), in a directory
 # that holds only main.tf. It types each command, then runs it: everything
-# shown below a prompt is what the command printed.
+# shown below a prompt is what the command printed, and nothing is added.
 #
 # What the recording doesn't show: the Instance is Ephemeral and on free
 # ports, so it runs beside the maintainer's own; groundfog's stderr, notes

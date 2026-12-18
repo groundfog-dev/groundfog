@@ -42,7 +42,8 @@ just doctor   # checks the tools, and names the recipes each missing one blocks
 just build    # builds bin/groundfog
 ```
 
-The recipes run on macOS, Linux and Windows, from any shell. [Development](#development) has
+The recipes run on macOS, Linux and Windows, from any shell, except `just demo`, which needs Linux.
+[Development](#development) has
 more on each one.
 
 [CONTEXT.md](CONTEXT.md) is the project's glossary. You don't need to read it first, but look up a

@@ -115,7 +115,7 @@ func runDoctor([]string) error {
 	if len(missing) == 0 {
 		ok("gcloud, kubectl, dig, aws")
 	} else {
-		warn("just compat: missing " + strings.Join(missing, ", ") + "; install: https://cloud.google.com/sdk/docs/install (gcloud components install kubectl), dig from BIND (dnsutils, bind-utils, brew install bind), the aws CLI v2 from https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html")
+		warn("missing " + strings.Join(missing, ", ") + " (just compat; kubectl: just demo too); install: https://cloud.google.com/sdk/docs/install (gcloud components install kubectl), dig from BIND (dnsutils, bind-utils, brew install bind), the aws CLI v2 from https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html")
 	}
 
 	fmt.Println()

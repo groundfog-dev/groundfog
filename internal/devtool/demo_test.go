@@ -172,3 +172,23 @@ func TestREADMEDemo(t *testing.T) {
 		t.Errorf("the recording plays for %s s, want under 60", m[1])
 	}
 }
+
+var markTimes = regexp.MustCompile(`@keyframes w\d+\{0%\{visibility:hidden\}([\d.]+)%\{visibility:visible\}([\d.]+)%`)
+
+// Two waits in a row are two marks: the first goes before the second shows.
+func TestDemoSVGSeparatesTheMarksOfConsecutiveWaits(t *testing.T) {
+	log, timing := recording(0.5, "a\r\n", 10.0, "b\r\n", 10.0, "c\r\n")
+	svg, err := demoSVG(log, timing)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := markTimes.FindAllStringSubmatch(svg, -1)
+	if len(m) != 2 {
+		t.Fatalf("%d marks, want 2", len(m))
+	}
+	end, _ := strconv.ParseFloat(m[0][2], 64)
+	next, _ := strconv.ParseFloat(m[1][1], 64)
+	if end >= next {
+		t.Errorf("the first mark goes at %v%%, the second shows at %v%%", end, next)
+	}
+}

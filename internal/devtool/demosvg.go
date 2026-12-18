@@ -28,6 +28,7 @@ const (
 	// A wait over demoMaxWait plays in demoShortWait, and is marked.
 	demoMaxWait   = 2 * time.Second
 	demoShortWait = 1500 * time.Millisecond
+	demoMarkGap   = 250 * time.Millisecond // keeps the marks of consecutive waits apart
 )
 
 // demoStyle is the SGR state of a piece of text. fg is the SGR code, 0 for
@@ -318,7 +319,7 @@ func drawDemo(runs []demoRun, waits []demoWait, total time.Duration) string {
 	var marks strings.Builder
 	for i, w := range waits {
 		fmt.Fprintf(&css, ".w%d{animation-name:w%d}@keyframes w%d{0%%{visibility:hidden}%s{visibility:visible}%s{visibility:hidden}}",
-			i, i, i, pct(w.at), pct(w.at+demoShortWait))
+			i, i, i, pct(w.at), pct(w.at+demoShortWait-demoMarkGap))
 		fmt.Fprintf(&marks, `<g class="a w%d" visibility="hidden"><text class="c33 b" x="%.0f" y="23" text-anchor="end">%.0f s wait shortened to %.1f s</text></g>`+"\n",
 			i, width-pad, w.took.Seconds(), demoShortWait.Seconds())
 	}
