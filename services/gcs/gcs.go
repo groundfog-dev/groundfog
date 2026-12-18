@@ -49,6 +49,7 @@ type Service struct {
 	// afterOverwriteLookup, when set by a test, runs between commitObject's
 	// overwrite lookup and its write transaction.
 	afterOverwriteLookup func()
+	uploadHooks          uploadHooks
 }
 
 // New returns the service.
