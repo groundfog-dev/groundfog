@@ -25,11 +25,17 @@
 |  | A real GCP project | Google's emulators (`gcloud beta emulators …`) | **groundfog** |
 | --- | --- | --- | --- |
 | Cost and quotas | Billed, quota-limited | Free | Free |
-| Products | All | One per process (Pub/Sub, Firestore, Bigtable, Spanner, Datastore) | 14 Services in one binary, sharing IAM, networking and DNS |
+| Products | All | One per process (Pub/Sub, Firestore, Bigtable, Spanner, Datastore) | [A subset](https://groundfog.dev/reference/coverage/) in one binary, sharing IAM, networking and DNS |
 | IAM | Real | None | Service accounts, roles, conditions and deny policies; audited, or enforced |
 | OpenTofu / Terraform | Yes | No | Yes: `groundfog tofu-provider` writes the provider block |
 | GKE, Cloud SQL, load balancers | Minutes to create | No | Real k3s clusters, PostgreSQL and an HTTP proxy, on your machine |
 | Offline, in CI | No | Yes | Yes, with a GitHub Action |
+
+groundfog aims for fidelity rather than the most Products: the
+[coverage matrix](https://groundfog.dev/reference/coverage/) says what is real, what is reimplemented
+and what is only recorded. Other open-source emulators cover more Products;
+[Alternatives and comparisons](https://groundfog.dev/alternatives/#emulators-that-cover-several-products)
+says when to choose them.
 
 ## Quick start
 
