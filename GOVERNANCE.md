@@ -8,8 +8,8 @@ takes on more of the project, and the rules that protect `main`.
 - **Contributor**: anyone who opens an issue, answers a question, reviews or sends a pull request.
 - **Triager**: holds GitHub's Triage role. Labels, routes and closes issues and pull requests
   (see [CONTRIBUTING.md](CONTRIBUTING.md) for the triage labels).
-- **Maintainer**: holds GitHub's Maintain role. Reviews and merges pull requests, cuts releases and
-  makes design decisions. Maintainers are members of the `@groundfog-dev/maintainers` team.
+- **Maintainer**: holds GitHub's Maintain role. Decides which pull requests merge and merges them,
+  cuts releases and makes design decisions. Maintainers are members of the `@groundfog-dev/maintainers` team.
 
 [MAINTAINERS.md](MAINTAINERS.md) lists the current triagers and maintainers.
 
@@ -18,7 +18,9 @@ takes on more of the project, and the rules that protect `main`.
 For now the project has a BDFL (benevolent dictator for life): the maintainer listed as BDFL in
 [MAINTAINERS.md](MAINTAINERS.md). Maintainers decide by lazy consensus: a proposal stands unless a
 maintainer objects, and the BDFL breaks ties. Design decisions are recorded as ADRs in
-[docs/adr/](docs/adr/), which maintainers write.
+[docs/adr/](docs/adr/): a maintainer makes the decision and approves the ADR, which an AI tool may
+draft. [How groundfog is built](https://groundfog.dev/project/how-its-built/) says what AI tools
+write and what checks the result.
 
 ## Becoming a triager or maintainer
 

@@ -188,11 +188,13 @@ Kubernetes conformance and the OpenTofu acceptance) are described on the site's
 3. Open a pull request. The template asks for the linked issue, what changed, and how you tested it.
 4. CI must pass: the `ci-ok` check sums up every job. On your first pull request, a maintainer
    approves the first CI run; after that it runs on its own.
-5. A maintainer reviews it and squash-merges it.
+5. A maintainer decides whether it fits the issue and the design, and squash-merges it. The
+   checks, not a line-by-line read, are what accept the code: see
+   [How groundfog is built](https://groundfog.dev/project/how-its-built/).
 
 Contributors don't write ADRs or change the SRS. When your change alters behaviour an ADR in
 [docs/adr/](docs/adr/) covers, a short "why" in the pull request is enough: the maintainer
-writes or updates the ADR.
+decides and records it in the ADR.
 
 ### DCO sign-off
 
@@ -215,10 +217,11 @@ git push --force-with-lease
 
 ### AI-assisted contributions
 
-Pull requests written with AI tools are welcome, on the same terms as any other. You must have read
-and understood every line, be able to answer review questions about it, and sign off under the
-DCO, which certifies the change as yours to submit. Large, low-effort generated pull requests may be
-closed without a full review.
+Pull requests written with AI tools are welcome, on the same terms as any other; most of
+groundfog itself is written with Claude Code
+([How groundfog is built](https://groundfog.dev/project/how-its-built/)). You must understand the
+change, be able to answer questions about it, and sign off under the DCO, which certifies the
+change as yours to submit. Large, low-effort generated pull requests may be closed unmerged.
 
 ### CI on fork pull requests
 
