@@ -17,8 +17,9 @@ type Snapshotter interface {
 	// Snapshot saves the state the Store does not hold into dir, an empty
 	// directory of the service's own. The Instance is ready and no
 	// Operation is running, but clients may still change state. An error
-	// matching fs.ErrNotExist means a file was removed meanwhile: the
-	// Instance discards what was saved and tries again, a few times at most.
+	// matching fs.ErrNotExist is taken to mean that a file was removed
+	// meanwhile: the Instance discards what was saved and tries again, a
+	// few times at most.
 	Snapshot(ctx context.Context, dir string) error
 	// Restore brings the service back to a State snapshot after Reset and
 	// after the Store was loaded with the snapshot's contents. dir holds

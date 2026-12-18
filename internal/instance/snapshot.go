@@ -187,7 +187,7 @@ func (in *Instance) saveInto(ctx context.Context, dir string) error {
 		}
 	}
 	if missing != nil {
-		return fmt.Errorf("%w: a file was missing while the State snapshot was saved (%w); pause its clients and try again", ErrSnapshotBusy, missing)
+		return fmt.Errorf("%w: a file was missing while the State snapshot was saved (%w); try again, pausing its clients if they are changing its state", ErrSnapshotBusy, missing)
 	}
 	return fmt.Errorf("%w: its state kept changing while the State snapshot was saved; pause its clients and try again", ErrSnapshotBusy)
 }
