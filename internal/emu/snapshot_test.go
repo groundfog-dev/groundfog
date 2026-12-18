@@ -1,6 +1,8 @@
 package emu
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -36,5 +38,27 @@ func TestLinkAndCopyTree(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(filepath.Join(dst, "a", "b", "f")); string(b) != "data" {
 		t.Errorf("CopyTree copy changed with its source: %q", b)
+	}
+}
+
+// A file removed after it was listed must be an error, not a silent gap:
+// the Instance retries the save on it (#1478).
+func TestTreeFileRemovedMidWalk(t *testing.T) {
+	for name, tree := range map[string]func(string, string) error{"LinkTree": LinkTree, "CopyTree": CopyTree} {
+		t.Run(name, func(t *testing.T) {
+			src := t.TempDir()
+			if err := os.WriteFile(filepath.Join(src, "f"), []byte("data"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			testBeforeFile = func(p string) {
+				if err := os.Remove(p); err != nil {
+					t.Error(err)
+				}
+			}
+			defer func() { testBeforeFile = nil }()
+			if err := tree(src, filepath.Join(t.TempDir(), "out")); !errors.Is(err, fs.ErrNotExist) {
+				t.Errorf("%s of a file removed mid-walk: %v; want fs.ErrNotExist", name, err)
+			}
+		})
 	}
 }

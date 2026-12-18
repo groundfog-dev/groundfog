@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"io/fs"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -25,6 +27,8 @@ type snapSvc struct {
 	churnKey string // a key of dns/churn to write on every Snapshot
 	churns   int    // the value of the last churn write, so each one differs
 	restored string
+	saves    int                     // how often Snapshot ran
+	saveErr  func(attempt int) error // the error of Snapshot's attempt, from 1
 }
 
 // IsStoreCache implements emu.StoreCacher: dns/churn keys under cache/
@@ -36,6 +40,12 @@ func (s *snapSvc) IsStoreCache(ns, key string) bool {
 func (s *snapSvc) Operations() []emu.OperationInfo { return s.ops }
 
 func (s *snapSvc) Snapshot(_ context.Context, dir string) error {
+	s.saves++
+	if s.saveErr != nil {
+		if err := s.saveErr(s.saves); err != nil {
+			return err
+		}
+	}
 	if s.churnKey != "" {
 		s.churns++
 		if err := s.env.Store.Update(func(tx store.Tx) error {
@@ -181,5 +191,79 @@ func TestSnapshotIgnoresCacheChurn(t *testing.T) {
 	}
 	if got := get(); saved == "" || got != saved {
 		t.Errorf("restored cache entry %q; the State snapshot saved %q", got, saved)
+	}
+}
+
+// errVanished is what a service returns when a client removes a file
+// between listing and opening it.
+var errVanished = &fs.PathError{Op: "open", Path: "blobs/gone", Err: fs.ErrNotExist}
+
+func TestSnapshotRetriesVanishedFile(t *testing.T) {
+	in, svc := startSnapInstance(t)
+	if err := os.WriteFile(svc.file, []byte("data"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	svc.saveErr = func(attempt int) error {
+		if attempt == 1 {
+			return errVanished
+		}
+		return nil
+	}
+	if _, err := in.SaveSnapshot(t.Context(), "s"); err != nil {
+		t.Fatalf("save with a file missing on the first attempt: %v", err)
+	}
+	if svc.saves != 2 {
+		t.Errorf("Snapshot ran %d times, want 2", svc.saves)
+	}
+	if err := in.RestoreSnapshot(t.Context(), "s"); err != nil || svc.restored != "data" {
+		t.Errorf("restored %q, %v; want data", svc.restored, err)
+	}
+}
+
+func TestSnapshotFileAlwaysMissing(t *testing.T) {
+	in, svc := startSnapInstance(t)
+	svc.saveErr = func(int) error { return errVanished }
+	_, err := in.SaveSnapshot(t.Context(), "s")
+	if !errors.Is(err, ErrSnapshotBusy) || snapshotStatus(err) != http.StatusConflict {
+		t.Fatalf("save with a file always missing: %v (HTTP %d); want ErrSnapshotBusy", err, snapshotStatus(err))
+	}
+	if want := "dns: " + errVanished.Error(); !strings.Contains(err.Error(), want) {
+		t.Errorf("error %q does not name the service and file: %q", err, want)
+	}
+	if svc.saves != 3 {
+		t.Errorf("Snapshot ran %d times, want 3", svc.saves)
+	}
+	if ents, err := os.ReadDir(in.snapshotsDir()); err != nil || len(ents) != 0 {
+		t.Errorf("the failed save left %v, %v", ents, err)
+	}
+}
+
+// The last attempt decides what a save that ran out of attempts reports.
+func TestSnapshotReportsLastAttempt(t *testing.T) {
+	in, svc := startSnapInstance(t)
+	svc.churnKey = "state"
+	svc.saveErr = func(attempt int) error {
+		if attempt < 3 {
+			return errVanished
+		}
+		return nil
+	}
+	_, err := in.SaveSnapshot(t.Context(), "s")
+	const want = "Instance busy: its state kept changing while the State snapshot was saved; pause its clients and try again"
+	if !errors.Is(err, ErrSnapshotBusy) || err.Error() != want {
+		t.Errorf("save whose last attempt saw the Store change: %v; want %q", err, want)
+	}
+}
+
+func TestSnapshotOtherErrorEndsSave(t *testing.T) {
+	in, svc := startSnapInstance(t)
+	broken := errors.New("disk on fire")
+	svc.saveErr = func(int) error { return broken }
+	_, err := in.SaveSnapshot(t.Context(), "s")
+	if !errors.Is(err, broken) || errors.Is(err, ErrSnapshotBusy) {
+		t.Errorf("save with a failing service: %v; want %v", err, broken)
+	}
+	if svc.saves != 1 {
+		t.Errorf("Snapshot ran %d times, want 1", svc.saves)
 	}
 }

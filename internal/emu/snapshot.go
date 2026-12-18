@@ -16,7 +16,9 @@ import (
 type Snapshotter interface {
 	// Snapshot saves the state the Store does not hold into dir, an empty
 	// directory of the service's own. The Instance is ready and no
-	// Operation is running.
+	// Operation is running, but clients may still change state. An error
+	// matching fs.ErrNotExist means a file was removed meanwhile: the
+	// Instance discards what was saved and tries again, a few times at most.
 	Snapshot(ctx context.Context, dir string) error
 	// Restore brings the service back to a State snapshot after Reset and
 	// after the Store was loaded with the snapshot's contents. dir holds
@@ -40,12 +42,18 @@ type StoreCacher interface {
 // LinkTree recreates the files under src beneath dst as hard links,
 // copying them where links are unsupported (across filesystems). It is
 // for files that are never modified in place, such as blobs; a missing
-// src is an empty tree.
+// src is an empty tree. A file removed while the tree is walked is an
+// error matching fs.ErrNotExist.
 func LinkTree(src, dst string) error { return walkTree(src, dst, true) }
 
 // CopyTree copies the files under src beneath dst; a missing src is an
-// empty tree.
+// empty tree. A file removed while the tree is walked is an error
+// matching fs.ErrNotExist.
 func CopyTree(src, dst string) error { return walkTree(src, dst, false) }
+
+// testBeforeFile, when a test sets it, is called with each regular file
+// walkTree has listed and is about to link or copy.
+var testBeforeFile func(path string)
 
 func walkTree(src, dst string, link bool) error {
 	err := filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
@@ -62,7 +70,11 @@ func walkTree(src, dst string, link bool) error {
 			return os.MkdirAll(target, 0o700)
 		case !d.Type().IsRegular():
 			return nil
-		case link && os.Link(p, target) == nil:
+		}
+		if testBeforeFile != nil {
+			testBeforeFile(p)
+		}
+		if link && os.Link(p, target) == nil {
 			return nil
 		}
 		return copyFile(p, target)

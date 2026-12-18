@@ -35,7 +35,7 @@ const (
 	snapshotManaged  = "managed-emulators"
 	snapshotFormat   = 1
 	// snapshotAttempts bounds how often SaveSnapshot retries when the
-	// Store changed while services saved their state.
+	// Instance's state changed while services saved theirs.
 	snapshotAttempts = 3
 )
 
@@ -150,9 +150,13 @@ func (in *Instance) quiescent() error {
 // saveInto writes the Store and every Snapshotter's state into dir. The
 // Store is dumped before and after the services save theirs; when the two
 // differ a client changed something meanwhile, and the save starts again.
+// It also starts again when a service misses a file: a client removed it
+// meanwhile, which the dumps need not show, as a service may remove a file
+// after the Store change that dropped it.
 // Entries an emu.StoreCacher declares cache may change meanwhile.
 func (in *Instance) saveInto(ctx context.Context, dir string) error {
 	svcDir, managedDir := filepath.Join(dir, snapshotServices), filepath.Join(dir, snapshotManaged)
+	var missing error // the missing file that ended the last attempt, if one did
 	for range snapshotAttempts {
 		before, err := in.Env.Store.Dump()
 		if err != nil {
@@ -164,18 +168,12 @@ func (in *Instance) saveInto(ctx context.Context, dir string) error {
 		if err := os.RemoveAll(managedDir); err != nil {
 			return err
 		}
-		for _, s := range in.services {
-			sn, ok := s.(emu.Snapshotter)
-			if !ok {
-				continue
-			}
-			d := filepath.Join(svcDir, s.Name())
-			if err := os.MkdirAll(d, 0o700); err != nil {
-				return err
-			}
-			if err := sn.Snapshot(ctx, d); err != nil {
-				return fmt.Errorf("%s: %w", s.Name(), err)
-			}
+		missing, err = in.snapshotServices(ctx, svcDir)
+		if err != nil {
+			return err
+		}
+		if missing != nil {
+			continue
 		}
 		if err := in.snapshotManaged(ctx, managedDir); err != nil {
 			return err
@@ -188,7 +186,34 @@ func (in *Instance) saveInto(ctx context.Context, dir string) error {
 			return writeJSONFile(filepath.Join(dir, snapshotStore), before)
 		}
 	}
+	if missing != nil {
+		return fmt.Errorf("%w: a file was missing while the State snapshot was saved (%w); pause its clients and try again", ErrSnapshotBusy, missing)
+	}
 	return fmt.Errorf("%w: its state kept changing while the State snapshot was saved; pause its clients and try again", ErrSnapshotBusy)
+}
+
+// snapshotServices saves every Snapshotter's state beneath dir. It stops
+// at the first error, returning it as missing when a Snapshotter reports a
+// missing file, which is worth another attempt, and as err otherwise.
+func (in *Instance) snapshotServices(ctx context.Context, dir string) (missing, err error) {
+	for _, s := range in.services {
+		sn, ok := s.(emu.Snapshotter)
+		if !ok {
+			continue
+		}
+		d := filepath.Join(dir, s.Name())
+		if err := os.MkdirAll(d, 0o700); err != nil {
+			return nil, err
+		}
+		if err := sn.Snapshot(ctx, d); err != nil {
+			err = fmt.Errorf("%s: %w", s.Name(), err)
+			if errors.Is(err, fs.ErrNotExist) {
+				return err, nil
+			}
+			return nil, err
+		}
+	}
+	return nil, nil
 }
 
 // isStoreCache reports whether a service declares key of ns a cache entry.
