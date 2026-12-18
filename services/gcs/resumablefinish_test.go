@@ -15,7 +15,6 @@ import (
 	"groundfog.dev/emutest"
 	"groundfog.dev/internal/instance"
 	"groundfog.dev/internal/store"
-	"groundfog.dev/services/gcs"
 )
 
 const finishBucket = "finish"
@@ -58,22 +57,21 @@ func queryFull(t *testing.T, loc string) (int, []byte) {
 	return code, b
 }
 
-// atStep runs f the first time an upload reaches step.
-func atStep(t *testing.T, inst *emutest.Instance, step gcs.UploadStep, f func()) {
-	svc := gcsService(t, inst)
+// once returns f as a hook that runs the first time it is reached, and
+// fails t if it never is.
+func once(t *testing.T, f func()) func() {
 	ran := false
-	svc.SetAtUploadStep(func(s gcs.UploadStep) {
-		if s == step && !ran {
+	t.Cleanup(func() {
+		if !ran {
+			t.Error("no upload reached the hook")
+		}
+	})
+	return func() {
+		if !ran {
 			ran = true
 			f()
 		}
-	})
-	t.Cleanup(func() {
-		svc.SetAtUploadStep(nil)
-		if !ran {
-			t.Errorf("no upload reached step %d", step)
-		}
-	})
+	}
 }
 
 func generation(t *testing.T, b []byte) string {
@@ -121,20 +119,24 @@ func files(t *testing.T, inst *emutest.Instance, sub string) []string {
 func TestResumableFinishSnapshot(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
-		step      gcs.UploadStep
 		committed bool
 	}{
-		{"before the commit", gcs.UploadAdopted, false},
-		{"after the commit", gcs.UploadCommitted, true},
+		{"before the commit", false},
+		{"after the commit", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			inst := start(t)
 			loc, _ := startUpload(t, inst, "")
-			atStep(t, inst, tc.step, func() {
+			save := once(t, func() {
 				if _, err := inst.Internal().SaveSnapshot(t.Context(), "mid"); err != nil {
 					t.Errorf("save: %v", err)
 				}
 			})
+			if tc.committed {
+				gcsService(t, inst).SetUploadHooks(nil, nil, save)
+			} else {
+				gcsService(t, inst).SetUploadHooks(nil, save, nil)
+			}
 			code, b := sendAll(t, loc, nil)
 			if code != 200 {
 				t.Fatalf("finish = %d %s", code, b)
@@ -158,14 +160,14 @@ func TestResumableFinishSnapshot(t *testing.T) {
 	}
 }
 
-// TestResumableFinishKilled: a service started on the files and Store an
+// TestResumableFinishKilled: an Instance started on the files and Store an
 // Instance killed before the commit would leave can finish the upload
 // (NFR-REL-001).
 func TestResumableFinishKilled(t *testing.T) {
 	inst := start(t)
 	loc, _ := startUpload(t, inst, "")
 	dir := t.TempDir()
-	atStep(t, inst, gcs.UploadAdopted, func() {
+	gcsService(t, inst).SetUploadHooks(nil, once(t, func() {
 		if err := os.CopyFS(filepath.Join(dir, "data", "gcs"), os.DirFS(filepath.Join(inst.Internal().Env.DataDir, "gcs"))); err != nil {
 			t.Error(err)
 		}
@@ -184,7 +186,7 @@ func TestResumableFinishKilled(t *testing.T) {
 		if err := st.Close(); err != nil {
 			t.Error(err)
 		}
-	})
+	}), nil)
 	if code, b := sendAll(t, loc, nil); code != 200 {
 		t.Fatalf("finish = %d %s", code, b)
 	}
@@ -213,11 +215,9 @@ func TestResumableFinishConcurrentRequest(t *testing.T) {
 	}
 	second := make(chan answer, 1)
 	locking := make(chan struct{}, 2)
-	svc.SetAtUploadStep(func(step gcs.UploadStep) {
-		switch step {
-		case gcs.UploadLocking:
-			locking <- struct{}{}
-		case gcs.UploadAdopted:
+	svc.SetUploadHooks(
+		func() { locking <- struct{}{} },
+		once(t, func() {
 			<-locking // the finishing request's own
 			go func() {
 				// Open-ended: without the lock, it would append.
@@ -246,13 +246,12 @@ func TestResumableFinishConcurrentRequest(t *testing.T) {
 			if !svc.UploadLocked(id) {
 				t.Error("before the commit, the session is not locked")
 			}
-		case gcs.UploadCommitted:
+		}),
+		once(t, func() {
 			if !svc.UploadLocked(id) {
 				t.Error("after the commit, the session is not locked")
 			}
-		}
-	})
-	t.Cleanup(func() { svc.SetAtUploadStep(nil) })
+		}))
 	code, b := sendAll(t, loc, nil)
 	if code != 200 {
 		t.Fatalf("finish = %d %s", code, b)
@@ -278,6 +277,14 @@ func TestResumableFinishConcurrentRequest(t *testing.T) {
 func TestResumableFinishFails(t *testing.T) {
 	check := func(t *testing.T, inst *emutest.Instance, loc string, wantBlobs int) {
 		t.Helper()
+		// A record without its file answers 404 too, so look in the Store.
+		data, err := inst.Internal().Env.Store.Dump()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n := len(data["gcs/uploads"]); n != 0 {
+			t.Errorf("%d session records left", n)
+		}
 		if code, b := queryFull(t, loc); code != 404 {
 			t.Errorf("session after the failure = %d %s, want 404", code, b)
 		}

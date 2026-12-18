@@ -265,6 +265,9 @@ func (s *Service) commitObjectKeepBlob(ctx context.Context, wr *writeReq) (*obje
 	if err != nil {
 		return nil, nil, err
 	}
+	if h := s.uploadHooks.committed; h != nil {
+		h()
+	}
 	for _, b := range oldBlobs {
 		s.blobs.remove(b)
 	}

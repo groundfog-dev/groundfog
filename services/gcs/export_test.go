@@ -13,18 +13,10 @@ func SetRewriteChunk(n int64) func() {
 // lookup and its commit transaction.
 func (s *Service) SetAfterOverwriteLookup(f func()) { s.afterOverwriteLookup = f }
 
-// UploadStep is a point in a resumable upload's requests.
-type UploadStep = uploadStep
-
-// The steps SetAtUploadStep reports.
-const (
-	UploadLocking   = uploadLocking
-	UploadAdopted   = uploadAdopted
-	UploadCommitted = uploadCommitted
-)
-
-// SetAtUploadStep runs f at each step of a resumable upload's requests.
-func (s *Service) SetAtUploadStep(f func(UploadStep)) { s.atUploadStep = f }
+// SetUploadHooks sets the uploadHooks; nil leaves one unset.
+func (s *Service) SetUploadHooks(locking, adopted, committed func()) {
+	s.uploadHooks = uploadHooks{locking: locking, adopted: adopted, committed: committed}
+}
 
 // UploadLocked reports whether a request for the upload session id that
 // arrived now would wait for another.

@@ -60,23 +60,18 @@ type session struct {
 	valid bool
 }
 
-// uploadStep is a point in a resumable upload's requests at which a test
-// can act.
-type uploadStep int
-
-const (
-	// uploadLocking: a request found its session and is about to lock it.
-	uploadLocking uploadStep = iota
-	// uploadAdopted: the data is in the blob store, the object not committed.
-	uploadAdopted
-	// uploadCommitted: the object is committed, the upload not cleaned up.
-	uploadCommitted
-)
-
-func (s *Service) uploadStep(step uploadStep) {
-	if s.atUploadStep != nil {
-		s.atUploadStep(step)
-	}
+// uploadHooks let tests act at the steps between which #1480 lost a
+// resumable upload's data, so they fail each time the fix is reverted (ADR
+// 0079). Every hook is nil in production.
+type uploadHooks struct {
+	// locking runs once a request has its session, before it locks it.
+	locking func()
+	// adopted runs once a finishing upload's data is in the blob store,
+	// before its object is committed.
+	adopted func()
+	// committed runs right after the transaction that commits an object,
+	// whichever kind of write made it.
+	committed func()
 }
 
 func (s *Service) session(id string, fresh bool) *session {
@@ -445,7 +440,9 @@ func (s *Service) loadUpload(id string) (*uploadRec, error) {
 // a status query ("bytes */*") or the final request.
 func (s *Service) uploadChunk(w http.ResponseWriter, r *http.Request, id string) {
 	sess := s.session(id, false)
-	s.uploadStep(uploadLocking)
+	if h := s.uploadHooks.locking; h != nil {
+		h()
+	}
 	sess.mu.Lock()
 	defer sess.mu.Unlock()
 	rec, err := s.loadUpload(id)
@@ -583,7 +580,9 @@ func (s *Service) finishUpload(w http.ResponseWriter, r *http.Request, rec *uplo
 		return
 	}
 	meta := *rec.Meta
-	s.uploadStep(uploadAdopted)
+	if h := s.uploadHooks.adopted; h != nil {
+		h()
+	}
 	obj, bkt, err := s.commitObject(r.Context(), &writeReq{
 		bucket: rec.Bucket, meta: &meta, blob: info, conds: rec.Conds, base: rec.Base, predefinedACL: rec.PredefinedACL, overwriteAuthorized: true,
 		committing: func(tx store.Tx, obj *objectRec) error {
@@ -597,7 +596,6 @@ func (s *Service) finishUpload(w http.ResponseWriter, r *http.Request, rec *uplo
 		apierr.Write(w, err)
 		return
 	}
-	s.uploadStep(uploadCommitted)
 	s.dropSession(rec.ID)
 	writeJSON(w, http.StatusOK, renderObject(obj, bkt, baseURL(r), fullProjection(r, len(meta.Acl) > 0)))
 }

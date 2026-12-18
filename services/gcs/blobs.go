@@ -19,7 +19,8 @@ import (
 // Object data lives in immutable blob files under <service dir>/blobs
 // (FR-GCS-002, FR-GCS-010). A blob is written to a temp file, fsynced and
 // renamed into place before the metadata that references it is committed
-// (NFR-REL-001). Each object generation owns exactly one blob; copies use
+// (NFR-REL-001); a finished resumable upload's file is fsynced and linked
+// there instead. Each object generation owns exactly one blob; copies use
 // hard links so deleting one generation never affects another.
 
 var crcTable = crc32.MakeTable(crc32.Castagnoli)
@@ -212,9 +213,9 @@ func (w *blobWriter) abort() {
 }
 
 // adoptFile makes a blob of an already-written file (a finished resumable
-// upload), hashing it unless sums are supplied. The file stays, sharing the
-// blob's data: the caller removes it once the blob's object is committed,
-// and must not write to it before then.
+// upload), hashing it unless sums are supplied. The file stays, for the
+// caller to remove once the blob's object is committed. It may share the
+// blob's data, so nothing may write to it again.
 func (b *blobStore) adoptFile(path string, sums *blobInfo) (*blobInfo, error) {
 	f, err := os.OpenFile(path, os.O_RDWR, 0)
 	if err != nil {
