@@ -67,6 +67,7 @@ jobs:
               - .trivyignore.yaml
               - .licence-exceptions.json
               - .github/install-trivy.sh
+              - .github/requirements.txt
             # #1326: what the docs site is built from, docs-only changes
             # included: its pages, the release notes and community files it
             # renders, the brand assets, and the sources of its generated
@@ -186,11 +187,18 @@ jobs:
           node-version-file: console/.nvmrc
           cache: pnpm
           cache-dependency-path: console/pnpm-lock.yaml
+      # Trivy reads a pip package's licence from its installed metadata,
+      # so .github/requirements.txt (#1464) needs the Python on PATH to
+      # have its packages, as go.mod and the lockfiles need theirs.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
       - name: Install dependencies
         run: |
           go mod download
           pnpm --dir console install --frozen-lockfile
           pnpm --dir site install --frozen-lockfile
+          python -m pip install -q --only-binary :all: --require-hashes -r .github/requirements.txt
       - uses: ./.github/actions/trivy
       - run: just licence-check
 
