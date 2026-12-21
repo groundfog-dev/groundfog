@@ -134,7 +134,7 @@ export function CreateFault() {
   const services = SERVICES.filter((s) => enabled.has(s.id) || s.id === service)
   const create = useMutation({
     meta: { toast: false },
-    mutationFn: (body: Body) => addFault(body as FaultRule),
+    mutationFn: (body: Body) => addFault(body),
     onSuccess: (rule) => {
       void qc.invalidateQueries({ queryKey: faultsQuery().queryKey })
       toast.success(`Added rule ${rule.id ?? ''}${rule.disabled ? ', disabled' : ''}.`)
