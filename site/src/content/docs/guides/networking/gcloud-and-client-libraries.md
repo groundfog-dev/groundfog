@@ -73,9 +73,10 @@ other change.
 `groundfog env` also sets `GOOGLE_API_USE_MTLS_ENDPOINT=never`, which `--no-universe` keeps. In
 `always` mode, or when a client certificate is found, a Go client dials a hard-coded
 `<api>.mtls.googleapis.com`, which the universe does not change. If you set
-`GOOGLE_API_USE_MTLS_ENDPOINT=always` after `eval "$(groundfog env)"`, a Go client for an API with no
-endpoint override reaches Google. The Python client libraries refuse mTLS outside Google's
-universe, so they fail instead. The Node client libraries build the mTLS host from the universe,
+`GOOGLE_API_USE_MTLS_ENDPOINT=always` after `eval "$(groundfog env)"`, a Go client built with
+`google.golang.org/api` older than v0.319.0, for an API with no endpoint override, reaches Google.
+From v0.319.0 the Go client libraries, like the Python ones, refuse mTLS outside Google's universe,
+so they fail instead. The Node client libraries build the mTLS host from the universe,
 so in `always` mode they stay on the unresolvable `<api>.groundfog.invalid`, and with
 `GOOGLE_API_USE_CLIENT_CERTIFICATE=true` they refuse mTLS outside Google's universe.
 

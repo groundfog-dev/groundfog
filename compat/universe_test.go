@@ -249,15 +249,18 @@ func testUniverse(t *testing.T, e *emulator) {
 		}
 		for _, c := range []struct {
 			name, mode, want string
+			escapes          bool // whether the request would leave the Invalid universe
 		}{
 			// The shell set "always" before `eval "$(groundfog env)"`.
-			{"groundfog-env", "never", noOverride},
+			{"groundfog-env", "never", noOverride, false},
 			// The shell set it after: the gap the docs site documents.
-			{"always", "always", "pubsub.mtls.googleapis.com"},
+			// From google.golang.org/api v0.319.0 the client refuses it
+			// itself (heldBack).
+			{"always", "always", "pubsub.mtls.googleapis.com", true},
 		} {
 			env := withEnv(e.env, map[string]string{"GOOGLE_API_USE_MTLS_ENDPOINT": c.mode}, "PUBSUB_EMULATOR_HOST")
 			out, escaped, _ := e.exec(append(env, e.guard.Env()...), bin, project)
-			if !slices.Equal(escaped, []string{c.want}) {
+			if ok := slices.Equal(escaped, []string{c.want}) || c.escapes && heldBack(out, escaped, c.want); !ok {
 				t.Errorf("%s: the Escape guard refused %v, want [%s]; the probe said: %s", c.name, escaped, c.want, out)
 			}
 		}

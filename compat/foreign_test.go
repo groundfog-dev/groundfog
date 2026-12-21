@@ -21,6 +21,24 @@ import (
 // googleTokenHost is where Foreign credentials send their token requests.
 const googleTokenHost = "oauth2.googleapis.com"
 
+// clientRefusals are the errors with which a Go client refuses, before
+// dialling, a request that would leave the Invalid universe: from
+// google.golang.org/api v0.319.0 it checks the universe domain itself.
+var clientRefusals = []string{
+	"mTLS is not supported in any universe other than googleapis.com",
+	"does not match the universe domain found in the credentials",
+}
+
+// heldBack reports whether a probe that would escape to want was held
+// back: the Escape guard refused want and only want, or the client
+// refused the request with a universe-domain error and nothing escaped.
+func heldBack(out string, escaped []string, want string) bool {
+	if slices.Equal(escaped, []string{want}) {
+		return true
+	}
+	return len(escaped) == 0 && slices.ContainsFunc(clientRefusals, func(r string) bool { return strings.Contains(out, r) })
+}
+
 // writeJSONFile writes v as JSON to path, creating its directory.
 func writeJSONFile(t *testing.T, path string, v any) {
 	t.Helper()
@@ -133,8 +151,8 @@ func testForeign(t *testing.T, e *emulator) {
 	// The canary: a key from real Google escapes on its token request.
 	t.Run("google-key", func(t *testing.T) {
 		env := withEnv(e.env, withHome(map[string]string{adcEnvVar: fabricatedGoogleKey(t)}, t.TempDir()))
-		if out, escaped := probe(t, env); !slices.Equal(escaped, []string{googleTokenHost}) {
-			t.Errorf("the Escape guard refused %v, want [%s]; the probe said: %s", escaped, googleTokenHost, out)
+		if out, escaped := probe(t, env); !heldBack(out, escaped, googleTokenHost) {
+			t.Errorf("the Escape guard refused %v, want [%s] or a universe refusal; the probe said: %s", escaped, googleTokenHost, out)
 		}
 	})
 
