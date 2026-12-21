@@ -32,7 +32,7 @@ jobs:
       - uses: ./.github/actions/setup-go
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
-          just-version: 1.59.0
+          just-version: 1.60.0
       # #1165, ADR 0090: the binaries are held to the bar the images are, so
       # a vulnerability the code calls stops the release before anything is
       # published.
@@ -160,7 +160,7 @@ jobs:
           cache: false
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
-          just-version: 1.59.0
+          just-version: 1.60.0
       - name: Image readiness check
         run: just image-check groundfog:check
       # #1165, ADR 0090: a fixable HIGH or CRITICAL fails before any push.
@@ -272,7 +272,7 @@ jobs:
       - uses: ./.github/actions/setup-go
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
-          just-version: 1.59.0
+          just-version: 1.60.0
       - run: just echo-dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -312,7 +312,7 @@ jobs:
           cache: false
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
-          just-version: 1.59.0
+          just-version: 1.60.0
       - name: Echo image check
         run: just echo-image-check groundfog-echo:check
       - uses: ./.github/actions/trivy
