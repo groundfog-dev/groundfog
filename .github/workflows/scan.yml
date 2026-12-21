@@ -80,6 +80,9 @@ jobs:
           node-version-file: console/.nvmrc
           cache: pnpm
           cache-dependency-path: console/pnpm-lock.yaml
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
       # #1211: the licence judgment reads licences from the installed
       # dependencies, as CI's licences job does. A failed install leaves a
       # lockfile unread, which the report says instead of judging; each
@@ -92,6 +95,7 @@ jobs:
           go mod download || rc=1
           pnpm --dir console install --frozen-lockfile || rc=1
           pnpm --dir site install --frozen-lockfile || rc=1
+          python -m pip install -q --only-binary :all: --require-hashes -r .github/requirements.txt || rc=1
           exit "$rc"
       - uses: ./.github/actions/trivy
       # #1205: the Release images, built from main for this runner's
