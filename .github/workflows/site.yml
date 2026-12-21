@@ -159,3 +159,54 @@ jobs:
         env:
           GOPROXY: direct
         run: go list -m groundfog.dev@latest
+
+  indexnow:
+    # Tells Bing (and the other IndexNow engines) the site changed, rather
+    # than waiting for its crawler to come back on its own. The key is
+    # public by design: site/public/<key>.txt proves the domain is ours.
+    # It runs after verify, so Pages' CDN already serves the new site and
+    # its key file. A failed submission warns: the deploy itself is fine.
+    needs: [build, verify]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.ref }}
+          sparse-checkout: site/public
+      - name: Submit the sitemap's URLs to IndexNow
+        run: |
+          # A tag from before the key file has nothing to submit with.
+          keyfile="$(find site/public -maxdepth 1 -regextype posix-extended -regex '.*/[0-9a-f]{32}\.txt' | head -n 1)"
+          if [ -z "$keyfile" ]; then
+            echo "No IndexNow key file in site/public; skipping."
+            exit 0
+          fi
+          key="$(basename "$keyfile" .txt)"
+          site=https://groundfog.dev
+          # The engines fetch the key file to check the submission.
+          for _ in $(seq 1 10); do
+            if [ "$(curl -sS --max-time 30 "$site/$key.txt" | tr -d '[:space:]')" = "$key" ]; then
+              break
+            fi
+            sleep 30
+          done
+          urls="$(curl -sSf --max-time 30 "$site/sitemap-index.xml" \
+            | grep -oE '<loc>[^<]+</loc>' | sed -E 's#</?loc>##g' \
+            | while read -r sitemap; do curl -sSf --max-time 30 "$sitemap"; done \
+            | grep -oE '<loc>[^<]+</loc>' | sed -E 's#</?loc>##g')"
+          echo "Submitting $(wc -l <<<"$urls") URLs"
+          body="$(jq -n --arg key "$key" --arg site "$site" --arg urls "$urls" \
+            '{host: "groundfog.dev", key: $key, keyLocation: "\($site)/\($key).txt",
+              urlList: ($urls | split("\n") | map(select(. != "")))}')"
+          status="$(curl -sS --max-time 60 -o response.txt -w '%{http_code}' \
+            -H 'Content-Type: application/json; charset=utf-8' \
+            --data "$body" https://api.indexnow.org/indexnow)"
+          # 200 accepted, 202 accepted while the key is still being checked.
+          if [ "$status" != 200 ] && [ "$status" != 202 ]; then
+            echo "::warning::IndexNow answered HTTP $status: $(cat response.txt)"
+          else
+            echo "IndexNow answered HTTP $status"
+          fi
