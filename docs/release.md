@@ -256,6 +256,10 @@ job builds the site and checks `site/dist`. Once `go.mod` declares
 Google Search Console and Bing Webmaster Tools verify `groundfog.dev` by DNS records (#1340): a
 `google-site-verification` TXT record on the apex, and the record Bing gave. Keep both: a console
 can drop the site when its record is gone. `site/public/robots.txt` points crawlers at the sitemap.
+After each deploy the `site` workflow's `indexnow` job sends every URL in the sitemap to IndexNow,
+which Bing reads, so new and changed pages don't have to wait for Bing's crawler to come back. The
+key is the name of `site/public/<key>.txt`; it is public by design. A failed submission warns, and
+does not fail the deploy.
 
 ## Pre-release host checks
 
