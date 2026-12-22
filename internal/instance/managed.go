@@ -28,8 +28,8 @@ import (
 
 const (
 	// cliEmulatorsImage is Google's Cloud CLI with its emulators, over 1 GB.
-	cliEmulatorsImage = "gcr.io/google.com/cloudsdktool/google-cloud-cli:594.0.1-emulators"
-	spannerImage      = "gcr.io/cloud-spanner-emulator/emulator:1.5.59"
+	cliEmulatorsImage = "gcr.io/google.com/cloudsdktool/google-cloud-cli:596.0.1-emulators"
+	spannerImage      = "gcr.io/cloud-spanner-emulator/emulator:1.5.62"
 	// managedStart bounds how long a started Managed emulator may take to
 	// accept connections; the image pull is not counted.
 	managedStart = 3 * time.Minute

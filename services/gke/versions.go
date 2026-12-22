@@ -28,39 +28,72 @@ type k8sVersion struct {
 // and klipper-helm, which only installs traefik. When adding a version,
 // check its k3s-images.txt for each tag here (docs/product-images.md).
 var versions = []k8sVersion{
-	{GKE: "1.37.2-gke.100", Image: "rancher/k3s:v1.37.2-k3s1", Preload: systemImages("1.14.7")},
-	{GKE: "1.37.1-gke.100", Image: "rancher/k3s:v1.37.1-k3s1", Preload: systemImages("1.14.7")},
-	{GKE: "1.37.0-gke.100", Image: "rancher/k3s:v1.37.0-k3s1", Preload: systemImages("1.14.7")},
-	{GKE: "1.36.5-gke.100", Image: "rancher/k3s:v1.36.5-k3s1", Preload: systemImages("1.14.7")},
-	{GKE: "1.36.4-gke.100", Image: "rancher/k3s:v1.36.4-k3s1", Preload: systemImages("1.14.6")},
-	{GKE: "1.35.9-gke.100", Image: "rancher/k3s:v1.35.9-k3s1", Preload: systemImages("1.14.7")},
-	{GKE: "1.35.8-gke.100", Image: "rancher/k3s:v1.35.8-k3s1", Preload: systemImages("1.14.6")},
+	{GKE: "1.37.4-gke.100", Image: "rancher/k3s:v1.37.4-k3s1", Preload: systemImages1_35_12},
+	{GKE: "1.37.3-gke.100", Image: "rancher/k3s:v1.37.3-k3s1", Preload: systemImages1_35_11},
+	{GKE: "1.37.2-gke.100", Image: "rancher/k3s:v1.37.2-k3s1", Preload: systemImages1_35_9},
+	{GKE: "1.37.1-gke.100", Image: "rancher/k3s:v1.37.1-k3s1", Preload: systemImages1_35_9},
+	{GKE: "1.37.0-gke.100", Image: "rancher/k3s:v1.37.0-k3s1", Preload: systemImages1_35_9},
+	{GKE: "1.36.8-gke.100", Image: "rancher/k3s:v1.36.8-k3s1", Preload: systemImages1_35_12},
+	{GKE: "1.36.6-gke.100", Image: "rancher/k3s:v1.36.6-k3s1", Preload: systemImages1_35_9},
+	{GKE: "1.36.5-gke.100", Image: "rancher/k3s:v1.36.5-k3s1", Preload: systemImages1_35_9},
+	{GKE: "1.36.4-gke.100", Image: "rancher/k3s:v1.36.4-k3s1", Preload: systemImages1_35_8},
+	{GKE: "1.35.12-gke.100", Image: "rancher/k3s:v1.35.12-k3s1", Preload: systemImages1_35_12},
+	{GKE: "1.35.11-gke.100", Image: "rancher/k3s:v1.35.11-k3s1", Preload: systemImages1_35_11},
+	{GKE: "1.35.10-gke.100", Image: "rancher/k3s:v1.35.10-k3s1", Preload: systemImages1_35_9},
+	{GKE: "1.35.9-gke.100", Image: "rancher/k3s:v1.35.9-k3s1", Preload: systemImages1_35_9},
+	{GKE: "1.35.8-gke.100", Image: "rancher/k3s:v1.35.8-k3s1", Preload: systemImages1_35_8},
 }
 
-// systemImages lists the system images of a k3s release: pause, CoreDNS,
-// the local-path provisioner and its helper (busybox), servicelb and
-// metrics-server.
-func systemImages(coredns string) []string {
-	return []string{
+// The system images of a k3s release: pause, CoreDNS, the local-path
+// provisioner and its helper (busybox), servicelb (klipper-lb) and
+// metrics-server. Releases share these sets; each is named for the oldest
+// k3s release in the table that ships it. A new release whose list
+// matches none gets its own.
+var (
+	systemImages1_35_8 = []string{
 		"rancher/mirrored-pause:3.10.2",
-		"rancher/mirrored-coredns-coredns:" + coredns,
+		"rancher/mirrored-coredns-coredns:1.14.6",
 		"rancher/local-path-provisioner:v0.0.37",
 		"rancher/mirrored-library-busybox:1.37.0",
 		"rancher/klipper-lb:v0.4.17",
 		"rancher/mirrored-metrics-server:v0.9.0",
 	}
-}
+	systemImages1_35_9 = []string{
+		"rancher/mirrored-pause:3.10.2",
+		"rancher/mirrored-coredns-coredns:1.14.7",
+		"rancher/local-path-provisioner:v0.0.37",
+		"rancher/mirrored-library-busybox:1.37.0",
+		"rancher/klipper-lb:v0.4.17",
+		"rancher/mirrored-metrics-server:v0.9.0",
+	}
+	systemImages1_35_11 = []string{
+		"rancher/mirrored-pause:3.10.2",
+		"rancher/mirrored-coredns-coredns:1.15.0",
+		"rancher/local-path-provisioner:v0.0.37",
+		"rancher/mirrored-library-busybox:1.38.0",
+		"rancher/klipper-lb:v0.4.18",
+		"rancher/mirrored-metrics-server:v0.9.1",
+	}
+	systemImages1_35_12 = []string{
+		"rancher/mirrored-pause:3.10.2",
+		"rancher/mirrored-coredns-coredns:1.15.0",
+		"rancher/local-path-provisioner:v0.0.38",
+		"rancher/mirrored-library-busybox:1.38.0",
+		"rancher/klipper-lb:v0.4.18",
+		"rancher/mirrored-metrics-server:v0.9.1",
+	}
+)
 
 // defaultVersion is the REGULAR channel default and the version used when
 // a cluster names none.
-const defaultVersion = "1.36.4-gke.100"
+const defaultVersion = "1.36.6-gke.100"
 
 // channelDefaults maps release channels to their default versions.
 var channelDefaults = map[containerpb.ReleaseChannel_Channel]string{
-	containerpb.ReleaseChannel_RAPID:    "1.37.1-gke.100",
+	containerpb.ReleaseChannel_RAPID:    "1.37.3-gke.100",
 	containerpb.ReleaseChannel_REGULAR:  defaultVersion,
-	containerpb.ReleaseChannel_STABLE:   "1.35.8-gke.100",
-	containerpb.ReleaseChannel_EXTENDED: "1.36.4-gke.100",
+	containerpb.ReleaseChannel_STABLE:   "1.35.9-gke.100",
+	containerpb.ReleaseChannel_EXTENDED: "1.36.6-gke.100",
 }
 
 // channelVersions lists the versions a channel offers (newest first).

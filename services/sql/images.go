@@ -27,7 +27,7 @@ var pgVersions = map[string]pgVersion{
 // maintenanceSuffix is the Cloud SQL maintenance release the version table
 // matches. An instance's maintenanceVersion is its Installed version
 // followed by this suffix.
-const maintenanceSuffix = ".R20261013.02_04"
+const maintenanceSuffix = ".R20261013.06_02"
 
 // maintenanceVersion returns the maintenanceVersion of an instance running
 // v.

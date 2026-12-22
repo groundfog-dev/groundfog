@@ -23,7 +23,7 @@ Read GCP's sources on the day you start, not the day the issue was written.
   - `Installed` matches the image: `postgres:17.11-alpine` → `POSTGRES_17_11`.
   - `maintenanceSuffix`, next to the table, is the newest release in the
     [maintenance changelog](https://docs.cloud.google.com/sql/docs/postgres/maintenance-changelog)
-    (headings such as `POSTGRES_17_11.R20261013.02_04`); its suffix is `.R20261013.02_04`.
+    (headings such as `POSTGRES_17_11.R20261013.06_02`); its suffix is `.R20261013.06_02`.
   - A refresh counts as maintenance already applied. An existing instance reports the new values
     the next time its container is created: Instance start, `instances.restart` of a FAILED
     instance, a backup or State snapshot restore. `TestRefreshCountsAsMaintenance` covers this.
@@ -98,6 +98,9 @@ and a refresh updates them:
 - `compat/clients_test.go` (the psql client image), `compat/kubeconformance_test.go`,
   `e2e/sonobuoy_test.go`, `e2e/autopilot_test.go` and `internal/sonobuoytest`: versions in tests
   and examples in comments, when the named version is gone.
+- `e2e/stack_test.go` (busybox) and `e2e/containerized_test.go` (klipper-lb): pods that run a
+  preloaded system image with `imagePullPolicy: IfNotPresent` on a cluster at `defaultVersion`.
+  When the default moves to a version with other preload tags, use its tags.
 - Code comments that name a version as an example.
 - The docs site's GKE sizing page (`site/src/content/docs/guides/kubernetes/gke-sizing.md`): the version the figures were measured on. Change it only when you measure
   again.
