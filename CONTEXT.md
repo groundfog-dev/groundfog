@@ -546,8 +546,16 @@ The service account a GKE cluster's nodes act as when they pull images and call 
 _Avoid_: node SA, kubelet account, cluster service account
 
 **Empty node**:
-An Autopilot cluster's node that runs only system pods (DaemonSet and `kube-system` pods), which move to other nodes when it is removed.
+An Autopilot cluster's node that runs only system pods (DaemonSet and `kube-system` pods), which move to other nodes when it is removed, and that is not a Pinned node.
 _Avoid_: idle node, unused node
+
+**Pinned node**:
+A GKE node that a PersistentVolume's node affinity names, such as one holding a `local-path` volume's data. The data cannot move to another node, so an Autopilot cluster never removes a Pinned node, even when it runs only system pods or has stopped being Ready.
+_Avoid_: node with storage, stateful node
+
+**Lost node**:
+An Autopilot cluster's node that was Ready and has not been Ready for three minutes. An Autopilot cluster removes it unless it is a Pinned node, which it keeps for the user to stop and start the Instance (ADR 0107). A node that never became Ready is not a Lost node: it is removed so that another can be added.
+_Avoid_: dead node, stuck node, failed node
 
 **Machine shape**:
 The machine type GKE would give an Autopilot cluster's node. The node advertises that type's allocatable CPU, memory and pods whatever the host has, so a cluster fills up where it would on GCP (ADR 0031). A Standard cluster's machine type is only Recorded, not a Machine shape.
