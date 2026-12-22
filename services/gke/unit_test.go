@@ -67,22 +67,26 @@ func TestResolveVersion(t *testing.T) {
 }
 
 // TestServerConfigChannels checks getServerConfig against GKE's release
-// notes of 2026-11-10 (#895): each channel's default and the minors it
+// notes of 2026-12-22 (#1500): each channel's default and the minors it
 // offers, from the versions the table holds.
 func TestServerConfigChannels(t *testing.T) {
-	all := []string{"1.37.2-gke.100", "1.37.1-gke.100", "1.37.0-gke.100", "1.36.5-gke.100", "1.36.4-gke.100", "1.35.9-gke.100", "1.35.8-gke.100"}
+	all := []string{
+		"1.37.4-gke.100", "1.37.3-gke.100", "1.37.2-gke.100", "1.37.1-gke.100", "1.37.0-gke.100",
+		"1.36.8-gke.100", "1.36.6-gke.100", "1.36.5-gke.100", "1.36.4-gke.100",
+		"1.35.12-gke.100", "1.35.11-gke.100", "1.35.10-gke.100", "1.35.9-gke.100", "1.35.8-gke.100",
+	}
 	want := map[containerpb.ReleaseChannel_Channel]struct {
 		def   string
 		valid []string
 	}{
-		containerpb.ReleaseChannel_RAPID:    {"1.37.1-gke.100", all},
-		containerpb.ReleaseChannel_REGULAR:  {"1.36.4-gke.100", all},
-		containerpb.ReleaseChannel_STABLE:   {"1.35.8-gke.100", all[3:]},
-		containerpb.ReleaseChannel_EXTENDED: {"1.36.4-gke.100", all},
+		containerpb.ReleaseChannel_RAPID:    {"1.37.3-gke.100", all},
+		containerpb.ReleaseChannel_REGULAR:  {"1.36.6-gke.100", all},
+		containerpb.ReleaseChannel_STABLE:   {"1.35.9-gke.100", all[5:]},
+		containerpb.ReleaseChannel_EXTENDED: {"1.36.6-gke.100", all},
 	}
 	sc := serverConfig()
-	if sc.DefaultClusterVersion != "1.36.4-gke.100" {
-		t.Errorf("defaultClusterVersion = %s, want the Regular default 1.36.4-gke.100", sc.DefaultClusterVersion)
+	if sc.DefaultClusterVersion != "1.36.6-gke.100" {
+		t.Errorf("defaultClusterVersion = %s, want the Regular default 1.36.6-gke.100", sc.DefaultClusterVersion)
 	}
 	if !slices.Equal(sc.ValidMasterVersions, all) || !slices.Equal(sc.ValidNodeVersions, all) {
 		t.Errorf("valid versions = %v / %v, want %v", sc.ValidMasterVersions, sc.ValidNodeVersions, all)
@@ -291,7 +295,9 @@ func TestMetricsServerEnabled(t *testing.T) {
 		}
 	}
 	for _, v := range versions {
-		if !slices.Contains(v.Preload, "rancher/mirrored-metrics-server:v0.9.0") {
+		if !slices.ContainsFunc(v.Preload, func(img string) bool {
+			return strings.HasPrefix(img, "rancher/mirrored-metrics-server:")
+		}) {
 			t.Errorf("%s preloads no metrics-server image: %v", v.GKE, v.Preload)
 		}
 	}

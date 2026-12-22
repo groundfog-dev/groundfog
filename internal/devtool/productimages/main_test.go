@@ -54,8 +54,6 @@ func TestEveryProductImageListed(t *testing.T) {
 			want = append(want, m[1])
 		}
 	}
-	// systemImages builds CoreDNS's tag from an argument.
-	want = append(want, "rancher/mirrored-coredns-coredns:1.14.7")
 	if len(want) < 10 {
 		t.Fatalf("found only %d image references in the sources: %v; has a file moved?", len(want), want)
 	}

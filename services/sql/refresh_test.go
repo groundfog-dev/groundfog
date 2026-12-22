@@ -49,7 +49,7 @@ func TestRefreshCountsAsMaintenance(t *testing.T) {
 }
 
 // TestInsertReportsInstalledVersions checks insert against Cloud SQL's
-// database versions page and maintenance changelog (#895).
+// database versions page and maintenance changelog of 2026-12-22 (#1500).
 func TestInsertReportsInstalledVersions(t *testing.T) {
 	inst := emutest.Start(t, []string{"sql"})
 	svc := adminClient(t, inst)
@@ -64,8 +64,8 @@ func TestInsertReportsInstalledVersions(t *testing.T) {
 		waitOp(t, svc, must(svc.Instances.Insert(testProject, &sqladmin.DatabaseInstance{Name: name, DatabaseVersion: dbv,
 			Settings: &sqladmin.Settings{Tier: "db-f1-micro", Edition: "ENTERPRISE", ActivationPolicy: "NEVER"}}).Do()))
 		got := must(svc.Instances.Get(testProject, name).Do())
-		if got.DatabaseInstalledVersion != want || got.MaintenanceVersion != want+".R20261013.02_04" {
-			t.Errorf("%s: databaseInstalledVersion %q, maintenanceVersion %q; want %s, %s.R20261013.02_04",
+		if got.DatabaseInstalledVersion != want || got.MaintenanceVersion != want+".R20261013.06_02" {
+			t.Errorf("%s: databaseInstalledVersion %q, maintenanceVersion %q; want %s, %s.R20261013.06_02",
 				dbv, got.DatabaseInstalledVersion, got.MaintenanceVersion, want, want)
 		}
 	}
