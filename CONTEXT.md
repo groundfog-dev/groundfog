@@ -885,7 +885,7 @@ Anything that reaches the emulator from someone other than the developer running
 _Avoid_: user input, external input
 
 **Rolling issue**:
-An issue a weekly scan keeps open while it has something to report, rewrites each week, and closes on the first run with nothing to report. It is triaged once, by routing each of its sections to where the fix happens, and again only when a new image or a new section appears.
+An issue a weekly scan keeps open while it has something to report, rewrites each week, and closes on the first run with nothing to report. It is triaged once, by routing each of its sections to where the fix happens, and again only when a new image repository or a new section appears, or a route's issue closes. A new tag of an image already routed keeps its route.
 _Avoid_: tracking issue, scan issue
 
 **Pre-release host checks**:
