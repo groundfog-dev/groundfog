@@ -400,8 +400,16 @@ A secret generated at each start that every Admin API and Web console request mu
 _Avoid_: session token, console token
 
 **IAM enforcement level**:
-Whether an Instance ignores IAM (off), logs denials but allows them (audit), or rejects them (enforce). Audit is the default.
+Whether an Instance ignores IAM (off), records Denials and Refusals but allows the calls (audit), or rejects them (enforce). Audit is the default.
 _Avoid_: IAM mode
+
+**Denial**:
+A call whose Principal lacks a permission on a resource, or is refused it by a deny policy. A grant, or a change to the deny policy, fixes it. A call that is a Refusal is not also a Denial.
+_Avoid_: permission error
+
+**Refusal**:
+A call turned away before any permission is weighed, because its caller has no Principal it may act as: a Workload caller that sent no Credentials or used the refresh token grant, or Credentials that failed. No grant fixes it; the caller must change.
+_Avoid_: rejection, unauthenticated call
 
 ### Connecting Instances
 
