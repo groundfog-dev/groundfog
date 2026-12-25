@@ -512,7 +512,7 @@ A backend's error status that a global external Application Load Balancer answer
 _Avoid_: SPA fallback, error override, 404 rewrite
 
 **Path segment**:
-A part of a request path between two `/` the client sent literally. A percent-encoded `/` (`%2F`) never ends a Path segment: `/a%2Fb` has one Path segment, `/a/b` has two. Every kind of URL map path match except `regexMatch` compares Path segments, with their other percent-encoding decoded; `regexMatch` sees the path as the client sent it.
+A part of a request path between two `/` the client sent literally. A percent-encoded `/` (`%2F`) never ends a Path segment: `/a%2Fb` has one Path segment, `/a/b` has two. URL map path matches see the path as the client sent it, with no percent-encoding decoded, so a `{v}` or `*` in a path template takes exactly one Path segment.
 _Avoid_: path component, path part
 
 **Connect gateway**:
