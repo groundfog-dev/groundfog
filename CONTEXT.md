@@ -511,6 +511,10 @@ A GCP project that exists in an Instance. It is created implicitly the first tim
 A backend's error status that a global external Application Load Balancer answers instead with a page fetched from the error service named by the URL map's policy, optionally under another status. The load balancer's own errors and redirects never get one.
 _Avoid_: SPA fallback, error override, 404 rewrite
 
+**Classic Application Load Balancer**:
+A global external Application Load Balancer whose backend services have load balancing scheme `EXTERNAL`. Its URL map supports only routing, redirects and URL rewrites, with no regular expressions or path templates. Moving a backend service to `EXTERNAL_MANAGED` lifts those limits before its forwarding rule moves.
+_Avoid_: legacy load balancer, GFE load balancer
+
 **Path segment**:
 A part of a request path between two `/` the client sent literally. A percent-encoded `/` (`%2F`) never ends a Path segment: `/a%2Fb` has one Path segment, `/a/b` has two. URL map path matches see the path as the client sent it, with no percent-encoding decoded, so a `{v}` or `*` in a path template takes exactly one Path segment.
 _Avoid_: path component, path part
