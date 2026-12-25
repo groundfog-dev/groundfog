@@ -8,6 +8,7 @@ GCP's docs say, for path templates, "Requests are not percent-encoding normalize
 - **`ignoreCase`** lowercases the path as sent, so `%2f` matches `%2F`, but `%44` doesn't match `d`. Without it, `%2f` and `%2F` differ.
 - **A template rewrite** takes each captured value straight from the client's path, encoding and all.
 - **Every path the URL map is given is read as the client sent it**: requests, the admin test-route endpoint and the URL map's `tests[].path`. A test path behaves like the same bytes on the wire.
+- **A path with a Dot-dot segment** never reaches matching: the load balancer redirects it first (ADR 0109).
 
 ## Considered options
 

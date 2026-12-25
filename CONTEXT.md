@@ -515,6 +515,10 @@ _Avoid_: SPA fallback, error override, 404 rewrite
 A part of a request path between two `/` the client sent literally. A percent-encoded `/` (`%2F`) never ends a Path segment: `/a%2Fb` has one Path segment, `/a/b` has two. URL map path matches see the path as the client sent it, with no percent-encoding decoded, so a `{v}` or `*` in a path template takes exactly one Path segment.
 _Avoid_: path component, path part
 
+**Dot-dot segment**:
+A Path segment that is exactly `..` as the client sent it. `%2E%2E` and other percent-encoded forms are not Dot-dot segments. A load balancer answers a path with a Dot-dot segment with a redirect to the path without it, before the URL map sees the path (ADR 0109).
+_Avoid_: dot segment (which also covers `.`), path traversal
+
 **Connect gateway**:
 GKE's fleet API through which clients reach a cluster's Kubernetes API as their own Principal. The emulator treats every GKE cluster as a fleet membership named like the cluster. It is how the Web console reads namespaces, workloads, pods and logs (ADR 0002).
 
