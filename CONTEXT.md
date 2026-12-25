@@ -511,6 +511,10 @@ A GCP project that exists in an Instance. It is created implicitly the first tim
 A backend's error status that a global external Application Load Balancer answers instead with a page fetched from the error service named by the URL map's policy, optionally under another status. The load balancer's own errors and redirects never get one.
 _Avoid_: SPA fallback, error override, 404 rewrite
 
+**Path segment**:
+A part of a request path between two `/` the client sent literally. A percent-encoded `/` (`%2F`) never ends a Path segment: `/a%2Fb` has one Path segment, `/a/b` has two. URL map path matches see the path as the client sent it, with no percent-encoding decoded, so a `{v}` or `*` in a path template takes exactly one Path segment.
+_Avoid_: path component, path part
+
 **Connect gateway**:
 GKE's fleet API through which clients reach a cluster's Kubernetes API as their own Principal. The emulator treats every GKE cluster as a fleet membership named like the cluster. It is how the Web console reads namespaces, workloads, pods and logs (ADR 0002).
 
