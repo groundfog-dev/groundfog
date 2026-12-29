@@ -22,6 +22,11 @@ matched by host, method and path, and each came from a client that
 actually broke without it: Argo's key exchange (#462) and the Go module
 proxy's downloads.
 
+ADR 0112 added a third, Cloud Storage's CORS preflights (#1531), without
+such a report. It serves callers that do hold credentials: a browser
+never sends them on a preflight, so refusing it broke apps with a valid
+token. The endpoints here would serve only callers that hold none.
+
 Nothing has broken for want of anonymous certificates yet. The likely
 client is a workload on another machine that verifies emulator-signed ID
 tokens or service-account JWTs (`idtoken.Validate`, or a JWT library

@@ -116,7 +116,7 @@ The root CAs the host trusts for public sites, which every client an Instance gi
 _Avoid_: system roots, CA bundle
 
 **Google front end**:
-The component that terminates TLS for real Google hostnames in Host mode and hands requests to the API gateway. Its in-container piece is the *host-mode relay*. With `--gfe-bind` it also serves another machine on the LAN, to real credentials only, and makes Read-throughs there (ADR 0021).
+The component that terminates TLS for real Google hostnames in Host mode and hands requests to the API gateway. Its in-container piece is the *host-mode relay*. With `--gfe-bind` it also serves another machine on the LAN, to real credentials only, and makes Read-throughs there (ADR 0021). Cloud Storage's CORS preflights are the exception: browsers send them without credentials, and it answers them (ADR 0112).
 _Avoid_: frontend (unqualified)
 
 **Managed container**:
@@ -378,7 +378,7 @@ _Avoid_: auth header, token (a Bearer token is one kind of Credentials)
 The Principal assumed for requests that carry no credentials; the `owner` token counts as none. A LAN caller never gets it, and under `enforce` a Workload caller doesn't either. Cookies are never credentials to a public API, not even the Admin token's.
 
 **Trusted origin**:
-A web origin whose pages may call, as the developer, a public API that answers browsers without a CORS configuration of its own; today that is Cloud Storage's JSON API. Loopback origins always are, and the user can name others. A page on any other origin is Untrusted input. Being trusted gives an origin no access to the Admin API or the Web console.
+A web origin whose pages may call, as the developer, a public API that answers browsers without a CORS configuration of its own; today that is Cloud Storage's JSON API. Loopback origins always are, and the user can name others. A page on any other origin is Untrusted input. Being trusted gives an origin no access to the Admin API or the Web console. It makes no difference to a LAN caller, who never gets the Default principal and so needs credentials from any origin.
 _Avoid_: allowed origin, CORS origin (those are a bucket's CORS configuration)
 
 **Federated principal**:

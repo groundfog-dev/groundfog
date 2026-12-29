@@ -1,6 +1,6 @@
 # Only Trusted origins may use the Cloud Storage JSON API from a browser
 
-Amends ADR 0101.
+Amends ADR 0101. Amended by ADR 0112, under which a `--gfe-bind` listener answers preflights, from every origin.
 
 Cloud Storage always allows CORS requests on its JSON API, from every origin and whatever the bucket's CORS configuration says. groundfog answered a JSON API preflight with 404 and sent no CORS headers, so a browser app on another origin worked on GCP and failed locally (#1528). Copying GCP exactly is not safe here. On GCP a page needs an access token, but groundfog attributes a request without credentials, and below `enforce` one with failed credentials, to the Default principal. Any website open in the developer's browser could then read, change and delete everything in Cloud Storage.
 
