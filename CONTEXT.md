@@ -511,6 +511,10 @@ A GCP project that exists in an Instance. It is created implicitly the first tim
 A backend's error status that a global external Application Load Balancer answers instead with a page fetched from the error service named by the URL map's policy, optionally under another status. The load balancer's own errors and redirects never get one.
 _Avoid_: SPA fallback, error override, 404 rewrite
 
+**Mirrored request**:
+A copy of a request to a backend service that the load balancer also sends to the backend service named by the URL map's request mirror policy. Its response is discarded, and nothing about it changes what the client gets.
+_Avoid_: shadow request, mirror (alone; see Mirror cache)
+
 **Classic Application Load Balancer**:
 A global external Application Load Balancer whose backend services have load balancing scheme `EXTERNAL`. Its URL map supports only routing, redirects and URL rewrites, with no regular expressions or path templates. Moving a backend service to `EXTERNAL_MANAGED` lifts those limits before its forwarding rule moves.
 _Avoid_: legacy load balancer, GFE load balancer
