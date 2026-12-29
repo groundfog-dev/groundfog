@@ -377,6 +377,10 @@ _Avoid_: auth header, token (a Bearer token is one kind of Credentials)
 **Default principal**:
 The Principal assumed for requests that carry no credentials; the `owner` token counts as none. A LAN caller never gets it, and under `enforce` a Workload caller doesn't either. Cookies are never credentials to a public API, not even the Admin token's.
 
+**Trusted origin**:
+A web origin whose pages may call, as the developer, a public API that answers browsers without a CORS configuration of its own; today that is Cloud Storage's JSON API. Loopback origins always are, and the user can name others. A page on any other origin is Untrusted input. Being trusted gives an origin no access to the Admin API or the Web console.
+_Avoid_: allowed origin, CORS origin (those are a bucket's CORS configuration)
+
 **Federated principal**:
 The Principal an Instance's STS exchange gives a workload, `principal://…/workloadIdentityPools/P/subject/S`, for a subject token a Workload Identity Pool provider trusts. It belongs to the pool's Project.
 _Avoid_: workload identity, external identity, federated token (say: an access token for a Federated principal)
