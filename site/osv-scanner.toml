@@ -1,7 +1,9 @@
 # Scan exceptions for this lockfile's OSV advisories, which OpenSSF Scorecard's
 # Vulnerabilities check reports (ADR 0090). From ignoreUntil on, Scorecard
-# reports them again. All three: css-what 7, which svgo 4 requires; the fix is
-# in 8.1.0. Build time only, on this repository's own SVGs.
+# reports them again. All come in through svgo 4, which requires css-what 7
+# (fixed in 8.1.0) and css-select 6, which requires domutils 3 (fixed in
+# 4.1.0). Astro runs svgo only when experimental.svgOptimizer is set, and
+# astro.config.mjs doesn't set it.
 
 [[IgnoredVulns]]
 id = "GHSA-2xp8-p559-r942"
@@ -17,3 +19,33 @@ reason = "https://github.com/groundfog-dev/groundfog/issues/1432 raw CSS delimit
 id = "GHSA-9j36-46c5-8qff"
 ignoreUntil = 2027-03-12
 reason = "https://github.com/groundfog-dev/groundfog/issues/1432 serializer stack overflow on nested selectors"
+
+[[IgnoredVulns]]
+id = "GHSA-42h4-gpjh-8xhf"
+ignoreUntil = 2027-03-12
+reason = "https://github.com/groundfog-dev/groundfog/issues/1432 domutils: quadratic time in removeSubsets()"
+
+[[IgnoredVulns]]
+id = "GHSA-qx47-vpjg-465w"
+ignoreUntil = 2027-03-12
+reason = "https://github.com/groundfog-dev/groundfog/issues/1432 domutils: quadratic time in find() and findAll()"
+
+[[IgnoredVulns]]
+id = "GHSA-pvqx-4ghw-x6gp"
+ignoreUntil = 2027-03-12
+reason = "https://github.com/groundfog-dev/groundfog/issues/1432 domutils: quadratic time comparing node positions"
+
+[[IgnoredVulns]]
+id = "GHSA-5pwf-qwq7-cwxj"
+ignoreUntil = 2027-03-12
+reason = "https://github.com/groundfog-dev/groundfog/issues/1432 domutils: stack overflow in findOne(), existsOne() and getElementById()"
+
+[[IgnoredVulns]]
+id = "GHSA-f3vc-4w2g-4762"
+ignoreUntil = 2027-03-12
+reason = "https://github.com/groundfog-dev/groundfog/issues/1432 domutils: stack overflow in text extraction"
+
+[[IgnoredVulns]]
+id = "GHSA-67qx-9g9r-35qr"
+ignoreUntil = 2027-03-12
+reason = "https://github.com/groundfog-dev/groundfog/issues/1432 domutils: nested feed items multiply media objects in getFeed()"
