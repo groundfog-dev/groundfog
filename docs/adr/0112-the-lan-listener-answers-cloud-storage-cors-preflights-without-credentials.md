@@ -1,6 +1,6 @@
 # The LAN listener answers Cloud Storage's CORS preflights without credentials
 
-Amends ADR 0021 and ADR 0111.
+Amends ADR 0021 and ADR 0111. Amended by ADR 0113, under which a resumable session's chunks need no other credentials.
 
 A `--gfe-bind` listener admits only requests with credentials the Instance issued or Cloud Storage verifies, apart from ADR 0021's two exceptions. Browsers never send credentials on a CORS preflight, so the listener answered it with 401, and a browser app on another machine failed even though it held a valid token (#1531). Cloud Storage answers an anonymous preflight on both of its APIs.
 
