@@ -23,6 +23,12 @@ import (
 // base backup out as PGDATA and
 // sets PostgreSQL up to replay the WAL up to the target and promote; the
 // emulator then applies the clone's own settings.
+//
+// Recovery runs with hot standby off. With it on, PostgreSQL refuses to
+// replay WAL while max_connections or one of a few other settings is lower
+// than it was on the primary (#1496), and the clone's own flags may be:
+// the source's may have been lowered since the target time. Nothing needs
+// to query the clone before it is promoted.
 const (
 	RestoreBundle = "restore.tar.gz"
 	RestoreTarget = "restore-target"
@@ -69,7 +75,8 @@ func prepareRestore(pgdata, dir string) (bool, error) {
 	conf := "# Point-in-time recovery by groundfog; reset once recovery is done.\n" +
 		"restore_command = 'cp " + filepath.Join(restore, "wal") + "/%f \"%p\"'\n" +
 		"recovery_target_time = '" + strings.TrimSpace(string(target)) + "'\n" +
-		"recovery_target_action = 'promote'\n"
+		"recovery_target_action = 'promote'\n" +
+		"hot_standby = off\n"
 	if err := os.WriteFile(filepath.Join(pgdata, "postgresql.auto.conf"), []byte(conf), 0o600); err != nil {
 		return false, err
 	}

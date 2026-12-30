@@ -3,6 +3,7 @@ package sql_test
 import (
 	"context"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -207,6 +208,62 @@ func TestBackupsAPIAndPointInTimeClone(t *testing.T) {
 	if list := must(svc.Backups.ListBackups(parent).Do()); len(list.Backups) != 0 {
 		t.Fatalf("backups after delete = %+v", list.Backups)
 	}
+}
+
+// TestPointInTimeCloneOfRaisedMaxConnections covers #1496: recovery does
+// not abort when the source's max_connections at the target time is higher
+// than the clone's server has during recovery, and the clone ends with the
+// source's current settings.
+func TestPointInTimeCloneOfRaisedMaxConnections(t *testing.T) {
+	emutest.RequireRuntime(t)
+	t.Parallel()
+	inst := emutest.Start(t, []string{"sql"})
+	svc := adminClient(t, inst)
+	ctx := context.Background()
+	maxConnections := func(v string) []*sqladmin.DatabaseFlags {
+		return []*sqladmin.DatabaseFlags{{Name: "max_connections", Value: v}}
+	}
+	createInstance(t, svc, &sqladmin.DatabaseInstance{
+		Name: "raised", DatabaseVersion: "POSTGRES_18", RootPassword: "rootpw",
+		Settings: &sqladmin.Settings{
+			IpConfiguration:     &sqladmin.IpConfiguration{Ipv4Enabled: true, AuthorizedNetworks: []*sqladmin.AclEntry{{Value: "0.0.0.0/0"}}},
+			BackupConfiguration: &sqladmin.BackupConfiguration{Enabled: true, PointInTimeRecoveryEnabled: true},
+			DatabaseFlags:       maxConnections("200"),
+		},
+	})
+	target := must(svc.Projects.Instances.GetLatestRecoveryTime(testProject, "raised").Do()).LatestRecoveryTime
+	clone := func(name, zone, maxConn string) {
+		t.Helper()
+		waitOp(t, svc, must(svc.Instances.Clone(testProject, "raised", &sqladmin.InstancesCloneRequest{CloneContext: &sqladmin.CloneContext{
+			DestinationInstanceName: name, PointInTime: target, PreferredZone: zone,
+		}}).Do()))
+		got := must(svc.Instances.Get(testProject, name).Do())
+		if got.State != "RUNNABLE" {
+			t.Fatalf("%s state = %s, want RUNNABLE", name, got.State)
+		}
+		if got.GceZone != zone || got.Settings.LocationPreference == nil || got.Settings.LocationPreference.Zone != zone {
+			t.Errorf("%s gceZone = %q, locationPreference = %+v; want %s", name, got.GceZone, got.Settings.LocationPreference, zone)
+		}
+		if !reflect.DeepEqual(got.Settings.DatabaseFlags, maxConnections(maxConn)) {
+			t.Errorf("%s databaseFlags = %+v, want the source's max_connections=%s", name, got.Settings.DatabaseFlags, maxConn)
+		}
+		c := connectHost(t, inst, name, "postgres", "rootpw", "postgres")
+		defer c.Close(ctx)
+		for setting, want := range map[string]string{"max_connections": maxConn, "hot_standby": "on"} {
+			var v string
+			if err := c.QueryRow(ctx, "SHOW "+setting).Scan(&v); err != nil || v != want {
+				t.Errorf("%s %s = %q, %v; want %s", name, setting, v, err, want)
+			}
+		}
+	}
+	clone("raised-clone", "us-central1-c", "200")
+
+	// Lowered since the target time: the clone's own flags are then below
+	// what the primary had.
+	waitOp(t, svc, must(svc.Instances.Patch(testProject, "raised", &sqladmin.DatabaseInstance{
+		Settings: &sqladmin.Settings{DatabaseFlags: maxConnections("50")},
+	}).Do()))
+	clone("lowered-clone", "us-central1-b", "50")
 }
 
 func parseTime(t *testing.T, s string) time.Time {
