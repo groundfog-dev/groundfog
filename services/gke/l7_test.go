@@ -89,6 +89,7 @@ func (k *fakeKube) pathOf(m map[string]any) string {
 	res := map[string]string{"Service": "services", "Ingress": "ingresses", "Gateway": "gateways", "HTTPRoute": "httproutes",
 		"Pod": "pods", "EndpointSlice": "endpointslices", "ReplicaSet": "replicasets", "Namespace": "namespaces",
 		"GatewayClass": "gatewayclasses", "Secret": "secrets", "ConfigMap": "configmaps", "CustomResourceDefinition": "customresourcedefinitions",
+		"Node": "nodes", "PersistentVolume": "persistentvolumes", "PersistentVolumeClaim": "persistentvolumeclaims",
 		"ValidatingAdmissionPolicy": "validatingadmissionpolicies", "ValidatingAdmissionPolicyBinding": "validatingadmissionpolicybindings"}[m["kind"].(string)]
 	av, _ := m["apiVersion"].(string)
 	base := "/apis/" + av
@@ -172,6 +173,9 @@ func (k *fakeKube) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		var m map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&m)
 		meta := m["metadata"].(map[string]any)
+		if gen, ok := meta["generateName"].(string); ok && meta["name"] == nil {
+			meta["name"] = gen + strconv.Itoa(len(k.objs))
+		}
 		p := objPath(base, ns, res, meta["name"].(string))
 		if k.objs[p] != nil {
 			w.WriteHeader(http.StatusConflict)

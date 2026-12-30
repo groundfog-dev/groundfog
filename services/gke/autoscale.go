@@ -3,6 +3,7 @@ package gke
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"math"
 	"net/url"
 	"slices"
@@ -28,8 +29,10 @@ import (
 // required node affinity, as labels, and a zone those pods accept. Nodes
 // of every cluster share the Instance's node limit (FR-GKE-003); a pod
 // that needs a node beyond it stays Pending with FailedScaleUp, as on GKE
-// when a scale-up fails for quota. A node that is not Ready within nodeReadyWait is removed, so
-// that a later round can add another.
+// when a scale-up fails for quota. A node that is not Ready for
+// nodeReadyWait is removed, so that a later round can add another, whether
+// it never was or is a Lost node. A Pinned node is never removed, since its
+// PersistentVolumes' data would go with it (ADR 0107).
 
 const (
 	autoscaleInterval = 2 * time.Second
@@ -45,7 +48,7 @@ func (s *Service) autoscaleLoop(ctx context.Context, key string) {
 	if rec, err := s.loadKey(key); err != nil || !autopilotOn(rec.cluster()) {
 		return
 	}
-	a := &autoscaler{s: s, key: key, empty: map[string]time.Time{}, notReady: map[string]time.Time{}, lastReason: map[string]string{}}
+	a := newAutoscaler(s, key)
 	t := time.NewTicker(autoscaleInterval)
 	defer t.Stop()
 	for {
@@ -67,9 +70,17 @@ type autoscaler struct {
 	// empty and notReady are when each node was first seen empty, and
 	// not Ready.
 	empty, notReady map[string]time.Time
+	// wasReady are the nodes that have been Ready, and warned those not
+	// Ready that a warning says are kept.
+	wasReady, warned map[string]bool
 	// lastReason is the last scale-up event reason recorded on each
 	// Pending pod, by UID.
 	lastReason map[string]string
+}
+
+func newAutoscaler(s *Service, key string) *autoscaler {
+	return &autoscaler{s: s, key: key, empty: map[string]time.Time{}, notReady: map[string]time.Time{},
+		wasReady: map[string]bool{}, warned: map[string]bool{}, lastReason: map[string]string{}}
 }
 
 // res is an amount of node resources: CPU in millicores, memory in bytes,
@@ -111,7 +122,12 @@ type scalePod struct {
 		NodeName     string            `json:"nodeName"`
 		NodeSelector map[string]string `json:"nodeSelector"`
 		Overhead     map[string]string `json:"overhead"`
-		Affinity     struct {
+		Volumes      []struct {
+			PersistentVolumeClaim struct {
+				ClaimName string `json:"claimName"`
+			} `json:"persistentVolumeClaim"`
+		} `json:"volumes"`
+		Affinity struct {
 			NodeAffinity struct {
 				Required struct {
 					Terms []nodeSelectorTerm `json:"nodeSelectorTerms"`
@@ -268,6 +284,54 @@ func (p *scalePod) provisionLabels() []map[string]string {
 	return out
 }
 
+// scalePV is a PersistentVolume as the autoscaler reads it.
+type scalePV struct {
+	Metadata objectMeta `json:"metadata"`
+	Spec     struct {
+		NodeAffinity struct {
+			Required struct {
+				Terms []nodeSelectorTerm `json:"nodeSelectorTerms"`
+			} `json:"required"`
+		} `json:"nodeAffinity"`
+	} `json:"spec"`
+}
+
+// host is the one kubernetes.io/hostname that the volume's required node
+// affinity accepts, as a local-path volume's does, or "" when it accepts
+// others. A node's hostname is its name.
+func (v *scalePV) host() string {
+	host := ""
+	for i, t := range v.Spec.NodeAffinity.Required.Terms {
+		h := ""
+		for _, e := range t.MatchExpressions {
+			if e.Key == "kubernetes.io/hostname" && e.Operator == "In" && len(e.Values) == 1 {
+				h = e.Values[0]
+			}
+		}
+		if h == "" || i > 0 && h != host {
+			return ""
+		}
+		host = h
+	}
+	return host
+}
+
+// scalePVC is a PersistentVolumeClaim as the autoscaler reads it.
+type scalePVC struct {
+	Metadata objectMeta `json:"metadata"`
+	Spec     struct {
+		VolumeName string `json:"volumeName"`
+	} `json:"spec"`
+}
+
+// removal is a node to remove, why ("empty", "never-ready" or "lost"), and
+// how long it had been empty or not Ready.
+type removal struct {
+	node   nodeRecord
+	reason string
+	after  time.Duration
+}
+
 // bin is a node pods can be placed on: a Ready one, one starting, or one
 // to add.
 type bin struct {
@@ -306,6 +370,28 @@ func (a *autoscaler) step(ctx context.Context) error {
 	var pods kubeList[scalePod]
 	if err := kc.get(ctx, "/api/v1/pods", &pods); err != nil {
 		return err
+	}
+	var pvs kubeList[scalePV]
+	if err := kc.get(ctx, "/api/v1/persistentvolumes", &pvs); err != nil {
+		return err
+	}
+	var pvcs kubeList[scalePVC]
+	if err := kc.get(ctx, "/api/v1/persistentvolumeclaims", &pvcs); err != nil {
+		return err
+	}
+	pinned := map[string][]string{} // Pinned node → the PersistentVolumes pinned to it
+	pinning := map[string]bool{}    // those PersistentVolumes
+	for i := range pvs.Items {
+		if h := pvs.Items[i].host(); h != "" {
+			pinned[h] = append(pinned[h], pvs.Items[i].Metadata.Name)
+			pinning[pvs.Items[i].Metadata.Name] = true
+		}
+	}
+	pinnedClaims := map[string]bool{} // namespace/name of the claims bound to them
+	for _, pvc := range pvcs.Items {
+		if pinning[pvc.Spec.VolumeName] {
+			pinnedClaims[pvc.Metadata.Namespace+"/"+pvc.Metadata.Name] = true
+		}
 	}
 	byName := map[string]*kubeNode{}
 	for i := range nodes.Items {
@@ -369,7 +455,7 @@ func (a *autoscaler) step(ctx context.Context) error {
 	}
 	now := s.env.Clock.Now()
 	var bins []*bin
-	var stuck []nodeRecord
+	var stuck []removal
 	starting := false
 	for _, n := range rec.Int.Nodes {
 		kn := byName[n.Name]
@@ -379,25 +465,48 @@ func (a *autoscaler) step(ctx context.Context) error {
 			if !ok {
 				a.notReady[n.Name], since = now, now
 			}
-			if now.Sub(since) > nodeReadyWait {
-				stuck = append(stuck, n)
+			if d := now.Sub(since); d > nodeReadyWait {
+				switch {
+				case len(pinned[n.Name]) > 0:
+					// Kept even if this run never saw it Ready: its
+					// volumes were made while it was.
+					if !a.warned[n.Name] {
+						a.warned[n.Name] = true
+						s.env.Log.Warn("gke: an Autopilot node is not Ready and is kept for the PersistentVolumes on it; stop and start the Instance to recover it",
+							"cluster", a.key, "node", n.Name, "for", d.Round(time.Second), "volumes", strings.Join(pinned[n.Name], ","))
+					}
+				case a.wasReady[n.Name]:
+					stuck = append(stuck, removal{n, "lost", d})
+				default:
+					stuck = append(stuck, removal{n, "never-ready", d})
+				}
 				continue
 			}
 			starting = true
 			bins = append(bins, &bin{node: n, labels: labelsOf(n), free: capOf(n), starting: true})
-		case !kn.Spec.Unschedulable:
+		default:
+			a.wasReady[n.Name] = true
 			delete(a.notReady, n.Name)
-			bins = append(bins, &bin{node: n, labels: kn.Metadata.Labels, free: resOf(kn.Status.Allocatable).minus(used[n.Name])})
+			delete(a.warned, n.Name)
+			if !kn.Spec.Unschedulable {
+				bins = append(bins, &bin{node: n, labels: kn.Metadata.Labels, free: resOf(kn.Status.Allocatable).minus(used[n.Name])})
+			}
 		}
 	}
 	if len(stuck) > 0 && len(stuck) < len(rec.Int.Nodes) {
-		s.env.Log.Warn("gke: removing Autopilot nodes that did not become Ready", "cluster", a.key, "nodes", len(stuck))
-		for _, n := range stuck {
-			delete(a.notReady, n.Name)
-		}
 		return a.remove(ctx, stuck)
 	}
 	a.forget(pending)
+	// A new node could not take a pod whose volume is pinned to another.
+	pending = slices.DeleteFunc(pending, func(p *scalePod) bool {
+		for _, v := range p.Spec.Volumes {
+			if pinnedClaims[p.Metadata.Namespace+"/"+v.PersistentVolumeClaim.ClaimName] {
+				a.recordEvent(ctx, kc, p, "Normal", "NotTriggerScaleUp", "pod didn't trigger scale-up: its volume is pinned to a node")
+				return true
+			}
+		}
+		return false
+	})
 	if len(pending) > 0 {
 		waiting, err := a.scaleUp(ctx, kc, rec, c, np, pending, bins, capOf, labelsOf)
 		if err != nil || waiting {
@@ -413,7 +522,7 @@ func (a *autoscaler) step(ctx context.Context) error {
 	if starting {
 		return nil
 	}
-	return a.scaleDown(ctx, rec, byName, busy)
+	return a.scaleDown(ctx, rec, byName, busy, pinned)
 }
 
 // scaleUp places the unschedulable pods on nodes, adding the nodes they
@@ -597,14 +706,19 @@ func (a *autoscaler) startNodes(ctx context.Context, added []*bin) {
 	if err != nil {
 		return
 	}
-	gone, err := a.start(ctx, added)
+	begun := a.s.env.Clock.Now()
+	failed, err := a.start(ctx, added)
 	unlock()
 	if err != nil {
 		a.s.env.Log.Warn("gke: starting Autopilot nodes failed", "cluster", a.key, "err", err)
-		gone = gone[:0]
+		failed = failed[:0]
 		for _, b := range added {
-			gone = append(gone, b.node)
+			failed = append(failed, b.node)
 		}
+	}
+	var gone []removal
+	for _, n := range failed {
+		gone = append(gone, removal{n, "never-ready", a.s.env.Clock.Now().Sub(begun)})
 	}
 	if len(gone) > 0 && ctx.Err() == nil {
 		_ = a.remove(ctx, gone)
@@ -659,15 +773,21 @@ func (a *autoscaler) lockScaling(ctx context.Context) (func(), error) {
 }
 
 // scaleDown removes the newest node that has stayed empty for
-// scaleDownDelay, unless it is the cluster's last. busy names the nodes
-// running, or about to run, pods other than DaemonSet, mirror and
-// kube-system ones.
-func (a *autoscaler) scaleDown(ctx context.Context, rec *clusterRecord, nodes map[string]*kubeNode, busy map[string]bool) error {
+// scaleDownDelay, unless it is the cluster's last that is Ready. busy names
+// the nodes running, or about to run, pods other than DaemonSet, mirror and
+// kube-system ones, and pinned the Pinned nodes, which are never empty.
+func (a *autoscaler) scaleDown(ctx context.Context, rec *clusterRecord, nodes map[string]*kubeNode, busy map[string]bool, pinned map[string][]string) error {
 	now := a.s.env.Clock.Now()
-	var victim *nodeRecord
+	var victim *removal
+	ready := 0
 	for i := len(rec.Int.Nodes) - 1; i >= 0; i-- {
 		n := rec.Int.Nodes[i]
-		if kn := nodes[n.Name]; kn == nil || !kn.ready() || busy[n.Name] {
+		kn := nodes[n.Name]
+		up := kn != nil && kn.ready()
+		if up {
+			ready++
+		}
+		if !up || busy[n.Name] || len(pinned[n.Name]) > 0 {
 			delete(a.empty, n.Name)
 			continue
 		}
@@ -676,31 +796,42 @@ func (a *autoscaler) scaleDown(ctx context.Context, rec *clusterRecord, nodes ma
 			a.empty[n.Name] = now
 			continue
 		}
-		if now.Sub(since) >= scaleDownDelay && victim == nil {
-			victim = &rec.Int.Nodes[i]
+		if d := now.Sub(since); d >= scaleDownDelay && victim == nil {
+			victim = &removal{n, "empty", d}
 		}
 	}
-	if victim == nil || len(rec.Int.Nodes) <= 1 {
+	if victim == nil || ready <= 1 {
 		return nil
 	}
-	delete(a.empty, victim.Name)
-	return a.remove(ctx, []nodeRecord{*victim})
+	return a.remove(ctx, []removal{*victim})
 }
 
 // remove deletes nodes and their records.
-func (a *autoscaler) remove(ctx context.Context, gone []nodeRecord) error {
+func (a *autoscaler) remove(ctx context.Context, gone []removal) error {
 	s := a.s
 	unlock, err := a.lockScaling(ctx)
 	if err != nil {
 		return err
 	}
 	defer unlock()
-	if err := s.removeNodes(ctx, a.key, gone); err != nil {
-		s.env.Log.Warn("gke: removing Autopilot nodes", "cluster", a.key, "err", err)
-	}
+	var nodes []nodeRecord
 	drop := map[string]bool{}
-	for _, n := range gone {
-		drop[n.Name] = true
+	for _, g := range gone {
+		n := g.node.Name
+		level := slog.LevelWarn
+		if g.reason == "empty" {
+			level = slog.LevelInfo
+		}
+		s.env.Log.Log(ctx, level, "gke: removing an Autopilot node", "cluster", a.key, "node", n, "reason", g.reason, "for", g.after.Round(time.Second))
+		nodes = append(nodes, g.node)
+		drop[n] = true
+		delete(a.empty, n)
+		delete(a.notReady, n)
+		delete(a.wasReady, n)
+		delete(a.warned, n)
+	}
+	if err := s.removeNodes(ctx, a.key, nodes); err != nil {
+		s.env.Log.Warn("gke: removing Autopilot nodes", "cluster", a.key, "err", err)
 	}
 	return s.updateCluster(a.key, func(rec *clusterRecord, c *containerpb.Cluster) error {
 		var keep []nodeRecord
