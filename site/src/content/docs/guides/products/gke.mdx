@@ -289,6 +289,22 @@ pod's own variables of the same name, except that a `hostNetwork` pod's own
 `OTEL_RESOURCE_ATTRIBUTES` are kept after `k8s.pod.uid`. Existing pods are unchanged until they
 are recreated (FR-GKE-021).
 
+## AppArmor
+
+On a Linux host that enforces AppArmor, such as Ubuntu, pods run under containerd's default
+profile, `cri-containerd.apparmor.d`, as on GKE (FR-GKE-022). Without it, the host's own
+per-program profiles attached inside pods: Ubuntu's `qpdf` profile kept `qpdf` in a pod from
+opening its file. A node loads the profile into the host's kernel when it starts, if it isn't loaded
+already, and never unloads it, since other containers on the host may use it (ADR 0110).
+
+Some pods that worked before now fail, as they would on GKE: one that calls `mount` with only
+`CAP_SYS_ADMIN`, for example. A pod opts out, as on GKE, with
+`securityContext.appArmorProfile: {type: Unconfined}`. Privileged and `Unconfined` pods are not
+confined, so the host's profiles still attach in them, unlike on GKE. A node that can't set the
+profile up starts as before, with its pods unconfined and a `gke-node: pods run unconfined`
+warning in its log. A node that was already running keeps its pods unconfined until it is
+recreated.
+
 ## LoadBalancer Services
 
 `LoadBalancer` Services are given node addresses on the cluster's VPC by k3s's built-in service

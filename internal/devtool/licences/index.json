@@ -35,6 +35,13 @@
       "source": "https://github.com/shadcn-ui/ui",
       "paths": ["console/src/components/ui", "console/src/lib/utils.ts", "console/src/index.css"],
       "file": "shadcn-ui.txt"
+    },
+    {
+      "name": "containerd",
+      "version": "v2.3.4",
+      "source": "https://github.com/containerd/containerd/blob/v2.3.4/contrib/apparmor/template.go",
+      "paths": ["services/gke/apparmor"],
+      "file": "containerd.txt"
     }
   ]
 }

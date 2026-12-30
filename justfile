@@ -218,6 +218,14 @@ echo-image-check image:
 vulncheck:
     @go run ./internal/devtool vulncheck
 
+# #1525, ADR 0110: the gke-node agent loads containerd's AppArmor profile
+# from a compiled copy. This compiles the committed source with a pinned
+# apparmor_parser; `just apparmor-profile -check` (CI) fails instead when
+# the committed copy differs.
+[doc("Compile GKE nodes' AppArmor profile (`-check` compares instead; needs Docker)")]
+apparmor-profile *flags:
+    @go run ./internal/devtool apparmor-profile {{ flags }}
+
 # SRS 2.4.2, ADR 0090: the licences of what groundfog ships. Trivy reads them
 # from installed dependencies (the Go module cache, the console's
 # node_modules); devtool names what to install when one is missing.
