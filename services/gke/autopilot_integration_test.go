@@ -12,6 +12,7 @@ import (
 
 	"groundfog.dev/emutest"
 	"groundfog.dev/internal/config"
+	"groundfog.dev/internal/hosttest"
 )
 
 // apNode is a node as the Autopilot test reads it.
@@ -72,7 +73,7 @@ func (e *env) scaleFill(replicas int) {
 // and Spot required through node affinity are labels on the node
 // provisioned for them, in the zone the affinity requires; at the
 // Node limit pods stay Pending with FailedScaleUp; and emptied nodes are
-// removed, never the last.
+// removed, never the last, except a Pinned node (pinnedNodeKept).
 func TestAutopilotNodeProvisioning(t *testing.T) {
 	emutest.RequireRuntime(t)
 	emutest.HoldClusterSlot(t)
@@ -230,4 +231,64 @@ func TestAutopilotNodeProvisioning(t *testing.T) {
 	if c.CurrentNodeCount != 1 {
 		t.Errorf("currentNodeCount = %d; want 1", c.CurrentNodeCount)
 	}
+
+	pinnedNodeKept(t, e)
+}
+
+// pinnedNodeKept is #1484 (ADR 0107), on a cluster with one node: a
+// StatefulSet's node outlives the StatefulSet's scaling to 0, with the
+// volume's data, and is removed once the volume is gone.
+func pinnedNodeKept(t *testing.T, e *env) {
+	// A 600m pod keeps the first node from being empty and leaves no room
+	// on it for the StatefulSet's.
+	e.scaleFill(1)
+	eventually(t, time.Minute, "the fill pod running", func() bool { return running(e.apPods("app%3Dfill"), 1) })
+	const sts = "/apis/apps/v1/namespaces/default/statefulsets"
+	e.mustKube("POST", sts, map[string]any{
+		"apiVersion": "apps/v1", "kind": "StatefulSet",
+		"metadata": map[string]any{"name": "db"},
+		"spec": map[string]any{
+			"replicas": 1, "serviceName": "db",
+			"selector": map[string]any{"matchLabels": map[string]string{"app": "db"}},
+			"template": map[string]any{
+				"metadata": map[string]any{"labels": map[string]string{"app": "db"}},
+				"spec": map[string]any{
+					"terminationGracePeriodSeconds": 0,
+					"containers": []map[string]any{{
+						"name": "c", "image": testImage, "imagePullPolicy": "IfNotPresent",
+						"command":      []string{"sh", "-c", "echo start >> /data/f; echo starts: $(wc -l < /data/f); sleep 3600"},
+						"resources":    map[string]any{"requests": map[string]string{"cpu": "1500m", "memory": "64Mi"}},
+						"volumeMounts": []map[string]any{{"name": "data", "mountPath": "/data"}},
+					}},
+				},
+			},
+			"volumeClaimTemplates": []map[string]any{{
+				"metadata": map[string]any{"name": "data"},
+				"spec": map[string]any{"accessModes": []string{"ReadWriteOnce"},
+					"resources": map[string]any{"requests": map[string]string{"storage": "16Mi"}}},
+			}},
+		},
+	}, nil)
+	diag := e.diagnose("default", "app=db")
+	hosttest.Eventually(t, 3*time.Minute, "the db pod running", func() bool { return running(e.apPods("app%3Ddb"), 1) }, diag)
+	node := e.apPods("app%3Ddb")[0].Spec.NodeName
+	if n := len(e.apNodes()); n != 2 {
+		t.Fatalf("%d nodes with the db pod; want 2, one of them its own", n)
+	}
+	hosttest.Eventually(t, time.Minute, "the db pod's first start", func() bool { return strings.TrimSpace(e.podLogs("default", "db-0")) == "starts: 1" }, diag)
+
+	e.mustKube("PATCH", sts+"/db", `{"spec":{"replicas":0}}`, nil)
+	eventually(t, time.Minute, "the db pod gone", func() bool { return len(e.apPods("app%3Ddb")) == 0 })
+	time.Sleep(75 * time.Second) // an Empty node would be gone after 30 s
+	e.mustKube("PATCH", sts+"/db", `{"spec":{"replicas":1}}`, nil)
+	hosttest.Eventually(t, time.Minute, "the db pod running again", func() bool { return running(e.apPods("app%3Ddb"), 1) }, diag)
+	if n := e.apPods("app%3Ddb")[0].Spec.NodeName; n != node {
+		t.Errorf("db pod on %s; want %s, where its volume is", n, node)
+	}
+	hosttest.Eventually(t, time.Minute, "the db pod's file still there", func() bool { return strings.TrimSpace(e.podLogs("default", "db-0")) == "starts: 2" }, diag)
+
+	// Without the volume, the node is an Empty node like any other.
+	e.mustKube("DELETE", sts+"/db", nil, nil)
+	e.mustKube("DELETE", "/api/v1/namespaces/default/persistentvolumeclaims/data-db-0", nil, nil)
+	eventually(t, 3*time.Minute, "the db pod's node removed", func() bool { return len(e.apNodes()) == 1 })
 }

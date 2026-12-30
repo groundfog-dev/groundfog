@@ -150,7 +150,7 @@ func TestClusterDeleteWaitsForCutOffNodeRemoval(t *testing.T) {
 	rt.cancel = cancel
 	rt.mu.Unlock()
 	a := &autoscaler{s: s, key: key}
-	go func() { _ = a.remove(ctx, []nodeRecord{{Name: "n1"}}) }()
+	go func() { _ = a.remove(ctx, []removal{{node: nodeRecord{Name: "n1"}}}) }()
 	select {
 	case <-docker.started:
 	case <-time.After(10 * time.Second):

@@ -219,6 +219,13 @@ kubelet (ADR 0031); a host smaller than the shape advertises less. Pods selectin
 `cloud.google.com/compute-class` or `cloud.google.com/gke-spot` get a node with those labels. At
 the node limit, pods stay Pending with a `FailedScaleUp` event.
 
+A PersistentVolume from the default `local-path` storage class keeps its data on one node, so that
+node is never removed while the volume exists, even with no pods on it; deleting the
+PersistentVolumeClaim frees it (ADR 0107). A Pending pod whose volume is on such a node adds no
+node, and gets a `NotTriggerScaleUp` event instead. A node that has not been Ready for 3 minutes is
+removed, unless it holds a volume: it is then kept, and the emulator logs a warning that says to
+stop and start the Instance. The log names each node removed, and the reason.
+
 An Autopilot cluster applies GKE's Workload restrictions (FR-GKE-016) through admission webhooks
 the emulator serves: privileged containers, `hostPath` (except read-only under `/var/log/`),
 `hostNetwork`, `hostPID`, `hostIPC`, `hostPort` and capabilities beyond Autopilot's defaults
