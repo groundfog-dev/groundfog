@@ -98,6 +98,7 @@ just demo          # re-records the README's demo (Linux, with a container runti
 The scans (ADR 0090) let a finding pass only through a scan exception in `.govulncheck-allow.json`,
 `.trivyignore.yaml` or `.licence-exceptions.json` that names an issue and an expiry date. The Trivy recipes also need the
 Trivy version `.github/install-trivy.sh` pins, which that script installs on Linux and macOS.
+`just image-scan` doesn't build the image: [Image scan](docs/release.md#image-scan) has the commands that do.
 
 `just notices` generates the Third-party notices, the licence texts that `groundfog licences` prints
 (ADR 0105); they are never committed. CI runs it on every code change. It fails when a package that

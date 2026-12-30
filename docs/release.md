@@ -44,10 +44,13 @@ The same jobs, and their groundfog-echo counterparts, then scan the image with T
 HIGH or CRITICAL vulnerability that has a fix stops the push, just as a failed readiness check
 does. A stdlib vulnerability in the Go binaries is the usual cause, fixed by moving go.mod's
 `toolchain`. If the fix has to wait, add the CVE to `.trivyignore.yaml` with an issue and an
-expiry date, then re-run the failed jobs. To scan locally, with the Trivy that
-`.github/install-trivy.sh` pins on PATH:
+expiry date, then re-run the failed jobs. The recipe scans an image that is already built and never
+builds one. To build and scan locally, with Docker and the Trivy that `.github/install-trivy.sh`
+pins on PATH:
 
 ```sh
+just cross-host
+docker build --build-arg TARGETARCH="$(go env GOARCH)" -t groundfog:check -f Dockerfile dist
 just image-scan groundfog:check
 ```
 
