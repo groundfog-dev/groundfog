@@ -20,16 +20,12 @@ import (
 	"groundfog.dev/internal/instance"
 )
 
-// deadAPIGateway returns an address where nothing listens.
+// deadAPIGateway returns an address where nothing listens. Its port is one the
+// system never picks for ":0": a port taken that way and closed again can go
+// to the next server that asks for one, which then answers here.
 func deadAPIGateway(t *testing.T) string {
 	t.Helper()
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	addr := l.Addr().String()
-	_ = l.Close()
-	return addr
+	return "127.0.0.1:1"
 }
 
 // instanceAPIGateway returns the address of an API gateway serving the
