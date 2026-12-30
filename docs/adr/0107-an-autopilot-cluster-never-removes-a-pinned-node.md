@@ -17,4 +17,6 @@ An Autopilot cluster's nodes keep `local-path` PersistentVolume data on their no
 
 - A cluster with a Lost Pinned node runs short of that node's capacity until the user stops and starts the Instance; Pending pods may add another node in its place, within the Node limit.
 - A Pinned node is never scaled down, so a cluster whose volumes are spread over many nodes keeps them all, where GKE could pack the pods onto fewer nodes and move the disks. Deleting the PersistentVolumeClaims frees the nodes.
+- The last Ready node is not scaled down, even when it is an Empty node and a kept Lost node remains. Its system pods would have nowhere to run, and would add a node that is then removed as empty, over and over.
+- A Pinned node that this run of the emulator has not yet seen Ready is kept too, although it can't be told from one that never became Ready.
 - The autoscaler lists PersistentVolumes and PersistentVolumeClaims each round, besides nodes and pods.
