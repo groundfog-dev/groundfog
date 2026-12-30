@@ -182,3 +182,7 @@ func InstalledVersion(databaseVersion string) string {
 func MaintenanceVersion(databaseVersion string) string {
 	return pgVersions[databaseVersion].maintenanceVersion()
 }
+
+// Superuser is the internal superuser the emulator's admin commands run as
+// (exported to the external tests).
+const Superuser = superuser

@@ -66,13 +66,19 @@ const pgClockSQL = "SELECT (extract(epoch FROM clock_timestamp()) * 1000000)::bi
 
 // takeBaseBackup stores a base backup in the archive volume and prunes the
 // WAL archive. The caller holds the Cloud SQL instance's mutex.
+//
+// The base backup holds no WAL (-X none): recovery takes it all from the
+// WAL archive, and pg_basebackup returns only once the server has archived
+// every segment the backup needs. Fetching the WAL at the end (-X fetch)
+// fails when a checkpoint during the backup has removed the segment it
+// starts in (#1497).
 func (s *Service) takeBaseBackup(ctx context.Context, project, name string) error {
 	psql := "psql -X -At -h " + proxy.SocketDir + " -p " + strconv.Itoa(proxy.InternalPort) + " -U " + superuser + " -d postgres"
 	script := "set -e\n" +
 		"tmp=" + archiveBase + "/.partial\n" +
 		"rm -rf \"$tmp\"\n" +
 		"pg_basebackup -h " + proxy.SocketDir + " -p " + strconv.Itoa(proxy.InternalPort) + " -U " + superuser +
-		" --no-password -D \"$tmp\" -Ft -z -X fetch --checkpoint=fast\n" +
+		" --no-password -D \"$tmp\" -Ft -z -X none --checkpoint=fast\n" +
 		"end=$(" + psql + " -c \"" + pgClockSQL + "\")\n" +
 		"mv \"$tmp\" " + archiveBase + "/\"$end\"\n"
 	if _, err := s.execIn(ctx, project, name, "", "sh", "-c", script); err != nil {
