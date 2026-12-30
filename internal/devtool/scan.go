@@ -12,6 +12,7 @@ import (
 	"regexp"
 	goruntime "runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -188,6 +189,11 @@ func scanLicences(exceptions, ignore []byte) (licenceResult, error) {
 // entries by; image-scan only prints it.
 var imageScanArgs = []string{"image", "--scanners", "vuln", "--severity", "HIGH,CRITICAL", "--ignorefile", trivyIgnoreFile, "--show-suppressed", "--quiet"}
 
+// imageScanFoundExit is the exit code image-scan has Trivy use for
+// findings. Trivy exits 1 when it could not scan at all, so findings need
+// a code of their own.
+const imageScanFoundExit = 10
+
 // runImageScan is `just image-scan <ref>`: a release image fails on any
 // HIGH or CRITICAL vulnerability that has a fix.
 func runImageScan(args []string) error {
@@ -203,13 +209,23 @@ func runImageScan(args []string) error {
 		fmt.Fprintln(os.Stderr, strings.Join(p, "\n"))
 		return errReported
 	}
-	cmd := exec.Command("trivy", append(imageScanArgs, "--ignore-unfixed", "--exit-code", "1", args[0])...)
+	cmd := exec.Command("trivy", append(imageScanArgs, "--ignore-unfixed", "--exit-code", strconv.Itoa(imageScanFoundExit), args[0])...)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {
-		fmt.Fprintf(os.Stderr, "image-scan: %s has fixable HIGH or CRITICAL vulnerabilities; fix them, or add each to %s with an issue and an expiry date (ADR 0090)\n", args[0], trivyIgnoreFile)
+		fmt.Fprintln(os.Stderr, imageScanFailure(args[0], err))
 		return errReported
 	}
 	return nil
+}
+
+// imageScanFailure says what err, from running Trivy on image, means:
+// fixable findings, or no scan at all.
+func imageScanFailure(image string, err error) string {
+	var ee *exec.ExitError
+	if errors.As(err, &ee) && ee.ExitCode() == imageScanFoundExit {
+		return fmt.Sprintf("image-scan: %s has fixable HIGH or CRITICAL vulnerabilities; fix them, or add each to %s with an issue and an expiry date (ADR 0090)", image, trivyIgnoreFile)
+	}
+	return fmt.Sprintf("image-scan: Trivy could not scan %s (%v), so its vulnerabilities are unknown; its error is above. The image must already be built: see \"Image scan\" in docs/release.md", image, err)
 }
 
 // runProductImages prints every Product image, one per line. The lister
