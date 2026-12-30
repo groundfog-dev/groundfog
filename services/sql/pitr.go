@@ -478,7 +478,9 @@ func (s *Service) finishRecovery(ctx context.Context, project, name string) erro
 		return err
 	}
 	want := serverFlags(rec.Instance.Settings)
-	q := "ALTER SYSTEM RESET restore_command;\nALTER SYSTEM RESET recovery_target_time;\nALTER SYSTEM RESET recovery_target_action;\n" +
+	// hot_standby takes effect with the restart below: a clone always has
+	// point-in-time recovery on, as its source does.
+	q := "ALTER SYSTEM RESET restore_command;\nALTER SYSTEM RESET recovery_target_time;\nALTER SYSTEM RESET recovery_target_action;\nALTER SYSTEM RESET hot_standby;\n" +
 		alterSystemSQL(nil, pgSettings(want))
 	if _, err := s.execSQL(ctx, project, name, "postgres", "", q); err != nil {
 		return err

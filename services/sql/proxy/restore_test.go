@@ -86,6 +86,7 @@ func TestPrepareRestore(t *testing.T) {
 		"restore_command = 'cp " + filepath.Join(dir, "restore", "wal") + "/%f \"%p\"'",
 		"recovery_target_time = '2026-10-16 10:00:00.123456+00'",
 		"recovery_target_action = 'promote'",
+		"hot_standby = off",
 	}
 	for _, w := range want {
 		if !strings.Contains(string(conf), w) {
