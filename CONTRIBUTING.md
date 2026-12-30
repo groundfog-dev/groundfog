@@ -123,7 +123,10 @@ ecosystem for patch and minor updates. Majors wait on its Dependency Dashboard i
 there, and nothing merges itself. Two kinds of pin stay manual: Product images, which a Product
 image refresh moves (ADR 0084; runbook in [docs/product-images.md](docs/product-images.md)),
 and the checksum-pinned tools (Helm, crane, ko, the Auth Proxy, Sonobuoy, OpenTofu), whose new
-versions the dashboard only lists. A file that starts using one of the helper images, such as
+versions the dashboard only lists. The `apparmor_parser` that compiles GKE nodes' AppArmor profile,
+and the Ubuntu image it runs in, are pinned by hand too (`internal/devtool/apparmor.go`, ADR 0110):
+a new version compiles other bytes, so moving it means recompiling with `just apparmor-profile`
+and checking the profile on an AppArmor host. A file that starts using one of the helper images, such as
 `busybox`, goes into that image's list in `renovate.json`. `just test` names any file that is
 missing from it.
 

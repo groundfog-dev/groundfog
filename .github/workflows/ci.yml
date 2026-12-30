@@ -102,6 +102,27 @@ jobs:
           just-version: 1.60.0
       - run: just adr
 
+  # #1525, ADR 0110: GKE nodes load containerd's AppArmor profile from a
+  # committed compiled copy; it must be what the pinned apparmor_parser
+  # compiles the committed source to.
+  apparmor:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # just apparmor-profile runs internal/devtool, which needs only the standard library.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: 1.60.0
+      - run: just apparmor-profile -check
+
   # #1312, ADR 0099: every commit of a pull request, docs-only ones included,
   # carries its author's DCO sign-off (git commit -s). Merge commits and
   # renovate[bot]'s are exempt. Read from the API, not git, so a bot is
@@ -1106,7 +1127,7 @@ jobs:
   # its comment).
   ci-ok:
     if: always()
-    needs: [changes, adr, dco, renovate, vulncheck, licences, site, test, vm-relay, console, notices, console-e2e, e2e, autopilot, compat, tofu, kube-conformance, conformance, action, action-artifacts, platforms]
+    needs: [changes, adr, apparmor, dco, renovate, vulncheck, licences, site, test, vm-relay, console, notices, console-e2e, e2e, autopilot, compat, tofu, kube-conformance, conformance, action, action-artifacts, platforms]
     runs-on: ubuntu-26.04
     steps:
       - env:

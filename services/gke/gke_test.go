@@ -460,6 +460,8 @@ func TestGKE(t *testing.T) {
 	t.Run("PrivateDNS", func(t *testing.T) { testPrivateDNS(t, e) })
 	t.Run("RealGoogleAPIs", func(t *testing.T) { testRealGoogleAPIs(t, e) })
 	t.Run("NEG", func(t *testing.T) { testNEG(t, e) })
+	var appArmorDir string
+	t.Run("AppArmor", func(t *testing.T) { appArmorDir = testAppArmor(t, e) })
 
 	t.Run("PrivateCluster", func(t *testing.T) {
 		privWG.Wait()
@@ -507,6 +509,7 @@ func TestGKE(t *testing.T) {
 		if n := countReady(); n != 2 {
 			t.Fatalf("after resize to 2: %d ready nodes", n)
 		}
+		checkAppArmorKept(t, inst, appArmorDir, "after a node started")
 		op, err = cm.SetNodePoolSize(ctx, &containerpb.SetNodePoolSizeRequest{Name: parent + "/clusters/c1/nodePools/pool-a", NodeCount: 1})
 		if err != nil {
 			t.Fatal(err)
@@ -528,6 +531,10 @@ func TestGKE(t *testing.T) {
 				t.Fatal(err)
 			}
 			waitOp(t, cm, zone, op.Name)
+			if name == "c1" {
+				// From the private cluster's node.
+				checkAppArmorKept(t, inst, appArmorDir, "after deleting c1")
+			}
 		}
 		if _, err := cm.GetCluster(ctx, &containerpb.GetClusterRequest{Name: parent + "/clusters/c1"}); err == nil {
 			t.Error("cluster still exists")

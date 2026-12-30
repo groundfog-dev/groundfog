@@ -18,6 +18,7 @@ var errReported = errors.New("")
 
 var commands = map[string]func(args []string) error{
 	"adr":               runADR,
+	"apparmor-profile":  runAppArmorProfile,
 	"dco":               runDCO,
 	"demo":              runDemo,
 	"docker-arch":       runDockerArch,

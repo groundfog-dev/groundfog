@@ -211,7 +211,7 @@ func runNodeAgent(ctx context.Context, args []string) error {
 	cmd := exec.Command("/bin/k3s", args...)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	cmd.Env = os.Environ()
-	if err := cmd.Start(); err != nil {
+	if err := startK3s(nodeAppArmor{}, cmd, os.Stderr); err != nil {
 		return err
 	}
 	done := make(chan error, 1)

@@ -79,7 +79,7 @@ func runDoctor([]string) error {
 		warn("pnpm " + have + ": console pins " + pnpmPin + " " + consoleRecipes + "; run: corepack enable")
 	}
 
-	const dockerRecipes = "(just agent, demo, e2e, compat, tofu)"
+	const dockerRecipes = "(just agent, apparmor-profile, demo, e2e, compat, tofu)"
 	if _, err := exec.LookPath("docker"); err != nil {
 		warn("docker: not found " + dockerRecipes + "; install Docker, Colima or Podman")
 	} else if have, err := output("", "docker", "version", "--format", "{{.Server.Version}}"); err == nil && have != "" {
